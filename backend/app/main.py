@@ -3609,6 +3609,14 @@ def _create_medium_in_sorting(db:Session,user,data):
     obj=CollectionMedium(type_id=data.type_id,code=code,tare_weight=tare,linked_loading_order_id=data.linked_loading_order_id)
     db.add(obj); db.flush(); write_audit(db,user,'collection_medium',obj.id,'CREATE_FROM_SORTING',new={'code':code,'type':mt.code,'tare':str(tare) if tare is not None else None}); return obj
 
+@app.get('/master/media/code-preview')
+def sorting_medium_code_preview(category_id:str, db:Session=Depends(get_db), user=Depends(require_permission('sorting.perform'))):
+    """Μόνο ανάγνωση: ο κωδικός που θα πάρει ένα νέο μέσο μίας χρήσης στην πρώτη καταχώρηση της κατηγορίας (δεν δεσμεύεται)."""
+    cat=db.get(WEEECategory,category_id)
+    if not cat: raise HTTPException(404,'Άγνωστη κατηγορία')
+    from . import codes as _codes
+    return {'code':_codes.preview_code_for(db,_content_code_for_category(db,cat))}
+
 @app.get('/sorting/{load_id}/medium-suggestions')
 def sorting_medium_suggestions(load_id:str, weee_category_id:str, db:Session=Depends(get_db), user:User=Depends(require_permission('sorting.perform'))):
     load,ses=_session_for_load(db,load_id,False)
@@ -5082,7 +5090,7 @@ def weee_category_history(official_code:str, db:Session=Depends(get_db), user=De
 
 @app.get('/inventory/weee/period-moves')
 def weee_period_moves(official_code:str, start:str=Query(pattern=r'^\d{4}-\d{2}-\d{2}$'), end:str=Query(pattern=r'^\d{4}-\d{2}-\d{2}$'),
-                      col:str=Query(default='all',pattern='^(receipts|processed|hermes|shipped|all)$'), db:Session=Depends(get_db), user=Depends(require_permission('production.view'))):
+                      col:str=Query(default='all',pattern='^(receipts|processed|hermes|shipped|all)$'), category_id:str|None=Query(default=None), db:Session=Depends(get_db), user=Depends(require_permission('production.view'))):
     """B9: οι κινήσεις ΜΙΑΣ στήλης της Αποθήκης ΑΗΗΕ για την επιλεγμένη περίοδο [start, end] (μόνο ανάγνωση), με ΙΔΙΟ υπολογισμό με το
     /inventory/weee-dashboard, ώστε το άθροισμα να ισούται με το κελί. Η γραμμή του πίνακα είναι η οικογένεια του επίσημου κωδικού
     (επίσημος + δικές μας υποκατηγορίες). receipts = καταχωρήσεις ταξινόμησης με ημερομηνία παραλαβής στην περίοδο· processed = Παραγωγή
@@ -5093,6 +5101,7 @@ def weee_period_moves(official_code:str, start:str=Query(pattern=r'^\d{4}-\d{2}-
     cats=db.scalars(select(WEEECategory).where(WEEECategory.active==True)).all()
     fam=lambda c:(c.parent_code if c.is_internal_subcategory and c.parent_code else c.code)
     ids={c.id for c in cats if fam(c)==official_code}
+    if category_id: ids&={category_id}      # γραμμή υποκατηγορίας: μόνο η δική της κατηγορία
     if not ids: raise HTTPException(404,'Άγνωστη κατηγορία')
     code_of={c.id:c.code for c in cats}
     orgs={}

@@ -2666,10 +2666,10 @@ body[data-theme="dark"] #weee .stockTable tbody tr.weeeCatTot td{background:#223
 </div></div><button class="btn alt" id="weeeToday">Σήμερα</button></div></div>
 <input id="weeeDatePicker" type="date" class="hidden">
 <div class="periodPickerDropdown hidden" id="weeePeriodDropdown"><div class="periodPickerYears" id="weeePeriodYears"></div><div class="periodPickerGrid" id="weeePeriodMonths"><button type="button" data-m="01">Ιαν</button><button type="button" data-m="02">Φεβ</button><button type="button" data-m="03">Μαρ</button><button type="button" data-m="04">Απρ</button><button type="button" data-m="05">Μαι</button><button type="button" data-m="06">Ιουν</button><button type="button" data-m="07">Ιουλ</button><button type="button" data-m="08">Αυγ</button><button type="button" data-m="09">Σεπ</button><button type="button" data-m="10">Οκτ</button><button type="button" data-m="11">Νοε</button><button type="button" data-m="12">Δεκ</button></div><div class="periodPickerGrid hidden" id="weeePeriodQuarters"><button type="button" data-q="1">1ο τρίμηνο</button><button type="button" data-q="2">2ο τρίμηνο</button><button type="button" data-q="3">3ο τρίμηνο</button><button type="button" data-q="4">4ο τρίμηνο</button></div></div><div id="weeeKpis" class="grid weeeKpisCompact"></div></div>
-<div id="weeeStockPane"><div class="weeeSec"><div class="weeeSecHd"><div class="weeeSecRow"><h3 class="weeeSecTitle">Απόθεμα προς επεξεργασία</h3><label class="weeeSw"><input type="checkbox" id="weeeSwTot"><span class="trk"></span>Σύνολα κατηγοριών</label><label class="weeeSw"><input type="checkbox" id="weeeSwSub"><span class="trk"></span>Υποκατηγορίες</label></div></div>
+<div id="weeeStockPane"><div class="weeeSec"><div class="weeeSecHd"><div class="weeeSecRow"><h3 class="weeeSecTitle">Απόθεμα προς επεξεργασία</h3><label class="weeeSw"><input type="checkbox" id="weeeSwTot"><span class="trk"></span>Σύνολα κατηγοριών</label><label class="weeeSw"><input type="checkbox" id="weeeSwSub"><span class="trk"></span>Υποκατηγορίες</label><label class="weeeSw"><input type="checkbox" id="weeeSwAv" data-sw="avail"><span class="trk"></span>Μόνο με διαθέσιμο απόθεμα</label></div></div>
 <div class="tablewrap sectionTableWrap"><table class="stockTable" id="weeeProcessTable" data-stk-skip><thead><tr><th data-wcol="code">Κωδικός</th><th class="weeeDescHeader" data-wcol="desc">Περιγραφή</th><th data-wcol="open">Απόθεμα έναρξης</th><th class="weeeRcvTh" data-wcol="rcv">Παραλαβές μήνα</th><th data-wcol="todo">Προς επεξεργασία</th><th data-wcol="done">Επεξεργασία</th><th class="hermesCol" data-wcol="herm">Επεξεργασία HERMES</th><th data-wcol="stock">Απόθεμα προς επεξεργασία</th></tr></thead><tbody id="weeeProcessRows"></tbody></table></div></div>
-<div class="weeeSec"><div class="weeeSecHd"><div class="weeeSecRow"><h3 class="weeeSecTitle">Απόθεμα προς αποστολή</h3><label class="weeeSw"><input type="checkbox" id="weeeSwTot2"><span class="trk"></span>Σύνολα κατηγοριών</label><label class="weeeSw"><input type="checkbox" id="weeeSwSub2"><span class="trk"></span>Υποκατηγορίες</label></div></div>
-<div class="tablewrap sectionTableWrap"><table class="stockTable" id="weeeShipTable" data-stk-skip><thead><tr><th data-wcol="code">Κωδικός</th><th class="weeeDescHeader" data-wcol="desc">Περιγραφή</th><th data-wcol="open">Απόθεμα έναρξης</th><th class="weeeRcvTh" data-wcol="rcv">Παραλαβές μήνα</th><th data-wcol="todo">Προς αποστολή</th><th data-wcol="done">Αποστολές</th><th data-wcol="stock">Απόθεμα προς αποστολή</th></tr></thead><tbody id="weeeShipRows"></tbody></table></div></div></div><div id="weeeMediaPane" class="hidden"><div class="weeeSec"><div class="weeeSecHd"><h3 class="weeeSecTitle">Απόθεμα προς επεξεργασία ανά μέσο συλλογής</h3><div class="toggleRow" id="weeeMediaOnlyWrap" style="margin-bottom:12px"><label class="toggleSwitch"><input type="checkbox" id="weeeMediaStockOnly"><span class="slider"></span></label><span>Μόνο με διαθέσιμο απόθεμα</span></div></div><div class="tablewrap sectionTableWrap"><table class="stockTable" id="weeeMediaTable" data-stk-skip><thead id="weeeMediaHead"></thead><tbody id="weeeMediaRows"></tbody></table></div></div></div><div id="weeeNonPane" class="hidden"><h3 class="weeeSecTitle">Υλικά ΜΗ ΑΗΗΕ</h3><div class="tablewrap sectionTableWrap"><table class="stockTable" id="weeeNonTable" data-stk-skip><thead id="weeeNonHead"></thead><tbody id="weeeNonRows"></tbody></table></div></div>
+<div class="weeeSec"><div class="weeeSecHd"><div class="weeeSecRow"><h3 class="weeeSecTitle">Απόθεμα προς αποστολή</h3><label class="weeeSw"><input type="checkbox" id="weeeSwTot2"><span class="trk"></span>Σύνολα κατηγοριών</label><label class="weeeSw"><input type="checkbox" id="weeeSwSub2"><span class="trk"></span>Υποκατηγορίες</label><label class="weeeSw"><input type="checkbox" id="weeeSwAv2" data-sw="avail"><span class="trk"></span>Μόνο με διαθέσιμο απόθεμα</label></div></div>
+<div class="tablewrap sectionTableWrap"><table class="stockTable" id="weeeShipTable" data-stk-skip><thead><tr><th data-wcol="code">Κωδικός</th><th class="weeeDescHeader" data-wcol="desc">Περιγραφή</th><th data-wcol="open">Απόθεμα έναρξης</th><th class="weeeRcvTh" data-wcol="rcv">Παραλαβές μήνα</th><th data-wcol="todo">Προς αποστολή</th><th data-wcol="done">Αποστολές</th><th data-wcol="stock">Απόθεμα προς αποστολή</th></tr></thead><tbody id="weeeShipRows"></tbody></table></div></div></div><div id="weeeMediaPane" class="hidden"><div class="weeeSec"><div class="weeeSecHd"><div class="weeeSecRow"><h3 class="weeeSecTitle">Απόθεμα προς επεξεργασία ανά μέσο συλλογής</h3><label class="weeeSw"><input type="checkbox" id="weeeSwTot3" data-sw="tot"><span class="trk"></span>Σύνολα κατηγοριών</label><label class="weeeSw"><input type="checkbox" id="weeeSwAv3" data-sw="avail"><span class="trk"></span>Μόνο με διαθέσιμο απόθεμα</label></div></div><div class="tablewrap sectionTableWrap"><table class="stockTable" id="weeeMediaTable" data-stk-skip><thead id="weeeMediaHead"></thead><tbody id="weeeMediaRows"></tbody></table></div></div></div><div id="weeeNonPane" class="hidden"><div class="weeeSec"><div class="weeeSecHd"><div class="weeeSecRow"><h3 class="weeeSecTitle">Υλικά ΜΗ ΑΗΗΕ</h3><label class="weeeSw"><input type="checkbox" id="weeeSwTot4" data-sw="tot"><span class="trk"></span>Σύνολα κατηγοριών</label><label class="weeeSw"><input type="checkbox" id="weeeSwAv4" data-sw="avail"><span class="trk"></span>Μόνο με διαθέσιμο απόθεμα</label></div></div><div class="tablewrap sectionTableWrap"><table class="stockTable" id="weeeNonTable" data-stk-skip><thead id="weeeNonHead"></thead><tbody id="weeeNonRows"></tbody></table></div></div></div>
 </section>
 <section id="production" class="view hidden">
 <div class="productionTop"><div class="productionTabs"><button class="productionTab active" data-prodtab="weee">Παραγωγή ανά ΑΗΗΕ</button><button class="productionTab" data-prodtab="people">Παραγωγή ανά Τμήμα / Άτομο</button><button class="productionTab" data-prodtab="deltio">Δελτίο Παραγωγής</button></div><div class="productionPeriod" id="productionPeriodBox"><div><label>Επιλογή περιόδου</label><div class="prodSegment"><button data-prodperiod="month" class="active">Μήνας</button><button data-prodperiod="quarter">Τρίμηνο</button><button data-prodperiod="year">Έτος</button><button type="button" id="prodRangeBtn" class="iconSeg" title="Προσαρμοσμένο διάστημα"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></button></div></div><div class="prodPeriodNav"><button id="prodPrev">‹</button><button type="button" class="periodPickerBtn" id="prodPeriodPickerBtn"><b id="prodPeriodTitle"></b></button><button id="prodNext">›</button></div></div><div class="productionPeriod hidden" id="deltioPeriodBox"><label class="dlOnly"><span class="toggleSwitch"><input type="checkbox" id="deltioOnly"><span class="slider"></span></span>Μόνο ενεργά</label><div class="prodPeriodNav"><button type="button" id="deltioPrev">‹</button><button type="button" class="periodPickerBtn" id="deltioPeriodPickerBtn"><b id="deltioPeriodTitle"></b></button><button type="button" id="deltioNext">›</button></div></div></div>
@@ -7199,16 +7199,22 @@ function weeeRange(){if(weeeGranularity==='custom'&&weeeCustomRange){let c=weeeC
 function weeePeriodLabel(){return weeeRange().label}function periodWords(period,start,end){let gen=d=>d.toLocaleDateString('el-GR',{day:'numeric',month:'long',year:'numeric'}).replace(/^\d+\s*/,''),fmt=d=>d.toLocaleDateString('el-GR');if(period==='day')return start.toLocaleDateString('el-GR',{day:'numeric',month:'long',year:'numeric'});if(period==='month')return gen(start);if(period==='quarter')return (Math.floor(start.getMonth()/3)+1)+'ου τριμήνου '+start.getFullYear();if(period==='year')return String(start.getFullYear());let lastDay=new Date(end.getFullYear(),end.getMonth()+1,0).getDate();if(start.getDate()===1&&end.getDate()===lastDay){if(start.getFullYear()===end.getFullYear()&&start.getMonth()===end.getMonth())return gen(start);return (start.getFullYear()===end.getFullYear()?start.toLocaleDateString('el-GR',{day:'numeric',month:'long'}).replace(/^\d+\s*/,''):gen(start))+' – '+gen(end)}return fmt(start)+' – '+fmt(end)}function weeePW(){let r=weeeRange();return periodWords(weeeGranularity,r.start,r.end)}function prodPW(){let r=prodRange();return periodWords(prodState.period,r.start,r.end)}function readyPW(){let r=readyRange();return periodWords(readyState.period,r.start,r.end)}
 function moveWeeePeriod(delta){if(weeeGranularity==='custom')return;let d=new Date(weeeDay+'T12:00:00');if(weeeGranularity==='quarter')d.setMonth(d.getMonth()+3*delta);else if(weeeGranularity==='year')d.setFullYear(d.getFullYear()+delta);else d.setMonth(d.getMonth()+delta);weeeDay=localISODate(d);loadWeee()}
 function blankKg(v){let n=Math.round(Number(v||0));if(!n)return'';let s=n.toLocaleString('el-GR');if(n<0){flagNegativeKg();return`<span class="negKgCell" title="Αρνητικό απόθεμα -- ελέγξτε τα δεδομένα">${s}</span>`}return s}
-let weeeLoadSeq=0,weeeSwTot=false,weeeSwSub=false;   // διακόπτες «Σύνολα κατηγοριών» / «Υποκατηγορίες»: δεν αποθηκεύονται, σε κάθε άνοιγμα της σελίδας ξεκινούν κλειστοί
+let weeeLoadSeq=0,weeeSwTot=false,weeeSwSub=false,weeeSwAvail=false,weeeKpiStd='';   // διακόπτες «Σύνολα κατηγοριών» / «Υποκατηγορίες»: δεν αποθηκεύονται, σε κάθε άνοιγμα της σελίδας ξεκινούν κλειστοί
 let weeeTab='stock',weeeLastProcessRows=[],weeeLastNonRows=[],weeeLastMedia=null;
-document.querySelectorAll('[data-weeetab]').forEach(b=>b.onclick=()=>{weeeTab=b.dataset.weeetab;document.querySelectorAll('[data-weeetab]').forEach(x=>x.classList.toggle('active',x===b));$('weeeStockPane').classList.toggle('hidden',weeeTab!=='stock');$('weeeMediaPane').classList.toggle('hidden',weeeTab!=='media');$('weeeNonPane').classList.toggle('hidden',weeeTab!=='nonweee');if(weeeTab==='media')renderWeeeMedia();if(weeeTab==='nonweee')renderWeeeNon()});
+document.querySelectorAll('[data-weeetab]').forEach(b=>b.onclick=()=>{weeeTab=b.dataset.weeetab;document.querySelectorAll('[data-weeetab]').forEach(x=>x.classList.toggle('active',x===b));$('weeeStockPane').classList.toggle('hidden',weeeTab!=='stock');$('weeeMediaPane').classList.toggle('hidden',weeeTab!=='media');$('weeeNonPane').classList.toggle('hidden',weeeTab!=='nonweee');if(weeeTab!=='nonweee'&&weeeKpiStd)$('weeeKpis').innerHTML=weeeKpiStd;if(weeeTab==='media')renderWeeeMedia();if(weeeTab==='nonweee')renderWeeeNon()});
 async function renderWeeeMedia(){let rows=weeeLastProcessRows||[],s=weeeLastMedia;if(!s){$('weeeMediaHead').innerHTML='';$('weeeMediaRows').innerHTML='<tr><td class="muted" colspan="99">Φόρτωση…</td></tr>';return}
  // Επιμερισμός του «Αποθέματος προς επεξεργασία» στα μέσα συλλογής ΓΙΑ ΤΗΝ ΕΠΙΛΕΓΜΕΝΗ ΠΕΡΙΟΔΟ (υπολογίζεται στον server)· Χύμα = απόθεμα − Σ(μέσα), άρα το άθροισμα ισούται πάντα με το απόθεμα
  let types=s.types||[],by=s.by_code||{};
- if($('weeeMediaStockOnly')&&$('weeeMediaStockOnly').checked)types=types.filter(t=>rows.some(x=>Number((by[x.official_code]||{})[t.key])>0));   // «Μόνο με διαθέσιμο απόθεμα»: κρύβονται οι στήλες μέσων χωρίς απόθεμα στην επιλεγμένη περίοδο· Κωδικός/Περιγραφή/Απόθεμα/Χύμα μένουν πάντα
+ if(weeeSwAvail){rows=rows.filter(x=>Math.round(Number(x.stock_process)||0)>0);types=types.filter(t=>rows.some(x=>Number((by[x.official_code]||{})[t.key])>0))}   // «Μόνο με διαθέσιμο απόθεμα»: κρύβονται οι στήλες μέσων χωρίς απόθεμα στην επιλεγμένη περίοδο· Κωδικός/Περιγραφή/Απόθεμα/Χύμα μένουν πάντα
  $('weeeMediaHead').innerHTML=`<tr><th>Κωδικός</th><th class="weeeDescHeader">Περιγραφή</th><th>Απόθεμα προς επεξεργασία</th>${types.map(t=>`<th>${esc(t.name)}</th>`).join('')}<th>Χύμα / χωρίς μέσο</th></tr>`;bindWeeeDescHeader('weeeMediaHead');
- $('weeeMediaRows').innerHTML=rows.map(x=>{let f=by[x.official_code]||{},desc=(typeof weeeDescModeFor==='function'&&weeeDescModeFor('weee')==='her'&&x.herDescription)?x.herDescription:x.description;
-  return `<tr class="materialRow"><td><b>${esc(x.official_code)}</b></td><td class="weeeDescCell" data-official="${esc(x.description)}" data-her="${esc(x.herDescription||'')}">${esc(desc)}</td>${Number(x.stock_process)?`<td class="mediaKg" data-code="${esc(x.official_code)}" data-desc="${esc(desc)}" data-type="" data-tname="Απόθεμα προς επεξεργασία">${blankKg(x.stock_process)}</td>`:'<td></td>'}${types.map(t=>Number(f[t.key])?`<td class="mediaKg" data-code="${esc(x.official_code)}" data-desc="${esc(desc)}" data-type="${esc(t.key)}" data-tname="${esc(t.name)}">${blankKg(f[t.key])}</td>`:'<td></td>').join('')}<td>${blankKg(f.NONE)}</td></tr>`}).join('')||`<tr><td colspan="${4+types.length}" class="muted">Δεν υπάρχουν υλικά προς επεξεργασία.</td></tr>`;
+ let mTot=(g,a)=>`<tr class="weeeCatTot"><td></td><td>Σύνολο κατηγορίας ${esc(g)}</td><td>${blankKg(a.stock)}</td>${types.map(t=>`<td>${blankKg(a[t.key])}</td>`).join('')}<td>${blankKg(a.NONE)}</td></tr>`;
+ let mHtml='',mGrp=null,mAcc=null;const mFlush=()=>{if(weeeSwTot&&mAcc)mHtml+=mTot(mGrp,mAcc)};
+ rows.forEach(x=>{let g=String(x.official_code||'').charAt(0);if(mGrp!==null&&g!==mGrp){mFlush();mAcc=null}mGrp=g;mAcc=mAcc||{stock:0,NONE:0};
+  let f=by[x.official_code]||{},desc=(typeof weeeDescModeFor==='function'&&weeeDescModeFor('weee')==='her'&&x.herDescription)?x.herDescription:x.description;
+  mAcc.stock+=Number(x.stock_process)||0;mAcc.NONE+=Number(f.NONE)||0;types.forEach(t=>{mAcc[t.key]=(mAcc[t.key]||0)+(Number(f[t.key])||0)});
+  mHtml+=`<tr class="materialRow"><td><b>${esc(x.official_code)}</b></td><td class="weeeDescCell" data-official="${esc(x.description)}" data-her="${esc(x.herDescription||'')}">${esc(desc)}</td>${Number(x.stock_process)?`<td class="mediaKg" data-code="${esc(x.official_code)}" data-desc="${esc(desc)}" data-type="" data-tname="Απόθεμα προς επεξεργασία">${blankKg(x.stock_process)}</td>`:'<td></td>'}${types.map(t=>Number(f[t.key])?`<td class="mediaKg" data-code="${esc(x.official_code)}" data-desc="${esc(desc)}" data-type="${esc(t.key)}" data-tname="${esc(t.name)}">${blankKg(f[t.key])}</td>`:'<td></td>').join('')}<td>${blankKg(f.NONE)}</td></tr>`});
+ mFlush();
+ $('weeeMediaRows').innerHTML=mHtml||`<tr><td colspan="${4+types.length}" class="muted">Δεν υπάρχουν υλικά προς επεξεργασία.</td></tr>`;
  document.querySelectorAll('#weeeMediaRows .mediaKg').forEach(td=>td.onclick=()=>openMediaKg(td.dataset.code,td.dataset.desc,td.dataset.type,td.dataset.tname))}
 if($('weeeMediaStockOnly'))$('weeeMediaStockOnly').onchange=()=>renderWeeeMedia();
 async function openMediaKg(code,desc,typeKey,typeName){openFloat(`${code} · ${desc} — ${typeName}`,'<div class="muted">Φόρτωση...</div>');
@@ -7225,7 +7231,21 @@ async function renderWeeeNon(){let rows=weeeLastNonRows||[],wr=weeeRange(),pc={}
  try{pc=await api('/inventory/weee/non-weee-summary?start='+wr.startISO+'&end='+wr.endISO)}catch{}
  $('weeeNonHead').innerHTML='<tr><th>Κωδικός</th><th>Τύπος</th><th class="weeeDescHeader">Περιγραφή</th><th>Απόθεμα έναρξης</th><th>Παραλαβές '+weeePW()+'</th><th>Τεμάχια '+weeePW()+'</th><th>Απόθεμα</th><th>Τεμάχια αποθέματος</th></tr>';bindWeeeDescHeader('weeeNonHead');
  let n=v=>{v=Math.round(Number(v||0));return v?v.toLocaleString('el-GR'):''};
- $('weeeNonRows').innerHTML=rows.map(x=>{let a=String(x.official_code).startsWith('10'),p=pc[x.official_code]||{};return `<tr class="materialRow mediaRow" data-code="${esc(x.official_code)}" data-desc="${esc(x.description)}"><td><b>${esc(x.official_code)}</b></td><td>${a?'Τύπου Α':'Τύπου Β'}</td><td class="weeeDescCell" data-official="${esc(x.description)}" data-her="${esc(x.herDescription||'')}">${esc((typeof weeeDescModeFor==='function'&&weeeDescModeFor('weee')==='her'&&x.herDescription)?x.herDescription:x.description)}</td><td>${blankKg(x.opening)}</td><td>${blankKg(x.receipts)}</td><td>${a?n(p.pieces_period):''}</td><td>${blankKg(x.stock_process)}</td><td>${a?n(p.pieces_stock):''}</td></tr>`}).join('')||'<tr><td colspan="8" class="muted">Δεν υπάρχουν υλικά ΜΗ ΑΗΗΕ.</td></tr>';
+ let nAll=rows,nShow=weeeSwAvail?rows.filter(x=>Math.round(Number(x.stock_process)||0)>0):rows;
+ let nTot=(lbl,t)=>`<tr class="weeeCatTot"><td></td><td></td><td>Σύνολο ${lbl}</td><td>${blankKg(t.opening)}</td><td>${blankKg(t.receipts)}</td><td>${n(t.pp)}</td><td>${blankKg(t.stock)}</td><td>${n(t.ps)}</td></tr>`;
+ let nHtml='';[['Τύπου Α',true],['Τύπου Β',false]].forEach(([lbl,isA])=>{let grp=nShow.filter(x=>String(x.official_code).startsWith('10')===isA);if(!grp.length)return;
+  let t={opening:0,receipts:0,stock:0,pp:0,ps:0};
+  grp.forEach(x=>{let p=pc[x.official_code]||{};t.opening+=Number(x.opening)||0;t.receipts+=Number(x.receipts)||0;t.stock+=Number(x.stock_process)||0;if(isA){t.pp+=Number(p.pieces_period)||0;t.ps+=Number(p.pieces_stock)||0}
+   nHtml+=`<tr class="materialRow mediaRow" data-code="${esc(x.official_code)}" data-desc="${esc(x.description)}"><td><b>${esc(x.official_code)}</b></td><td>${lbl}</td><td class="weeeDescCell" data-official="${esc(x.description)}" data-her="${esc(x.herDescription||'')}">${esc((typeof weeeDescModeFor==='function'&&weeeDescModeFor('weee')==='her'&&x.herDescription)?x.herDescription:x.description)}</td><td>${blankKg(x.opening)}</td><td>${blankKg(x.receipts)}</td><td>${isA?n(p.pieces_period):''}</td><td>${blankKg(x.stock_process)}</td><td>${isA?n(p.pieces_stock):''}</td></tr>`});
+  if(weeeSwTot)nHtml+=nTot(lbl,t)});
+ $('weeeNonRows').innerHTML=nHtml||'<tr><td colspan="8" class="muted">Δεν υπάρχουν υλικά ΜΗ ΑΗΗΕ.</td></tr>';
+ {// σύννεφα της καρτέλας: Απόθεμα έναρξης, Παραλαβές, Απόθεμα Τύπου Α, Απόθεμα Τύπου Β, Σύνολο αποθέματος, Σύνολο μέσων (κιλά σε μέσα συλλογής)
+  const sum=(f,list)=>list.reduce((a,x)=>a+(Number(f(x))||0),0),A=nAll.filter(x=>String(x.official_code).startsWith('10')),B=nAll.filter(x=>!String(x.official_code).startsWith('10'));
+  const by0=(weeeLastMedia&&weeeLastMedia.by_code)||{},mt=(weeeLastMedia&&weeeLastMedia.types)||[];
+  const med=sum(x=>{const f=by0[x.official_code]||{};return mt.reduce((a,t)=>a+(Number(f[t.key])||0),0)},nAll),I=window._weeeKpiIcons||{};
+  const C=[['Απόθεμα έναρξης',sum(x=>x.opening,nAll),'k4','archive'],['Παραλαβές '+weeePW(),sum(x=>x.receipts,nAll),'k1','inbox'],['Απόθεμα Τύπου Α',sum(x=>x.stock_process,A),'k3','box'],['Απόθεμα Τύπου Β',sum(x=>x.stock_process,B),'k2','boxAlt'],['Σύνολο αποθέματος',sum(x=>x.stock_process,nAll),'k4','archive'],['Σύνολο μέσων',med,'k1','box']];
+  const h=C.map(x=>`<div class="sortingKpiCard ${x[2]}"><span class="sortingKpiIcon"><svg viewBox="0 0 24 24">${I[x[3]]||''}</svg></span><span class="sortingKpiText"><small>${x[0]}</small><b>${blankKg(x[1])}</b></span></div>`).join('');
+  if(weeeTab==='nonweee'&&$('weeeKpis').innerHTML!==h)$('weeeKpis').innerHTML=h}
  document.querySelectorAll('#weeeNonRows tr[data-code]').forEach(tr=>tr.onclick=e=>{const td=e.target.closest('td'),i=td?[...tr.cells].indexOf(td):-1;
    if(i===4&&td.textContent.trim())openWeeeMoves(tr.dataset.code,tr.dataset.desc,'receipts',$('weeeNonHead').querySelectorAll('th')[4].textContent);
    else openWeeeMoves(tr.dataset.code,tr.dataset.desc,'all','Κινήσεις '+weeePW())})}
@@ -7247,7 +7267,7 @@ let kpiIcons={
 };
 let cards=[['Απόθεμα έναρξης',k.opening_stock_period_total,'k4','archive'],['Παραλαβές '+weeePW(),[...(d.to_process||[]),...(d.to_ship||[])].filter(x=>!/^\d{6}$/.test(String(x.official_code||x.internal_code||x.code||'').trim())).reduce((a,x)=>a+Number(x.classification_month||0),0),'k1','inbox'],['Επεξεργασία',k.processed_month,'k3','activity'],['Επεξεργασία HERMES',k.processed_hermes_total,'k2','zap'],['Απόθεμα προς επεξεργασία',(d.to_process||[]).filter(x=>!/^\d{6}$/.test(String(x.official_code||x.internal_code||x.code||'').trim())).reduce((a,x)=>a+Number(x.current_stock||0),0),'k4','box'],['Αποστολές',k.weee_shipments_month,'k2','truck'],['Απόθεμα προς αποστολή',k.stock_to_ship,'k1','boxAlt']];
 const kShort={'Επεξεργασία HERMES':'Επεξ. HERMES','Απόθεμα προς επεξεργασία':'Προς επεξεργασία','Απόθεμα ΑΗΗΕ προς αποστολή':'Προς αποστολή','Απόθεμα προς αποστολή':'Προς αποστολή'},kTitle=t=>kShort[t]?`<span class="kF">${t}</span><span class="kS">${kShort[t]}</span>`:t;
-$('weeeKpis').innerHTML=cards.map(x=>`<div class="sortingKpiCard ${x[2]}"><span class="sortingKpiIcon"><svg viewBox="0 0 24 24">${kpiIcons[x[3]]}</svg></span><span class="sortingKpiText"><small>${kTitle(x[0])}</small><b>${blankKg(x[1])}</b></span></div>`).join('');let by={};function acc(x,kind){let key=x.official_code||x.code||x.id;if(!by[key])by[key]={key,official_code:key,description:x.description||x.official_description||'',herDescription:x.her_description||'',opening:0,receipts:0,to_process:0,processed:0,processedHermes:0,stock_process:0,to_ship:0,shipped:0,stock_ship:0};let r=by[key],opening=Number(x.previous_stock||0),incoming=Number(x.classification_month||0),out=Number(x.outgoing_month||0),processed=Number(x.processed_month||0),processedHermes=Number(x.processed_month_hermes||0),cur=Number(x.current_stock||0);r.kind=kind;r.opening+=opening;r.receipts+=incoming;if(kind==='process'&&x.parent_code){(r.subs||(r.subs=[])).push({id:x.id,code:x.sub_code||'',desc:x.description||'',opening:Number(x.own_previous_stock||0),receipts:incoming,processed,processedHermes,stock:Number(x.own_current_stock||0)})}if(kind==='process'){r.to_process+=incoming;r.processed+=processed;r.processedHermes+=processedHermes;r.stock_process+=cur}else{r.to_ship+=incoming;r.shipped+=out;r.stock_ship+=cur}};(d.to_process||[]).forEach(x=>acc(x,'process'));(d.to_ship||[]).forEach(x=>acc(x,'ship'));let rows=Object.values(by);
+weeeKpiStd=cards.map(x=>`<div class="sortingKpiCard ${x[2]}"><span class="sortingKpiIcon"><svg viewBox="0 0 24 24">${kpiIcons[x[3]]}</svg></span><span class="sortingKpiText"><small>${kTitle(x[0])}</small><b>${blankKg(x[1])}</b></span></div>`).join('');if(weeeTab!=='nonweee'&&$('weeeKpis').innerHTML!==weeeKpiStd)$('weeeKpis').innerHTML=weeeKpiStd;window._weeeKpiIcons=kpiIcons;let by={};function acc(x,kind){let key=x.official_code||x.code||x.id;if(!by[key])by[key]={key,official_code:key,description:x.description||x.official_description||'',herDescription:x.her_description||'',opening:0,receipts:0,to_process:0,processed:0,processedHermes:0,stock_process:0,to_ship:0,shipped:0,stock_ship:0};let r=by[key],opening=Number(x.previous_stock||0),incoming=Number(x.classification_month||0),out=Number(x.outgoing_month||0),processed=Number(x.processed_month||0),processedHermes=Number(x.processed_month_hermes||0),cur=Number(x.current_stock||0);r.kind=kind;r.opening+=opening;r.receipts+=incoming;if(kind==='process'&&x.parent_code){(r.subs||(r.subs=[])).push({id:x.id,code:x.sub_code||'',desc:x.description||'',opening:Number(x.own_previous_stock||0),receipts:incoming,processed,processedHermes,stock:Number(x.own_current_stock||0)})}if(kind==='process'){r.to_process+=incoming;r.processed+=processed;r.processedHermes+=processedHermes;r.stock_process+=cur}else{r.to_ship+=incoming;r.shipped+=out;r.stock_ship+=cur}};(d.to_process||[]).forEach(x=>acc(x,'process'));(d.to_ship||[]).forEach(x=>acc(x,'ship'));let rows=Object.values(by);
 // Split into two dedicated tables instead of one wide table where half the columns are
 // always blank per row -- materials bound for processing/production never carry a ship
 // code (and vice versa, see main.py ship_official), so this split is exact, not a guess.
@@ -7259,18 +7279,19 @@ let isNonWeee=x=>/^\d{6}$/.test(String(x.official_code||'')),processRows=rows.fi
 const weeeDescCell=x=>`<td class="weeeDescCell" data-official="${esc(x.description)}" data-her="${esc(x.herDescription||'')}">${esc(weeeDescModeFor('weee')==='her'&&x.herDescription?x.herDescription:x.description)}</td>`;
 const wNum=v=>blankKg(v);
 const wTotRow=(g,t,ship)=>`<tr class="weeeCatTot"><td></td><td>Σύνολο κατηγορίας ${esc(g)}</td><td>${wNum(t.opening)}</td><td>${wNum(t.receipts)}</td><td>${wNum(ship?t.to_ship:t.to_process)}</td><td>${wNum(ship?t.shipped:t.processed)}</td>${ship?'':`<td class="hermesCol">${wNum(t.processedHermes)}</td>`}<td>${wNum(ship?t.stock_ship:t.stock_process)}</td></tr>`;
-const wSubRow=s=>`<tr class="materialRow weeeSubRow" data-cat="${esc(s.id)}" data-code="${esc(s.code)}" data-desc="${esc(s.desc)}"><td><b>${esc(s.code)}</b></td><td class="weeeDescCell" data-official="${esc(s.desc)}" data-her="">${esc(s.desc)}</td><td>${wNum(s.opening)}</td><td>${wNum(s.receipts)}</td><td>${wNum(s.receipts)}</td><td>${wNum(s.processed)}</td><td class="hermesCol">${wNum(s.processedHermes)}</td><td>${wNum(s.stock)}</td></tr>`;
+const wSubRow=(s,par)=>`<tr class="materialRow weeeSubRow" data-parent="${esc(par||'')}" data-cat="${esc(s.id)}" data-code="${esc(s.code)}" data-desc="${esc(s.desc)}"><td><b>${esc(s.code)}</b></td><td class="weeeDescCell" data-official="${esc(s.desc)}" data-her="">${esc(s.desc)}</td><td>${wNum(s.opening)}</td><td>${wNum(s.receipts)}</td><td>${wNum(s.receipts)}</td><td>${wNum(s.processed)}</td><td class="hermesCol">${wNum(s.processedHermes)}</td><td>${wNum(s.stock)}</td></tr>`;
 const wProcRow=x=>`<tr class="materialRow" data-cat="${esc(x.key)}" data-code="${esc(x.official_code)}" data-desc="${esc(x.description)}"><td><b>${esc(x.official_code)}</b></td>${weeeDescCell(x)}<td>${blankKg(x.opening)}</td><td>${blankKg(x.receipts)}</td><td>${blankKg(x.to_process)}</td><td>${blankKg(x.processed)}</td><td class="hermesCol">${blankKg(x.processedHermes)}</td><td>${blankKg(x.stock_process)}</td></tr>`;
 // υποκατηγορίες: αντικαθιστούν τη γραμμή της κατηγορίας τους· το υπόλοιπο που δεν καλύπτουν μπαίνει ως «Χωρίς υποκατηγορία» ώστε τα σύνολα να βγαίνουν σωστά
 const wSubBlock=x=>{let subs=(x.subs||[]).slice().sort((p,q)=>String(p.code).localeCompare(String(q.code)));if(!subs.length)return wProcRow(x);
  let sum=k=>subs.reduce((a,s)=>a+Number(s[k]||0),0),rest={opening:x.opening-sum('opening'),receipts:x.receipts-sum('receipts'),processed:x.processed-sum('processed'),processedHermes:x.processedHermes-sum('processedHermes'),stock:x.stock_process-sum('stock')};
  let any=Object.values(rest).some(v=>Math.abs(v)>=0.5);
- return subs.map(wSubRow).join('')+(any?`<tr class="weeeSubRow weeeRestRow"><td><b>${esc(x.official_code)}</b></td><td>Χωρίς υποκατηγορία</td><td>${wNum(rest.opening)}</td><td>${wNum(rest.receipts)}</td><td>${wNum(rest.receipts)}</td><td>${wNum(rest.processed)}</td><td class="hermesCol">${wNum(rest.processedHermes)}</td><td>${wNum(rest.stock)}</td></tr>`:'')};
+ return subs.filter(s=>!weeeSwAvail||Math.round(Number(s.stock)||0)>0).map(s=>wSubRow(s,x.official_code)).join('')+(any&&(!weeeSwAvail||Math.round(rest.stock)>0)?`<tr class="weeeSubRow weeeRestRow"><td><b>${esc(x.official_code)}</b></td><td>Χωρίς υποκατηγορία</td><td>${wNum(rest.opening)}</td><td>${wNum(rest.receipts)}</td><td>${wNum(rest.receipts)}</td><td>${wNum(rest.processed)}</td><td class="hermesCol">${wNum(rest.processedHermes)}</td><td>${wNum(rest.stock)}</td></tr>`:'')};
 const wBuild=(list,ship)=>{let html='',grp=null,t=null;const flush=()=>{if(grp!==null&&weeeSwTot&&t)html+=wTotRow(grp,t,ship)};
  list.forEach(x=>{let g=String(x.official_code||'').charAt(0);if(grp!==null&&g!==grp){flush();t=null}grp=g;
   t=t||{opening:0,receipts:0,to_process:0,processed:0,processedHermes:0,stock_process:0,to_ship:0,shipped:0,stock_ship:0};
   ['opening','receipts','to_process','processed','processedHermes','stock_process','to_ship','shipped','stock_ship'].forEach(k=>t[k]+=Number(x[k]||0));
-  html+=ship?`<tr class="materialRow" data-cat="${esc(x.key)}" data-code="${esc(x.official_code)}" data-desc="${esc(x.description)}"><td><b>${esc(x.official_code)}</b></td>${weeeDescCell(x)}<td>${blankKg(x.opening)}</td><td>${blankKg(x.receipts)}</td><td>${blankKg(x.to_ship)}</td><td>${blankKg(x.shipped)}</td><td>${blankKg(x.stock_ship)}</td></tr>`:(weeeSwSub?wSubBlock(x):wProcRow(x))});
+  let showRow=!weeeSwAvail||Math.round(Number(ship?x.stock_ship:x.stock_process)||0)>0||(!ship&&weeeSwSub&&(x.subs||[]).some(q=>Math.round(Number(q.stock)||0)>0));
+  if(showRow)html+=ship?`<tr class="materialRow" data-cat="${esc(x.key)}" data-code="${esc(x.official_code)}" data-desc="${esc(x.description)}"><td><b>${esc(x.official_code)}</b></td>${weeeDescCell(x)}<td>${blankKg(x.opening)}</td><td>${blankKg(x.receipts)}</td><td>${blankKg(x.to_ship)}</td><td>${blankKg(x.shipped)}</td><td>${blankKg(x.stock_ship)}</td></tr>`:(weeeSwSub?wSubBlock(x):wProcRow(x))});
  flush();return html};
 if($('weeeSwTot')){$('weeeSwTot').checked=weeeSwTot;$('weeeSwTot').onchange=()=>{weeeSwTot=$('weeeSwTot').checked;loadWeee()}}
 if($('weeeSwSub')){$('weeeSwSub').checked=weeeSwSub;$('weeeSwSub').onchange=()=>{weeeSwSub=$('weeeSwSub').checked;loadWeee()}}
@@ -9804,7 +9825,10 @@ const SF=(function(){
   let S=null,C=null,DD={el:null,input:null,items:[],hl:0,type:null,page:0,mode:null,nt:null};const FRESH=new Set();
 
   function typeName(m){let t=C.medTypes.find(x=>x.id===m.type_id);return t?t.name_el:''}
-  const cdTxt=m=>String(m&&m.code||'').startsWith('~')?'(νέο, χωρίς κωδικό)':(m?m.code:'');
+  const PV={};      // προεπισκόπηση κωδικού νέου μέσου μίας χρήσης (ανά κατηγορία / πλήθος καταχωρήσεων)· το νούμερο φαίνεται πριν την καταχώρηση
+  function pvCode(){let c=S&&S.sel;if(!c)return '';let k=c+'|'+((S.entries||[]).length);if(PV[k]!==undefined)return PV[k];PV[k]='';
+    api('/master/media/code-preview?category_id='+encodeURIComponent(c)).then(r=>{PV[k]=(r&&r.code)||'';if(S&&S.sel===c&&typeof renderPanel==='function')try{renderPanel(S.sel,false)}catch(e){}}).catch(()=>{});return ''}
+  const cdTxt=m=>{if(String(m&&m.code||'').startsWith('~')){let v=pvCode();return v||'(νέο)'}return m?m.code:''};
   function mLabel(m){return m?(typeName(m)?typeName(m)+' · ':'')+cdTxt(m):''}
   // Καταχωρήσεις σε ΕΣΩΤΕΡΙΚΗ υποκατηγορία (π.χ. από το Android: INT-6A-TELCO) εμφανίζονται στη γραμμή της ΕΠΙΣΗΜΗΣ κατηγορίας τους (ίδιος official_code)
   const rid=e=>(S&&S.rowOf&&S.rowOf[e.weee_category_id])||e.weee_category_id;
@@ -10411,12 +10435,13 @@ const SF=(function(){
     // κατάσταση: διατηρείται μόνο η αναζήτηση/διακόπτης ανάμεσα σε ξαναζωγραφίσματα της ίδιας ταξινόμησης
     let enter=!!window._sfEnter;window._sfEnter=false;let hasEnt=(ctx.d.entries||[]).length>0;let keep=(!enter&&S&&S.loadId===ctx.loadId)?{q:S.q,only:S.only}:{q:'',only:!!ctx.ro||hasEnt},kp=KEEP;KEEP=null;      // μόνο ανάγνωση: ξεκινά με «Μόνο με καταχώρηση»
     S={loadId:ctx.loadId,entries:(ctx.d.entries||[]).slice(),rm:{},rt:{},bulk:{},bulkMed:{},editing:{},q:keep.q,only:keep.only,lastType:null,busy:false,fresh:FRESH,open:(kp&&kp.open)||{},fresh2:{},ver:0,sel:null,subSel:{}};
+    {let v=localStorage.getItem('sfOnly');if(v!==null)S.only=v==='1';sfSubOn=localStorage.getItem('sfSub')==='1'}      /* οι δύο διακόπτες θυμούνται την επιλογή και ισχύουν για ΟΛΕΣ τις ταξινομήσεις */
     S.rowOf={};ctx.cats.filter(c=>c.is_internal_subcategory).forEach(c=>{let p=C.rows.find(r=>r.official_code===c.official_code);if(p)S.rowOf[c.id]=p.id});
     C.allCats=ctx.cats;ensureRowsFor(S.entries);
     {let vis0=C.rows.filter(c=>!isF(c)&&(S.only?S.entries.some(e=>rid(e)===c.id):true));S.sel=(kp&&kp.sel&&C.rows.some(c=>c.id===kp.sel)?kp.sel:null);      /* B103: στο άνοιγμα δεν επιλέγεται καμία κατηγορία (μόνο ό,τι ήταν ήδη επιλεγμένο σε ξαναζωγράφισμα) */if(S.sel){S.open[S.sel]=true;if(!(kp&&kp.sel))defBulk(S.sel);prefillLast(S.sel)}}
     Object.keys(S.open).forEach(prefillLast);
     C.have={};api('/inventory/weee/media-content').then(h=>{C.have=h||{}}).catch(()=>{});
-    $('sfQ').value=S.q;$('sfSw').classList.toggle('on',S.only);
+    $('sfQ').value=S.q;$('sfSw').classList.toggle('on',S.only);$('sfSw2').classList.toggle('on',sfSubOn);
     renderList();
     renderPanel(S.sel,false);
     if(kp&&kp.focus)focusNew(kp.focus);
@@ -10426,8 +10451,8 @@ const SF=(function(){
     $('sfQ').onkeydown=e=>{if(e.key!=='Enter')return;e.preventDefault();let q=norm(S.q).trim();if(!q)return;
       let vis=C.rows.filter(visible),c=vis.find(x=>norm(x.official_code)===q)||vis[0];if(!c)return;
       if(!isOpen(c.id))openCat(c.id,true);else focusNew(c.id)};
-    $('sfSw').onclick=()=>{S.only=!S.only;$('sfSw').classList.toggle('on',S.only);renderList()};
-    sfSubOn=false;$('sfSw2').onclick=()=>{sfSubOn=!sfSubOn;$('sfSw2').classList.toggle('on',sfSubOn);renderList()};      /* B114: ανοιχτός = φαίνονται οι υποκατηγορίες κάτω από κάθε κατηγορία */
+    $('sfSw').onclick=()=>{S.only=!S.only;try{localStorage.setItem('sfOnly',S.only?'1':'0')}catch(e){}$('sfSw').classList.toggle('on',S.only);renderList()};
+    $('sfSw2').onclick=()=>{sfSubOn=!sfSubOn;try{localStorage.setItem('sfSub',sfSubOn?'1':'0')}catch(e){}$('sfSw2').classList.toggle('on',sfSubOn);renderList()};      /* B114: ανοιχτός = φαίνονται οι υποκατηγορίες κάτω από κάθε κατηγορία */
     const wire=L=>{
     L.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest('.sfFull,.sfSegB'))e.preventDefault()});   /* τα κουμπιά δεν παίρνουν το focus: ο δείκτης μένει στο πεδίο και το Enter καταχωρεί */
     L.addEventListener('focusin',e=>{let t=e.target;
@@ -13125,19 +13150,20 @@ body[data-theme="dark"] #recAnalysis tr.raCat td{border-top-color:#9db8ff}
   // γραμμές αριστερού πίνακα: ίδιες με της Αποθήκης ΑΗΗΕ (ένα ανά επίσημο κωδικό, ΑΗΗΕ προς επεξεργασία + προς αποστολή), τιμή = ίδια «Παραλαβές» της περιόδου
   function leftModel(d){
     let by=new Map();
-    const acc=x=>{let key=x.official_code||x.code||x.id;if(/^\d{6}$/.test(String(key)))return;
+    const acc=x=>{let key=x.official_code||x.code||x.id;
       let r=by.get(key);if(!r){r={code:key,desc:x.description||x.official_description||'',her:x.her_description||'',rcv:0,subs:[]};by.set(key,r)}
       if(x.sub_code){let ex=r.subs.find(q=>q.code===x.sub_code);if(ex){ex.rcv=Math.max(ex.rcv,Number(x.classification_month||0))}else{r.subs.push({code:x.sub_code,desc:x.description||'',rcv:Number(x.classification_month||0)})}}      // υποκατηγορία: φαίνεται όταν ο διακόπτης «Υποκατηγορίες» είναι ανοιχτός
       else{r.desc=x.description||x.official_description||r.desc;r.her=x.her_description||r.her}
       r.rcv+=Number(x.classification_month||0)};
     (d.to_process||[]).forEach(acc);(d.to_ship||[]).forEach(acc);
-    return [...by.values()].sort((a,b)=>String(a.code).localeCompare(String(b.code),'el',{numeric:true}));
+    const nw=r=>/^\d{6}$/.test(String(r.code))?1:0;      // τα ΜΗ ΑΗΗΕ (εξαψήφιοι κωδικοί) μπαίνουν από κάτω, μετά τα ΑΗΗΕ
+    return [...by.values()].sort((a,b)=>(nw(a)-nw(b))||String(a.code).localeCompare(String(b.code),'el',{numeric:true}));
   }
   function leftRender(rows,rg){
     $('raLeftHd').textContent='Παραλαβές '+rg.genit;
     let html='',grp=null,sum=0,all=0;
     const flush=()=>{if(grp!==null&&swTot)html+=`<tr class="raCat"><td></td><td>Σύνολο κατηγορίας ${esc(grp)}</td><td class="raN">${fmt(sum)}</td></tr>`;sum=0};
-    rows.forEach(x=>{let g=String(x.code).charAt(0);if(grp!==null&&g!==grp)flush();grp=g;sum+=x.rcv;all+=x.rcv;
+    rows.forEach(x=>{let g=/^\d{6}$/.test(String(x.code))?'ΜΗ ΑΗΗΕ':String(x.code).charAt(0);if(grp!==null&&g!==grp)flush();grp=g;sum+=x.rcv;all+=x.rcv;
       let desc=(typeof weeeDescModeFor==='function'&&weeeDescModeFor('weee')==='her'&&x.her)?x.her:x.desc;
       if(swSub&&x.subs&&x.subs.length){      // οι υποκατηγορίες αντικαθιστούν τη γραμμή της κατηγορίας· το υπόλοιπο μπαίνει ως «Χωρίς υποκατηγορία» ώστε τα σύνολα να βγαίνουν σωστά
         let ss=x.subs.slice().sort((p,q)=>String(p.code).localeCompare(String(q.code))),rest=x.rcv-ss.reduce((a,q)=>a+q.rcv,0);
@@ -14028,7 +14054,7 @@ body[data-theme="dark"] #grCal .gG button,body[data-theme="dark"] #grCal .gH but
 .b9Moves td.d{white-space:nowrap}
 .b9Moves .b9Ord{border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--link,#1f5fbf);text-decoration:underline;cursor:pointer}
 .b9Moves .b9Ord:hover{color:#0f3f8f}
-#weee :is(#weeeProcessRows,#weeeShipRows) tr.materialRow:not(.weeeSubRow):not(.weeeCatTot) td.b9Cell{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+#weee :is(#weeeProcessRows,#weeeShipRows) tr.materialRow:not(.weeeCatTot) td.b9Cell{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 /* B9: κεφαλίδα «Εντολή …» (Παραλαβή / Ταξινόμηση): όταν δεν χωράει σε μία γραμμή αναδιπλώνεται -- κανένα πεδίο δεν κόβεται ή κρύβεται */
 :is(#receiptForm,#sortingDetail):not(.popupMin) .uHdrWrap>.uHdr{height:auto!important;min-height:48px!important;align-items:flex-start!important}
 #sortingDetail:not(.popupMin) .uHdrWrap .uHdr>.sortingPopupTopRow:last-child:has(.winCtl){height:auto!important;min-height:48px!important;align-items:flex-start!important;align-self:stretch!important;margin:0!important}
@@ -14061,9 +14087,9 @@ body[data-theme="dark"] #grCal .gG button,body[data-theme="dark"] #grCal .gH but
   // το παράθυρο «Εντολή …» (με τις καρτέλες Παραλαβή | Ταξινόμηση) χρειάζεται την παραλαβή στη λίστα παραλαβών· αν δεν έχει φορτωθεί (π.χ. από την Αποθήκη ΑΗΗΕ), φέρνουμε μόνο αυτήν
   window.b9OpenOrder=async function(rid,lid){try{if(!(receiptRowsAll||[]).some(x=>x.id===rid)){const r=await api('/receipts/'+rid);receiptRowsAll=(receiptRowsAll||[]).concat([r])}}catch(e){}openReceiptPopup(rid,lid,true)};
   document.addEventListener('click',e=>{const b=e.target.closest('.b9Moves .b9Ord');if(!b)return;e.preventDefault();e.stopPropagation();b9OpenOrder(b.dataset.rid,b.dataset.lid)});
-  window.openWeeeMoves=async function(code,desc,col,colTitle){
+  window.openWeeeMoves=async function(code,desc,col,colTitle,catId){
     const r=weeeRange();openFloat(`${code} · ${desc} — ${colTitle}`,'<div class="muted">Φόρτωση...</div>');
-    try{const d=await api(`/inventory/weee/period-moves?official_code=${encodeURIComponent(code)}&start=${r.startISO}&end=${r.endISO}&col=${col}`);
+    try{const d=await api(`/inventory/weee/period-moves?official_code=${encodeURIComponent(code)}&start=${r.startISO}&end=${r.endISO}&col=${col}${catId?'&category_id='+encodeURIComponent(catId):''}`);
       const rows=d.rows.map(x=>({...x,note:[x.unit,x.note].filter(Boolean).join(' · ')}));
       $('floatingEditorBody').innerHTML=`<div class="notice"><b>Σύνολο: ${kg(d.total)}</b> · ${rows.length} ${rows.length===1?'κίνηση':'κινήσεις'}</div>`+weeeMovesTable(rows,{signed:col==='all'});
     }catch(err){$('floatingEditorBody').innerHTML=`<div class="error">${esc(err.message)}</div>`}};
@@ -14077,10 +14103,12 @@ body[data-theme="dark"] #grCal .gG button,body[data-theme="dark"] #grCal .gH but
     tb.addEventListener('click',e=>{const td=e.target.closest('td');if(!td)return;const tr=td.parentElement;
       if(!tr.classList.contains('materialRow')||tr.classList.contains('weeeCatTot'))return;
       const [th,col]=colOf(td);
-      if(col&&td.textContent.trim()&&!tr.classList.contains('weeeSubRow')){e.stopPropagation();openWeeeMoves(tr.dataset.code,tr.dataset.desc,col,th.textContent.trim());return}
+      const sub=tr.classList.contains('weeeSubRow')&&tr.dataset.cat;      // γραμμή υποκατηγορίας: κινήσεις ΜΟΝΟ της δικής της κατηγορίας
+      if(col&&td.textContent.trim()){e.stopPropagation();openWeeeMoves(sub?tr.dataset.parent:tr.dataset.code,tr.dataset.desc,col,th.textContent.trim(),sub||undefined);return}
       // κλικ στην υπόλοιπη γραμμή: όλες οι κινήσεις της περιόδου (το παλιό παράθυρο «θέσεις αποθέματος» δεν υπάρχει πια στη σελίδα και έβγαζε σφάλμα)
+      if(sub){e.stopPropagation();openWeeeMoves(tr.dataset.parent,tr.dataset.desc,'all','Κινήσεις '+weeePW(),sub);return}
       const m=mainOf(tr);if(!m)return;e.stopPropagation();openWeeeMoves(m.dataset.code,m.dataset.desc,'all','Κινήσεις '+weeePW())},true);
-    const mark=()=>tb.querySelectorAll('tr.materialRow:not(.weeeSubRow):not(.weeeCatTot)>td').forEach(td=>{const [,col]=colOf(td);td.classList.toggle('b9Cell',!!col&&!!td.textContent.trim());if(col&&td.textContent.trim())td.title='Κινήσεις περιόδου'});
+    const mark=()=>tb.querySelectorAll('tr.materialRow:not(.weeeCatTot)>td').forEach(td=>{const [,col]=colOf(td);td.classList.toggle('b9Cell',!!col&&!!td.textContent.trim());if(col&&td.textContent.trim())td.title='Κινήσεις περιόδου'});
     new MutationObserver(mark).observe(tb,{childList:true});mark();
   }
   bind('weeeProcessRows','weeeProcessTable');bind('weeeShipRows','weeeShipTable');
@@ -15077,6 +15105,17 @@ html body #sortingDetail .sfSw i::after{top:0;left:0;width:18px;height:18px;back
 html body #sortingDetail .sfSw.on i{background:linear-gradient(#0F3A40,#18535B)!important;border-color:#0B2D32}
 html body #sortingDetail .sfSw.on i::after{left:14px}
 </style>
+<script id="b149swJs">
+/* B149: οι διακόπτες «Σύνολα κατηγοριών» / «Υποκατηγορίες» / «Μόνο με διαθέσιμο απόθεμα» υπάρχουν σε όλες τις καρτέλες της Αποθήκης ΑΗΗΕ και έχουν ΜΙΑ κοινή κατάσταση */
+(function(){const g=i=>document.getElementById(i);
+  const TOT=['weeeSwTot','weeeSwTot2','weeeSwTot3','weeeSwTot4'],AV=['weeeSwAv','weeeSwAv2','weeeSwAv3','weeeSwAv4'];
+  const sync=()=>{TOT.forEach(i=>{const e=g(i);if(e&&e.checked!==weeeSwTot)e.checked=weeeSwTot});AV.forEach(i=>{const e=g(i);if(e&&e.checked!==weeeSwAvail)e.checked=weeeSwAvail})};
+  ['weeeSwTot3','weeeSwTot4'].forEach(i=>{const e=g(i);if(e)e.addEventListener('change',()=>{const a=g('weeeSwTot');a.checked=e.checked;a.dispatchEvent(new Event('change'));sync()})});
+  AV.forEach(i=>{const e=g(i);if(e)e.addEventListener('change',()=>{weeeSwAvail=e.checked;sync();loadWeee()})});
+  ['weeeSwTot','weeeSwTot2','weeeSwSub','weeeSwSub2'].forEach(i=>{const e=g(i);if(e)e.addEventListener('change',()=>setTimeout(sync,0))});
+  document.querySelectorAll('[data-weeetab]').forEach(b=>b.addEventListener('click',sync));setInterval(sync,400);
+})();
+</script>
 <script id="b79Js">
 /* B79: οι διακόπτες «Σύνολα κατηγοριών» / «Υποκατηγορίες» φαίνονται και στον τίτλο «Απόθεμα προς αποστολή»· λειτουργούν ως οι αρχικοί (ίδια κατάσταση) */
 (function(){const g=i=>document.getElementById(i);
@@ -15189,7 +15228,7 @@ html body :is(#invTableWrap,#invTableWrapS,#master .registryTableWrap,#recAnalys
 html:has(body){overflow:hidden!important}
 body .shell{height:100vh;min-height:0!important;overflow:hidden}
 body .main{height:100vh;max-height:100vh;min-height:0!important;position:relative;overflow:hidden}
-body .main>.content{min-height:0;overflow-y:auto;overflow-x:auto;scrollbar-gutter:stable;border-top:20px solid transparent;padding-top:var(--b80H,0px)!important;padding-right:calc(clamp(12px,1.5vw,24px) - 12px)!important}
+body .main>.content{min-height:0;overflow-y:auto;overflow-x:auto;scrollbar-gutter:stable;border-top:20px solid transparent;padding-top:var(--b80H,0px)!important;padding-right:clamp(12px,1.5vw,24px)!important}
 html.b80W body .main>.content{overflow:hidden;scrollbar-gutter:auto;padding-right:clamp(12px,1.5vw,24px)!important}
 /* η μπάρα ξεκινά κάτω από την πάνω μπάρα καρτελών */
 body .main>.content::-webkit-scrollbar-track{margin-top:var(--b80H,0px)}
@@ -15236,22 +15275,28 @@ html:not(.b80W) body.pane .main>.content{padding-bottom:0!important}
 </script>
 <style id="b94Css">
 /* B94: στα παράθυρα Παραλαβής/Ταξινόμησης η μπάρα scroll ξεκινά ΚΑΤΩ από την πορτοκαλί γραμμή της πάνω μπάρας και η πάνω μπάρα φτάνει ως την άκρη (κανόνας: ποτέ η μπάρα scroll πάνω από την πορτοκαλί γραμμή) */
-:is(#sortingDetail,#receiptForm)::-webkit-scrollbar-track{margin-top:var(--b94H,0px)}
+:is(#sortingDetail,#receiptForm,#floatingEditor)::-webkit-scrollbar-track{margin-top:var(--b94H,0px)}
 .b94Corner{position:fixed;pointer-events:none;box-sizing:border-box}
 .b94Corner[hidden]{display:none}
 </style>
+<script id="b149Js">
+/* B149: αλλαγή σελίδας από το πλαϊνό μενού με ανοιχτή Παραλαβή/Ταξινόμηση → το παράθυρο ελαχιστοποιείται (μένει στη μπάρα, δεν κλείνει) */
+document.addEventListener('click',e=>{if(!(e.target.closest&&e.target.closest('.nav button')))return;
+  ['sortingDetail','receiptForm'].forEach(i=>{const p=document.getElementById(i);if(p&&!p.classList.contains('hidden')&&!p.classList.contains('popupMin')&&p.style.display!=='none'&&p.offsetWidth>0)p.classList.add('popupMin')});
+  if(window.winSync)window.winSync()},true);
+</script>
 <script id="b94Js">
 (function(){
   const D=document,mk=()=>{const e=D.createElement('div');e.className='b94Corner';e.hidden=true;D.body.appendChild(e);return e};
-  const P=['sortingDetail','receiptForm'].map(id=>({id,el:mk()}));
+  const P=['sortingDetail','receiptForm','floatingEditor'].map(id=>({id,el:mk()}));
   function sync(){
     for(const p of P){
       const pop=D.getElementById(p.id),c=p.el;
       let ok=false;
       if(pop&&!pop.classList.contains('hidden')&&!pop.classList.contains('popupMin')&&pop.offsetParent!==null||(pop&&getComputedStyle(pop).position==='fixed'&&pop.offsetWidth>0&&!pop.classList.contains('hidden')&&!pop.classList.contains('popupMin'))){
-        const wrap=pop.querySelector('.uHdrWrap'),cs=getComputedStyle(pop),bl=parseFloat(cs.borderLeftWidth)||0,br=parseFloat(cs.borderRightWidth)||0,sbw=pop.offsetWidth-pop.clientWidth-bl-br;
+        const wrap=pop.querySelector('.uHdrWrap')||pop.querySelector(':scope>.sortingPopupHeader,:scope>.floatPanelHeader'),cs=getComputedStyle(pop),bl=parseFloat(cs.borderLeftWidth)||0,br=parseFloat(cs.borderRightWidth)||0,sbw=pop.offsetWidth-pop.clientWidth-bl-br;
         if(wrap&&wrap.offsetHeight&&sbw>0&&pop.scrollHeight>pop.clientHeight+1&&cs.display!=='none'&&cs.visibility!=='hidden'){
-          const pr=pop.getBoundingClientRect(),wr=wrap.getBoundingClientRect(),H=Math.round(wr.height),tb=wrap.querySelector(':scope>.uTabs:not(.hidden)'),tcs=tb?getComputedStyle(tb):null;
+          const pr=pop.getBoundingClientRect(),wr=wrap.getBoundingClientRect(),H=Math.round(wr.height),tb=wrap.querySelector(':scope>.uTabs:not(.hidden)'),tcs=tb?getComputedStyle(tb):(wrap.classList.contains('uHdrWrap')?null:getComputedStyle(wrap));
           let bg=getComputedStyle(wrap).backgroundColor;if(!bg||bg==='rgba(0, 0, 0, 0)')bg=cs.backgroundColor;
           const bw=tcs?parseFloat(tcs.borderBottomWidth)||0:0;
           if(pop.style.getPropertyValue('--b94H')!==H+'px')pop.style.setProperty('--b94H',H+'px');
