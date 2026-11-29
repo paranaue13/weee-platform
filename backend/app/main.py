@@ -3451,14 +3451,14 @@ def _received_workbook_response(db:Session, start:datetime, end:datetime, summar
     detail_src.title='__DETAIL_TEMPLATE__'; summary_src.title=summary_title
     def fill(ws,data):
         l,t,ses=data['load'],data['trip'],data['session']; ex=data['extras']; org=lambda o:(o.trade_name or o.legal_name) if o else ''
-        ws['B2']=org(data['supplier']);ws['D2']=l.order_number or '';ws['B3']=org(data['carrier']);ws['D3']=l.seal_number or ex.get('sealNo','') or '-';ws['B4']=ex.get('recycler') or 'ΚΕΝΤΡΟ ΕΛΛΗΝΙΚΗΣ ΠΕΡΙΒΑΛΛΟΝΤΙΚΗΣ ΑΝΑΚΥΚΛΩΣΗΣ Α.Β.Ε.Τ.Ε.';ws['B5']=l.incoming_container_number or '-';ws['D5']='ΝΑΙ' if ses and float(ses.foreign_weight or 0)>0 else 'ΌΧΙ';ws['B6']=l.weighbridge_number or ex.get('weighbridgeNo','');ws['D6']=int(round(float(ses.foreign_weight or 0))) if ses else 0;ws['B7']=(t.receipt_date or start).strftime('%d.%m.%Y');ws['D7']='ΝΑΙ' if ses and float(ses.special_waste_weight or 0)>0 else 'ΌΧΙ';ws['B8']=l.dispatch_note_number or ex.get('dispatchNo','');ws['D8']=int(round(float(ses.special_waste_weight or 0))) if ses else 0;ws['B9']=l.dpp_number or '';ws['D9']=t.vehicle_registration or ''
+        ws['B2']=org(data['supplier']);ws['D2']=l.order_number or '';ws['B3']=org(data['carrier']);ws['D3']=l.seal_number or ex.get('sealNo','') or '-';ws['B4']=ex.get('recycler') or 'ΚΕΝΤΡΟ ΕΛΛΗΝΙΚΗΣ ΠΕΡΙΒΑΛΛΟΝΤΙΚΗΣ ΑΝΑΚΥΚΛΩΣΗΣ Α.Β.Ε.Τ.Ε.';ws['B5']=l.incoming_container_number or '-';fw=float(data['weights'].get('119999',0) or 0) or (float(ses.foreign_weight or 0) if ses else 0);wbn=str(l.weighbridge_number or ex.get('weighbridgeNo','') or '').strip();wbn=int(wbn) if wbn.isdigit() else wbn;ws['D5']='ΝΑΙ' if fw>0 else 'ΌΧΙ';ws['B6']=wbn or None;ws['D6']=int(round(fw)) or None;ws['B7']=(t.receipt_date or start).strftime('%d.%m.%Y');ws['D7']='ΝΑΙ' if ses and float(ses.special_waste_weight or 0)>0 else 'ΌΧΙ';ws['B8']=l.dispatch_note_number or ex.get('dispatchNo','');ws['D8']=(int(round(float(ses.special_waste_weight or 0))) if ses else 0) or None;ws['B9']=l.dpp_number or '';ws['D9']=t.vehicle_registration or ''
         # Only user-authored observations; never workflow/import status text.
         plain=(ex.get('plainNotes','') or (ses.notes if ses else '') or '')
         import re as _re; plain=_re.sub(r'^Ιστορική εισαγωγή από .*?\.xlsx\s*','',plain,flags=_re.I)
         ws['A10']='Παρατηρήσεις - Σχόλια ανακυκλωτή'+('\n'+plain if plain.strip() else '')
         feed=db.scalar(select(models.ElectrocycleOrder).where(models.ElectrocycleOrder.order_no==(l.order_number or '')).order_by(models.ElectrocycleOrder.source_date.desc()))
         ws['A12']='ΥΠ/ΜΑ: '+((feed.address or '') if feed else '')+'\nΠΟΛΗ: '+((feed.city or '') if feed else '')
-        ws['G12']='ΝΑΙ' if ses and ses.check_special else 'ΌΧΙ';ws['I12']='ΝΑΙ' if ses and ses.check_kday else 'ΌΧΙ';ws['L12']='ΝΑΙ' if ses and ses.check_non_integer else 'ΌΧΙ';ws['O12']='ΝΑΙ' if ses and ses.load_pure else 'ΌΧΙ';ws['R12']='ΝΑΙ' if ses and float(ses.foreign_weight or 0)>0 else 'ΌΧΙ'
+        ws['G12']='ΝΑΙ' if ses and ses.check_special else 'ΌΧΙ';ws['I12']='ΝΑΙ' if ses and ses.check_kday else 'ΌΧΙ';ws['L12']='ΝΑΙ' if ses and ses.check_non_integer else 'ΌΧΙ';ws['O12']='ΝΑΙ' if ses and ses.load_pure else 'ΌΧΙ';ws['R12']='ΝΑΙ' if fw>0 else 'ΌΧΙ'
         for row in range(15,83):
             c=str(ws.cell(row=row,column=4).value or '').strip()
             if c: ws.cell(row=row,column=15).value=int(round(float(data['weights'].get(c,0)))) or None; ws.cell(row=row,column=16).value=int(data['pieces'].get(c,0)) or None
@@ -3483,6 +3483,8 @@ def _received_workbook_response(db:Session, start:datetime, end:datetime, summar
     try: wb.calculation.fullCalcOnLoad=True;wb.calculation.forceFullCalc=True;wb.calculation.calcMode='auto'
     except Exception: pass
     tmp=NamedTemporaryFile(delete=False,suffix='.xlsx');tmp.close();wb.save(tmp.name)
+    if fmt!='pdf':
+        from .xlsx_cache import add_cached_values; add_cached_values(tmp.name)
     if fmt=='pdf':
         from .xlsx_pdf import xlsx_to_pdf
         pdf=NamedTemporaryFile(delete=False,suffix='.pdf');pdf.close();xlsx_to_pdf(tmp.name,pdf.name);os.unlink(tmp.name)

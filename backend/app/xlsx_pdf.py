@@ -78,8 +78,12 @@ class _Eval:
             i = m.end()
             k = m.lastgroup
             toks.append((k, m.group(k)))
+        saved = (getattr(self, '_t', None), getattr(self, '_p', 0), getattr(self, '_ws', None))      # ενδιάμεσοι τύποι (αναφορές σε κελιά-τύπους) δεν πρέπει να χαλάνε τον τρέχοντα υπολογισμό
         self._t, self._p, self._ws = toks, 0, ws
-        r = self._concat()
+        try:
+            r = self._concat()
+        finally:
+            self._t, self._p, self._ws = saved
         return r
 
     def _peek(self):

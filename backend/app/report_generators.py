@@ -86,6 +86,9 @@ def _response(wb, filename: str, db: Session | None = None, when=None, recl=None
     tmp = NamedTemporaryFile(delete=False, suffix=".xlsx")
     tmp.close()
     wb.save(tmp.name)
+    if fmt != "pdf":
+        from .xlsx_cache import add_cached_values
+        add_cached_values(tmp.name)
     if fmt == "pdf":
         from .xlsx_pdf import xlsx_to_pdf
         pdf = NamedTemporaryFile(delete=False, suffix=".pdf")
@@ -111,9 +114,10 @@ def daily_summary(day: str = Query(..., pattern=r"^\d{4}-\d{2}-\d{2}$"), recl: s
     wb = load_workbook(TEMPLATES / "daily_summary_template.xlsx")
     ws = wb.worksheets[0]
     ws["A2"] = "Ημερομηνία: " + d.strftime("%d/%m/%Y")
+    ws.title = "Ημερήσιο Συγκεντρωτικό " + d.strftime("%d.%m.%y")
     first, cap = 5, 15
     extra = max(0, len(loads) - cap)
-    _insert_rows(ws, first + cap, extra, first + cap - 1, merge_ranges=[(4, 6)])
+    _insert_rows(ws, first + cap, extra, first + cap - 1)
     last = first + cap - 1 + extra
     for i, l in enumerate(loads):
         data = _sorting_export_data(db, l.id)
@@ -121,19 +125,23 @@ def daily_summary(day: str = Query(..., pattern=r"^\d{4}-\d{2}-\d{2}$"), recl: s
         weee, na, nb = _split_kg(data)
         scrap = bool(data["supplier"] and data["supplier"].supplier_kind == "SCRAP_DEALER")
         r = first + i
+        dn = str(l.dispatch_note_number or ex.get("dispatchNo", "") or "").strip()
         ws.cell(r, 1).value = i + 1
-        ws.cell(r, 2).value = l.dispatch_note_number or ex.get("dispatchNo", "") or None
-        ws.cell(r, 3).value = data["trip"].vehicle_registration if data["trip"] else None
-        ws.cell(r, 4).value = _org_name(data["supplier"])
-        c_aee, c_non = (9, 10) if scrap else (7, 8)
+        ws.cell(r, 2).value = (dn + " " if dn else "") + (f"(Δ.Α. {l.dpp_number})" if l.dpp_number else "") or None
+        ws.cell(r, 3).value = (data["trip"].vehicle_registration if data["trip"] else None) or "-"
+        name = _org_name(data["supplier"])
+        feed = db.scalar(select(models.ElectrocycleOrder).where(models.ElectrocycleOrder.order_no == (l.order_number or "")).order_by(models.ElectrocycleOrder.source_date.desc())) if l.order_number else None
+        addr = " - ".join(x for x in ((feed.address or "").strip() if feed else "", (feed.city or "").strip() if feed else "") if x)
+        ws.cell(r, 4).value = name + (chr(10) + "(ΥΠ/ΜΑ: " + addr + ")" if addr else "")
+        c_aee, c_non = (7, 8) if scrap else (5, 6)
         ws.cell(r, c_aee).value = int(round(weee)) or None
         ws.cell(r, c_non).value = int(round(na + nb)) or None
     t = last + 1
-    for col in "GHIJ":
+    for col in "EFGH":
         ws[f"{col}{t}"] = f"=SUM({col}{first}:{col}{last})"
+    ws[f"E{t+1}"] = f"=E{t}+F{t}"
     ws[f"G{t+1}"] = f"=G{t}+H{t}"
-    ws[f"I{t+1}"] = f"=I{t}+J{t}"
-    ws[f"G{t+2}"] = f"=G{t+1}+I{t+1}"
+    ws[f"E{t+2}"] = f"=E{t+1}+G{t+1}"
     try:
         wb.calculation.fullCalcOnLoad = True
     except Exception:
