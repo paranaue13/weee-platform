@@ -2824,6 +2824,22 @@ def _next_dpp_numbers(db:Session, year:int, count:int=1, exclude_load_ids:set[st
     start=max(vals)+1 if vals else 1
     return list(range(start,start+count))
 
+def _ensure_unique_dpp(db:Session, trip):
+    """Ο αριθμός ΔΠΠ είναι ΜΟΝΑΔΙΚΟΣ ακέραιος ανά έτος και αυξάνει με τη σειρά καταχώρησης: αν ένα φορτίο της παραλαβής
+    έχει αριθμό που ήδη υπάρχει αλλού (ή κενό), παίρνει τον επόμενο ελεύθερο (μέγιστος του έτους + 1)."""
+    db.flush()
+    year=trip.receipt_date.year
+    loads=db.scalars(select(InboundLoad).where(InboundLoad.trip_id==trip.id).order_by(InboundLoad.load_sequence)).all()
+    ids={l.id for l in loads}
+    taken={int(n) for n,lid,dt in db.execute(select(InboundLoad.dpp_number,InboundLoad.id,InboundTrip.receipt_date).join(InboundTrip,InboundTrip.id==InboundLoad.trip_id).where(InboundLoad.dpp_number.is_not(None),InboundTrip.deleted_at.is_(None))).all() if lid not in ids and dt and dt.year==year}
+    nxt=max(taken)+1 if taken else 1
+    for l in loads:
+        if l.dpp_number is None or int(l.dpp_number) in taken:
+            while nxt in taken: nxt+=1
+            l.dpp_number=nxt; taken.add(nxt); nxt+=1
+        else: taken.add(int(l.dpp_number))
+    db.flush()
+
 def _backfill_dpp_numbers(db:Session):
     changed=False
     trips=db.scalars(select(models.InboundTrip)).all()
@@ -2870,7 +2886,7 @@ def create_receipt(data:schemas.ReceiptCreate, db:Session=Depends(get_db), user:
             net_weight=net,status="DRAFT",notes=ld.notes,dpp_number=(ld.dpp_number or auto_dpps[i-1]),
             weighbridge_number=ld.weighbridge_number,dispatch_note_number=ld.dispatch_note_number,seal_number=ld.seal_number)
         db.add(obj)
-    db.flush()
+    db.flush(); _ensure_unique_dpp(db,trip)
     created_loads=db.scalars(select(models.InboundLoad).where(models.InboundLoad.trip_id==trip.id)).all()
     complete=bool(created_loads) and all(l.net_weight is not None and l.net_weight>0 and (data.receipt_type!='SMALL_POINTS' or bool(l.order_number)) for l in created_loads)
     if complete:
@@ -2924,7 +2940,7 @@ def update_receipt(receipt_id:str, data:schemas.ReceiptCreate, db:Session=Depend
                 db.add(InboundLoad(trip_id=trip.id,load_sequence=i,status="READY_FOR_SORTING" if trip.status=="READY_FOR_SORTING" else "DRAFT",ready_for_sorting_at=datetime.now(timezone.utc) if trip.status=="READY_FOR_SORTING" else None,dpp_number=dpp,**vals))
         for x in existing:
             if x.load_sequence>len(data.loads): db.delete(x)
-        write_audit(db,user,"receipt",trip.id,"UPDATE",old=old,new={"type":data.receipt_type,"loads":len(data.loads),"after_sorting_started":True}); _sync_receipt_visitor(db,trip,user); db.commit(); db.refresh(trip); return _receipt_out(db,trip)
+        _ensure_unique_dpp(db,trip); write_audit(db,user,"receipt",trip.id,"UPDATE",old=old,new={"type":data.receipt_type,"loads":len(data.loads),"after_sorting_started":True}); _sync_receipt_visitor(db,trip,user); db.commit(); db.refresh(trip); return _receipt_out(db,trip)
     for x in existing: db.delete(x)
     db.flush()
     auto_pool=_next_dpp_numbers(db,data.receipt_date.year,len(data.loads),exclude_load_ids=old_ids)
@@ -2942,6 +2958,7 @@ def update_receipt(receipt_id:str, data:schemas.ReceiptCreate, db:Session=Depend
         if not keep_dpp:
             keep_dpp=auto_pool[auto_i]; auto_i+=1
         db.add(InboundLoad(trip_id=trip.id,load_sequence=i,supplier_id=ld.supplier_id,order_number=ld.order_number,incoming_container_number=ld.incoming_container_number,incoming_container_tare=ld.incoming_container_tare,outgoing_container_id=ld.outgoing_container_id,outgoing_container_tare=(outgoing.tare_weight if outgoing else ld.outgoing_container_tare),gross_weight=ld.gross_weight,tare_weight=ld.tare_weight,net_weight=net,status="READY_FOR_SORTING" if trip.status=="READY_FOR_SORTING" else "DRAFT",ready_for_sorting_at=datetime.now(timezone.utc) if trip.status=="READY_FOR_SORTING" else None,notes=ld.notes,dpp_number=keep_dpp,weighbridge_number=ld.weighbridge_number,dispatch_note_number=ld.dispatch_note_number,seal_number=ld.seal_number))
+    _ensure_unique_dpp(db,trip)
     write_audit(db,user,"receipt",trip.id,"UPDATE",old=old,new={"type":data.receipt_type,"loads":len(data.loads)}); _sync_receipt_visitor(db,trip,user); db.commit(); db.refresh(trip); return _receipt_out(db,trip)
 
 
