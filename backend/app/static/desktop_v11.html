@@ -13201,6 +13201,10 @@ body[data-theme="dark"] #recAnalysis tr.raCat td{border-top-color:#9db8ff}
   }
   function paintAll(){
     if(!data)return;
+    const sc=[document.querySelector('.main>.content'),...document.querySelectorAll('#recAnalysis .prodTableWrap,#recAnalysis .tablewrap')].filter(Boolean).map(e=>[e,e.scrollTop,e.scrollLeft]);      /* θέση scroll διατηρείται σε κάθε ανανέωση */
+    try{paintAll0()}finally{sc.forEach(([e,t,l])=>{if(e.scrollTop!==t)e.scrollTop=t;if(e.scrollLeft!==l)e.scrollLeft=l})}
+  }
+  function paintAll0(){
     let lm=leftModel(data.d),rg=data.rg;
     data.leftRows=lm;data.leftTotal=leftRender(lm,rg);
     data.rm=rightModel(data.a,rg);rightRender(data.rm);
