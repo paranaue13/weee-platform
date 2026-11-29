@@ -71,7 +71,7 @@ def find_onedrive():
 
 def onedrive_running():
     try:
-        r = subprocess.run(["tasklist", "/FI", "IMAGENAME eq OneDrive.exe", "/NH"], capture_output=True, text=True, timeout=20)
+        r = subprocess.run(["tasklist", "/FI", "IMAGENAME eq OneDrive.exe", "/NH"], capture_output=True, text=True, timeout=20, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         return "onedrive.exe" in r.stdout.lower()
     except Exception:
         return False
@@ -208,7 +208,7 @@ def git_run(args, timeout=120, env=None):
         raise RuntimeError("δεν βρέθηκε το git")
     e = dict(os.environ, GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never")
     e.update(env or {})
-    return subprocess.run([g] + args, cwd=str(PROJECT), capture_output=True, text=True, timeout=timeout, env=e)
+    return subprocess.run([g] + args, cwd=str(PROJECT), capture_output=True, text=True, timeout=timeout, env=e, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
 # ------------------------------------------------------------------ κατάσταση

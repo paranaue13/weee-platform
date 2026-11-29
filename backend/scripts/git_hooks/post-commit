@@ -5,6 +5,10 @@ git remote get-url origin >/dev/null 2>&1 || exit 0
 LOGDIR="${LOCALAPPDATA:-$HOME}/WEEE Platform"
 mkdir -p "$LOGDIR" 2>/dev/null
 LOG="$LOGDIR/git_push.log"
+HOOKDIR="$(cd "$(dirname "$0")" && pwd -W 2>/dev/null || pwd)"
+if command -v wscript.exe >/dev/null 2>&1 && [ -f "$HOOKDIR/push_hidden.vbs" ]; then
+  wscript.exe //B //Nologo "$HOOKDIR/push_hidden.vbs" >/dev/null 2>&1 &
+else
 (
   if GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 90 git push -q origin HEAD >>"$LOG" 2>&1; then
     echo "$(date '+%Y-%m-%d %H:%M:%S') push OK" >>"$LOG"
@@ -12,4 +16,5 @@ LOG="$LOGDIR/git_push.log"
     echo "$(date '+%Y-%m-%d %H:%M:%S') push ΑΠΕΤΥΧΕ (χωρίς δίκτυο ή χωρίς σύνδεση GitHub)" >>"$LOG"
   fi
 ) >/dev/null 2>&1 &
+fi
 exit 0
