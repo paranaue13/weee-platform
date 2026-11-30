@@ -9981,16 +9981,19 @@ const SF=(function(){
     }
     if(er){let bad=!bk&&!!tid&&!m&&typed!==''&&!C.pickable.some(x=>x.type_id===tid&&(norm(x.code)===norm(typed)||numLbl(x)===typed));er.hidden=!bad;er.textContent=bad?('Δεν βρέθηκε ανοιχτό '+tn+' Νο '+typed):''}
   }
+  /* Τεμάχια ανά κατηγορία: όσα έχουν καταχωρηθεί (π.χ. από το Android)· στα ΚΛΙΜΑΤΙΣΤΙΚΑ, όπου δεν έχουν καταχωρηθεί, υπολογίζονται από το μέσο βάρος (καθαρό ÷ μέσο βάρος, στρογγυλοποίηση)· στις υπόλοιπες κατηγορίες δεν υπολογίζεται τίποτα */
+  const isAC=c=>/κλιματιστικ/i.test(String((c.display_name||'')+' '+(c.official_description||'')+' '+(c.her_description||'')));
+  function pcsOf(c,en){const avg=Number(c.average_weight)||0,ac=avg>0&&isAC(c);return en.reduce((s,e)=>{let p=Number(e.piece_count)||0;if(!p&&ac)p=Math.max(0,Math.round(entW(e)/avg));return s+p},0)}
   function groupHtml(c){
     let en=S.entries.filter(e=>rid(e)===c.id),n=en.length,sel=S.sel===c.id&&!(S.subSel&&S.subSel[c.id]);
-    let net=en.reduce((s,e)=>s+entW(e),0),tare=en.reduce((s,e)=>s+tareOf(e),0),avg=c.average_weight,pcs=en.reduce((s,e)=>s+(Number(e.piece_count)||0),0);      /* Τεμάχια = άθροισμα των τεμαχίων που έχουν καταχωρηθεί στις καταχωρήσεις (κενό αν δεν υπάρχουν)· καμία εκτίμηση */
+    let net=en.reduce((s,e)=>s+entW(e),0),tare=en.reduce((s,e)=>s+tareOf(e),0),avg=c.average_weight,pcs=pcsOf(c,en);      /* Τεμάχια = άθροισμα των τεμαχίων που έχουν καταχωρηθεί στις καταχωρήσεις (κενό αν δεν υπάρχουν)· καμία εκτίμηση */
     let main=`<tr class="sfCat${isF(c)?' f':''}${n?' has':''}${sel?' sel':''}" data-c="${c.id}"><td class="sfCd">${esc2(c.official_code)}</td><td class="sfDs">${esc2(descOf(c))}</td><td class="n sfMw">${avg!=null?esc2(Number(avg).toLocaleString('el-GR',{maximumFractionDigits:2}))+' kg':''}</td><td class="sfEns">${n?`<b>${n}</b> ${n===1?'καταχώρηση':'καταχωρήσεις'}`:''}</td><td class="n sfPcs">${pcs||''}</td><td class="n">${n?nf(net+tare):''}</td><td class="n sfSm">${n?'<b>'+nf(net)+'</b>':''}</td></tr>`;
     let subs='';
     if(sfSubOn){
       const nf2=v=>nf(v);
       subs=(C.allCats||[]).filter(x=>x.is_internal_subcategory&&x.active!==false&&String(x.parent_code||x.official_code)===String(c.official_code)&&(!S.only||S.entries.some(e=>e.weee_category_id===x.id))).map(x=>{
         let es=S.entries.filter(e=>e.weee_category_id===x.id),k=es.length,nt=es.reduce((a,e)=>a+entW(e),0),tr=es.reduce((a,e)=>a+tareOf(e),0),avg2=x.average_weight;
-        return `<tr class="sfSubR${S.subSel&&S.subSel[c.id]===x.id?' sel':''}" data-c="${c.id}" data-sub="${x.id}"><td class="sfCd"></td><td class="sfDs">${esc2(x.display_name||x.her_description||x.official_description||x.code)}</td><td class="n sfMw">${avg2!=null?esc2(Number(avg2).toLocaleString('el-GR',{maximumFractionDigits:2}))+' kg':''}</td><td class="sfEns">${k?`<b>${k}</b> ${k===1?'καταχώρηση':'καταχωρήσεις'}`:''}</td><td class="n sfPcs">${es.reduce((a,e)=>a+(Number(e.piece_count)||0),0)||''}</td><td class="n">${k?nf2(nt+tr):''}</td><td class="n sfSm">${k?'<b>'+nf2(nt)+'</b>':''}</td></tr>`}).join('');
+        return `<tr class="sfSubR${S.subSel&&S.subSel[c.id]===x.id?' sel':''}" data-c="${c.id}" data-sub="${x.id}"><td class="sfCd"></td><td class="sfDs">${esc2(x.display_name||x.her_description||x.official_description||x.code)}</td><td class="n sfMw">${avg2!=null?esc2(Number(avg2).toLocaleString('el-GR',{maximumFractionDigits:2}))+' kg':''}</td><td class="sfEns">${k?`<b>${k}</b> ${k===1?'καταχώρηση':'καταχωρήσεις'}`:''}</td><td class="n sfPcs">${pcsOf(x,es)||''}</td><td class="n">${k?nf2(nt+tr):''}</td><td class="n sfSm">${k?'<b>'+nf2(nt)+'</b>':''}</td></tr>`}).join('');
     }
     return `<tbody class="sfBd" data-c="${c.id}">${main}${subs}</tbody>`;
   }
