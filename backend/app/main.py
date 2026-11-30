@@ -656,6 +656,18 @@ def update_organization(organization_id:str, data:schemas.OrganizationUpdate, db
         db.execute(models.organization_roles.insert().values(organization_id=organization_id,role=role))
     write_audit(db,user,"organization",obj.id,"UPDATE",old=old,new=data.model_dump()); db.commit(); db.refresh(obj); return obj
 
+@app.put("/master/organizations/{organization_id}/supplier-kind")
+def set_supplier_kind(organization_id:str, data:dict, db:Session=Depends(get_db), user:User=Depends(require_permission("receipt.create"))):
+    """Αλλαγή μόνο της «Κατηγορίας προμηθευτή» (από τα κουμπιά Εταιρία / Scrap Dealer της Νέας Παραλαβής)."""
+    obj=db.get(Organization,organization_id)
+    if not obj: raise HTTPException(404,"Ο προμηθευτής δεν βρέθηκε")
+    kind=data.get("supplier_kind")
+    if kind not in ("COMPANY","SCRAP_DEALER"): raise HTTPException(422,"Μη έγκυρη κατηγορία προμηθευτή")
+    if obj.supplier_kind!=kind:
+        old={"supplier_kind":obj.supplier_kind}; obj.supplier_kind=kind
+        write_audit(db,user,"organization",obj.id,"UPDATE",old=old,new={"supplier_kind":kind}); db.commit()
+    return {"id":obj.id,"supplier_kind":obj.supplier_kind}
+
 @app.delete("/master/organizations/{organization_id}")
 def deactivate_organization(organization_id:str, db:Session=Depends(get_db), user:User=Depends(require_permission("master.edit"))):
     obj=db.get(Organization,organization_id)

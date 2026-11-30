@@ -2642,7 +2642,7 @@ body[data-theme="dark"] #weee .stockTable tbody tr.weeeCatTot td{background:#223
 <div class="receiptFilterActions"><button class="btn alt" id="receiptClearFilters">Καθαρισμός</button><button class="btn" id="receiptApplyFilters">Εφαρμογή</button></div></div></aside></div>
 <div id="receiptReport" class="card hidden"><div class="toolbar"><h3 style="margin:0">Αναφορά Παραλαβών</h3><button class="btn alt" id="closeReceiptReport">Κλείσιμο</button></div><div class="formgrid"><label>Από<input id="repFrom" type="date"></label><label>Έως<input id="repTo" type="date"></label><label>Τύπος Παραλαβής<select id="repType"><option value="">Όλοι</option><option value="CONTAINER">Container</option><option value="CURTAIN_TRAILER">Καρότσα</option><option value="SMALL_POINTS">Μικρά Σημεία</option></select></label><label>Μεταφορέας<input id="repCarrier" autocomplete="off" placeholder="Γράψε μεταφορέα..."></label><label>Προμηθευτής<input id="repSupplier" autocomplete="off" placeholder="Γράψε προμηθευτή..."></label></div><div class="toolbar"><button class="btn" id="runReceiptReport">ΕΦΑΡΜΟΓΗ ΦΙΛΤΡΩΝ</button><button class="btn alt" id="exportReceiptExcel">Εξαγωγή Excel</button><button class="btn alt" id="exportReceiptPdf">Εξαγωγή PDF</button></div><div id="receiptReportOut"></div></div>
 <div id="receiptFormHome"></div><div id="receiptForm" class="card hidden"><div class="uHdrWrap"><div class="receiptPopupHeader uHdr" id="receiptPopupHandle"><div class="uHdMain"><div class="uHdT"><h3 id="receiptFormTitle">Νέα Παραλαβή</h3></div><div class="uHdMeta hidden" id="uRcMeta"></div></div><div><button type="button" class="winCtl" id="receiptMin" title="Ελαχιστοποίηση"><svg viewBox="0 0 16 16"><path d="M3 8h10"/></svg></button><button type="button" class="winCtl" id="receiptMax" title="Μεγιστοποίηση"><svg viewBox="0 0 16 16"><rect x="3.5" y="3.5" width="9" height="9" rx=".5"/></svg></button><button type="button" class="winCtl winClose" id="closeReceiptTop" title="Κλείσιμο"><svg viewBox="0 0 16 16"><path d="m4 4 8 8m0-8-8 8"/></svg></button></div></div><div class="uTabs hidden" id="uRcTabs"></div></div><div id="receiptReadInfo" class="notice hidden"></div><div id="supplierSourceNote" class="notice hidden" style="margin:6px 0"></div><div class="recBody" id="receiptBody">
-<div class="recGrp formgrid" id="grpType"><label>Τύπος φορτίου<div class="toolbar" id="rtypeButtons"><button type="button" class="btn alt rtypeBtn" data-v="CONTAINER">Container</button><button type="button" class="btn alt rtypeBtn" data-v="CURTAIN_TRAILER">Καρότσα</button><button type="button" class="btn alt rtypeBtn" data-v="SMALL_POINTS">Μικρά Σημεία</button></div><input id="rtype" type="hidden" value="CONTAINER"></label><label>Ημερομηνία/ώρα<input id="rdate" type="datetime-local"></label></div>
+<div class="recGrp formgrid" id="grpType"><label>Τύπος φορτίου<div class="rkindRow"><div class="toolbar" id="rtypeButtons"><button type="button" class="btn alt rtypeBtn" data-v="CONTAINER">Container</button><button type="button" class="btn alt rtypeBtn" data-v="CURTAIN_TRAILER">Καρότσα</button><button type="button" class="btn alt rtypeBtn" data-v="SMALL_POINTS">Μικρά Σημεία</button></div><span class="rkindDiv"></span><div class="toolbar" id="rkindButtons"><button type="button" class="btn alt rkindBtn ok" data-k="COMPANY">Εταιρία</button><button type="button" class="btn alt rkindBtn" data-k="SCRAP_DEALER">Scrap Dealer</button></div></div><input id="rtype" type="hidden" value="CONTAINER"></label><label>Ημερομηνία/ώρα<input id="rdate" type="datetime-local"></label></div>
 <div class="recGrp formgrid" id="grpTransport"><label>Μεταφορέας<div class="comboAction"><input class="comboArrow" id="carrierText" autocomplete="off" placeholder="Γράψε μεταφορέα..."><button type="button" class="comboDrop" data-combo-target="carrierText" title="Άνοιγμα λίστας">▼</button><button type="button" class="miniAdd" id="quickCarrier" title="Νέος μεταφορέας">＋</button></div><input id="carrier" type="hidden"></label><label>Οδηγός<div class="comboAction"><input class="comboArrow" id="driver" autocomplete="off" placeholder="Γράψε οδηγό..."><button type="button" class="comboDrop" data-combo-target="driver" title="Άνοιγμα λίστας">▼</button><button type="button" class="miniAdd" id="quickDriver" title="Νέος οδηγός">＋</button></div></label><label>Πινακίδα<div class="comboAction"><input class="comboArrow" id="vehicle" autocomplete="off" placeholder="Γράψε ή επίλεξε πινακίδα..."><button type="button" class="comboDrop" data-combo-target="vehicle" title="Άνοιγμα λίστας">▼</button><button type="button" class="miniAdd" id="quickVehicle" title="Νέα πινακίδα">＋</button></div></label></div>
 <div class="recGrp" id="grpWeigh">
 <div id="singleWeighFields" class="recWeigh"><div class="recCtrCards"><div class="recCard recIn"><label id="incomingCtrWrap">Κάδος εισόδου<div class="comboAction"><input class="comboArrow" id="incomingCtrText" data-menuw="460" autocomplete="off" placeholder="Αναζήτηση κάδου..."><button type="button" class="comboDrop" data-combo-target="incomingCtrText" title="Άνοιγμα λίστας">▼</button><button type="button" class="miniAdd" id="quickIncomingCtr" title="Νέος κάδος">＋</button></div><input id="incomingCtr" type="hidden"></label><label id="incomingCtrTareWrap" class="hidden">Απόβαρο κάδου εισόδου<input id="incomingCtrTare" type="text" inputmode="numeric" readonly></label><label>1η ζύγιση<input id="gross" type="text" inputmode="numeric"></label></div><div class="recMid"><label id="tareDiffWrap">Οδηγία ζυγαριάς<div id="tareInstruction" class="tareInstruction tareSame">Επίλεξε κάδο εισόδου και εξόδου</div></label></div><div class="recCard recOut"><label id="outgoingCtrWrap">Κάδος εξόδου<div class="comboAction"><input class="comboArrow" id="outgoingCtrText" data-menuw="460" autocomplete="off" placeholder="Αναζήτηση κάδου..."><button type="button" class="comboDrop" data-combo-target="outgoingCtrText" title="Άνοιγμα λίστας">▼</button><button type="button" class="miniAdd" id="quickOutgoingCtr" title="Νέος κάδος">＋</button></div><input id="outgoingCtr" type="hidden"><input id="outgoingCtrTare" type="hidden"></label><label>2η ζύγιση<input id="tare" type="text" inputmode="numeric"></label></div></div><div class="recNetRow"><label>Καθαρό Βάρος A.H.H.E. (kg)<input id="weeeNetWeight" type="number" step="1" readonly></label><label id="weighbridgeWrap">Αριθμός Ζυγολογίου<input id="weighbridgeNo"></label></div></div>
@@ -15682,6 +15682,46 @@ html.b80W body .main>.content{overflow-x:auto!important;overflow-y:hidden!import
     if(r.type===CSSRule.MEDIA_RULE||(r.constructor&&r.constructor.name==="CSSContainerRule")){if(bad(r)){try{parent.deleteRule(i)}catch(e){}}else if(r.cssRules)strip(r.cssRules,r)}}}
   function run(){for(const sh of [...document.styleSheets]){try{strip(sh.cssRules,sh)}catch(e){}}}
   run();window.__stripResponsive=run;
+})();
+</script>
+<style id="b154Css">
+/* B154: κουμπιά Εταιρία / Scrap Dealer δίπλα στον τύπο φορτίου -- ίδιο ύψος/στυλ με τα κουμπιά τύπου φορτίου */
+#receiptForm .rkindRow{display:flex;align-items:center}
+#receiptForm .rkindDiv{width:1px;height:44px;background:#D9D2C2;margin:0 14px;flex:none}
+#receiptForm #rkindButtons{margin:0!important;gap:10px}
+#receiptForm #rkindButtons .btn{height:44px!important;min-height:44px!important;box-sizing:border-box;padding:0 18px;border-radius:var(--r-btn)!important;font-size:14px;font-weight:500;background:var(--surface)!important;color:var(--fg)!important;border:1px solid var(--line-strong)!important;box-shadow:none!important}
+#receiptForm #rkindButtons .btn.ok{background:var(--pop-blue)!important;color:var(--pop-blue-fg)!important;border-color:var(--pop-blue)!important}
+
+/* B154: σημερινή ημέρα στη σειρά ημερομηνιών -- σκούρο πλαίσιο 2px μέσα στο κουμπί (και πάνω στο σκούρο φόντο της επιλογής) */
+html body #app :is(#receiptDayStrip,#deltioDayStrip) .receiptCalendarDay.today,html body #app :is(#receiptDayStrip,#deltioDayStrip) .receiptCalendarDay.today.selected{box-shadow:inset 0 0 0 2px #14222B!important}
+</style>
+<script id="b154Js">
+(function(){
+  const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  function mark(){const t=iso(new Date());document.querySelectorAll('#receiptDayStrip .receiptCalendarDay[data-date],#deltioDayStrip .receiptCalendarDay[data-date]').forEach(b=>b.classList.toggle('today',b.dataset.date===t))}
+  function arm(){const n=new Date(),ms=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1,0,0,1)-n;setTimeout(()=>{mark();arm()},ms)}
+  arm();document.addEventListener('visibilitychange',()=>{if(!document.hidden)mark()});
+})();
+</script>
+<script id="b154KindJs">
+(function(){
+  const $=id=>document.getElementById(id),sup=$('supplier'),box=$('rkindButtons');if(!sup||!box)return;
+  let kind='COMPANY',dirty=false,lastId='';
+  const paint=()=>box.querySelectorAll('.rkindBtn').forEach(b=>b.classList.toggle('ok',b.dataset.k===kind));
+  const find=id=>(typeof orgs!=='undefined'&&orgs.find(o=>o.id===id))||(typeof suppliers!=='undefined'&&suppliers.find(o=>o.id===id))||null;
+  function sync(){const id=sup.value||'';if(id===lastId)return;lastId=id;dirty=false;const o=id?find(id):null;kind=(o&&o.supplier_kind==='SCRAP_DEALER')?'SCRAP_DEALER':'COMPANY';paint()}
+  const d=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
+  Object.defineProperty(sup,'value',{configurable:true,get(){return d.get.call(this)},set(v){d.set.call(this,v);sync()}});
+  sup.addEventListener('input',sync);sup.addEventListener('change',sync);
+  box.addEventListener('click',e=>{const b=e.target.closest('.rkindBtn');if(!b)return;kind=b.dataset.k;dirty=true;paint()});
+  const sv=$('saveReceipt'),orig=sv&&sv.onclick;
+  if(sv&&orig)sv.onclick=async function(){
+    const id=sup.value||'',want=kind,go=dirty&&!!id&&($('rtype')||{}).value!=='SMALL_POINTS',m=$('receiptMsg');if(m)m.className='';
+    await orig.apply(this,arguments);
+    if(go&&m&&m.className==='oktext'){try{await api('/master/organizations/'+id+'/supplier-kind',{method:'PUT',body:JSON.stringify({supplier_kind:want})});[orgs,suppliers].forEach(a=>{const o=a&&a.find(x=>x.id===id);if(o)o.supplier_kind=want});lastId='';dirty=false;sync()}catch(e){console.error('B154 κατηγορία προμηθευτή',e)}}
+  };
+  const nb=$('newReceipt');if(nb)nb.addEventListener('click',()=>{lastId='';dirty=false;kind='COMPANY';paint()},true);
+  sync();
 })();
 </script>
 </body></html>
