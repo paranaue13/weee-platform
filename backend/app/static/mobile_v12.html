@@ -3009,9 +3009,16 @@ body:has(#b30Sh.on) .wrap{padding-bottom:calc(var(--b4-nav,64px) + var(--b30ShH,
   const ROWC1=['BASKET_LARGE','BASKET_SMALL','INFOCYCLE_1','INFOCYCLE_2','BULK'],ROWC2=['SACK_1KG','PALLET','BOX'];
   const nmOf=c=>{const t=(typeof types!=='undefined'&&types||[]).find(x=>x.code===c&&x.active!==false);return t?t.name_el:''};
   const rowN=a=>a.map(nmOf).filter(Boolean);
+  /* B161: ποια μέσα εμφανίζονται στην ταξινόμηση διαβάζεται από τα Μητρώα (Μέσα συλλογής › Χρήση: Εισερχόμενα / Εξερχόμενα / Και τα δύο)· στις Παραλαβές: Εισερχόμενα + Και τα δύο. Η σειρά ORD είναι μόνο προτίμηση ταξινόμησης, όχι λίστα μελών. */
+  const ORD=['BASKET_LARGE','BASKET_SMALL','INFOCYCLE_1','INFOCYCLE_2','SACK_1KG','PALLET','BOX'];
+  const usOf=t=>t.usage||'BOTH',byOrd=(a,b)=>{const x=ORD.indexOf(a.code),y=ORD.indexOf(b.code);return (x<0?99:x)-(y<0?99:y)||String(a.name_el).localeCompare(String(b.name_el),'el')};
+  const typesBy=u=>(typeof types!=='undefined'&&types||[]).filter(t=>t.active!==false&&t.code!=='BULK'&&usOf(t)===u).sort(byOrd).map(t=>t.name_el);
+  const rowFixed=()=>[...typesBy('IN'),...rowN(['BULK'])],rowSingle=()=>typesBy('BOTH');
   const ci=o=>{const m={};Object.keys(o).forEach(k=>m[k.toLowerCase()]=o[k]);return new Proxy(m,{get:(t,k)=>typeof k==='string'?t[k.toLowerCase()]:t[k]})};
   const NEW=ci({'Σάκος 1kg':'Νέος σάκος','Παλέτα':'Νέα παλέτα','Πλαστικό κουτί':'Νέο πλαστικό κουτί'});
-  const ZN=ci({'Σάκος 1kg':'Σάκος','Παλέτα':'Παλέτα','Πλαστικό κουτί':'Πλαστικό κουτί'});
+  /* B161: είδος μέσου από το όνομα του τύπου στα Μητρώα (Καλάθι Μεγάλο/μικρό/Infocycle → «Καλάθι», Σάκος 1kg → «Σάκος», Πλαστικό Κουτί → «Πλαστικό κουτί»)· γένος: -ος αρσενικό, -α/-η θηλυκό, αλλιώς ουδέτερο — ίδιο με τα Windows */
+  const kindOf=n=>{n=String(n||'').replace(/\s*\/\s*UN$/,'').trim();const w=n.split(/\s+/);if(!w[0])return n;if(w[1]&&/^κουτί$/i.test(w[1]))return w[0]+' '+w[1].toLowerCase();return w[0]};
+  const fullWord=k=>{const f=String(k||'').trim().split(/\s+/)[0]||'';return /ος$/i.test(f)?'Γεμάτος':/(α|η)$/i.test(f)?'Γεμάτη':'Γεμάτο'};
   const NEWS=ci({'Σάκος 1kg':'νέος','Παλέτα':'νέα','Πλαστικό κουτί':'νέο'});
   const CLS=ci({'Σάκος 1kg':'σάκου','Παλέτα':'παλέτας','Πλαστικό κουτί':'κουτιού'});
   const tByName=n=>(typeof types!=='undefined'&&types||[]).find(t=>t.active!==false&&t.name_el===n);
@@ -3069,8 +3076,8 @@ body:has(#b30Sh.on) .wrap{padding-bottom:calc(var(--b4-nav,64px) + var(--b30ShH,
     else ttl=`<b>${esc(dname(cat))}</b>`;
     let h=`<div class="p39ttl c"><button type="button" class="p39bk" id="p39Bk">‹ Πίσω</button><div class="p39tt">${ttl}</div><div class="slot"></div></div>`;
     if(sg.length)h+=`<div class="p39l">Προτεινόμενα</div>`+sg.map(m=>card(m,false)).join('');
-    h+=`<div class="p39l">Σταθερά</div><div class="p39g3">${rowN(ROWC1).map(btn).join('')}</div>`;
-    h+=`<div class="p39l">Μίας Χρήσης</div><div class="p39g3">${rowN(ROWC2).map(btn).join('')}</div>`;
+    h+=`<div class="p39l">Σταθερά</div><div class="p39g3">${rowFixed().map(btn).join('')}</div>`;
+    h+=`<div class="p39l">Μίας Χρήσης</div><div class="p39g3">${rowSingle().map(btn).join('')}</div>`;
     if(S.br){const t=tByName(S.br),ot=t?all.filter(m=>m.type_id===t.id&&!(Number((m.cats||{})[cat.id]||0)>0)):[];
       h+=`<div class="p39l">${esc(S.br)} · ${ot.length?'Ανοιχτά Με Άλλο ΑΗΗΕ':'Κανένα Άλλο Ανοιχτό'}</div>`+ot.map(m=>card(m,false)).join('')+`<button type="button" class="p39b add" data-new="${esc(S.br)}">+ ${esc(NEW[S.br])}</button>`}
     host.innerHTML=h;renderSheet()}
@@ -3123,7 +3130,7 @@ body:has(#b30Sh.on) .wrap{padding-bottom:calc(var(--b4-nav,64px) + var(--b30ShH,
     fill('b30dw',S.val?S.val+'<u>kg</u>':'',S.mode==='g'?'Ζυγαριά':S.mode==='n'?'Καθαρό':'Βάρος',S.fld==='w',true);
     const ok=$$('b30ok'),st=step();ok.textContent=st?'Επόμενο':(S.edit?'Αλλαγή':'Αποθήκευση');ok.classList.toggle('nx',!!st);ok.disabled=S.busy||(st===1?!S.num:st===2?S.tr==='':!can());
     $$('b30mg').setAttribute('aria-pressed',S.mode==='g');$$('b30mn').setAttribute('aria-pressed',S.mode==='n');
-    const cz=$$('b30cz');cz.style.visibility=S.pick.kind==='bulk'?'hidden':'';cz.setAttribute('aria-pressed',S.cls);cz.firstChild.textContent=ZN[t.name_el]||(isB(t)?'Καλάθι':t.name_el||'Μέσο');{const nm=cz.firstChild.textContent;cz.lastChild.textContent=S.cls?(/^Παλέτα/.test(nm)?'Γεμάτη':/^Σάκος/.test(nm)?'Γεμάτος':'Γεμάτο'):'Με χώρο'};
+    const cz=$$('b30cz');cz.style.visibility=S.pick.kind==='bulk'?'hidden':'';cz.setAttribute('aria-pressed',S.cls);cz.firstChild.textContent=kindOf(t.name_el)||'Μέσο';{const nm=cz.firstChild.textContent;cz.lastChild.textContent=S.cls?fullWord(nm):'Με χώρο'};
     {let f='',nv='—';
       if(!S.mode)f='Διάλεξε: Ένδειξη Ζυγαριάς Ή Καθαρό Βάρος';
       else if(isGross()){const tr=tareOf(),ins=insideOf();f='Ζυγαριά '+(S.val?fmt(S.val):'—')+(tr?' − Απόβαρο '+fmt(tr):'')+(ins?' − Ήδη Μέσα '+fmt(ins):'');if(S.val&&net()>0)nv=fmt(net())}
@@ -3497,7 +3504,7 @@ body:has(#b30Sh.on) .wrap{padding-bottom:calc(var(--b4-nav,64px) + 16px)!importa
 #b30Sh .p39acts button{font:inherit;text-align:center;padding:12px;font-weight:700;font-size:14.5px;border-radius:6px;cursor:pointer;border-bottom:2px solid rgba(0,0,0,.25);height:auto;min-height:0;display:block}
 #b30Sh .p39acts .cn{flex:1;background:#fff;border:1px solid #A52A22;border-bottom:2px solid #A52A22;color:#A52A22}
 #b30Sh .p39acts .tg{flex:2;background:linear-gradient(#FFFFFF,#F8F6F9);border:1px solid #D6D0C3;border-bottom:2px solid #D6D0C3;font-size:14px;color:#14222B;box-shadow:0 1px 2px rgba(20,34,43,.14)}
-#b30Sh .p39acts .tg[aria-pressed=true]{background:#144A52;color:#fff;border-color:#0F3A40}
+#b30Sh .p39acts .tg[aria-pressed=true]{background:#DA6F01;color:#fff;border-color:#B85A00}
 #b30Sh .p39acts .tg .a::after{content:' · '}#b30Sh .p39acts .tg span{display:inline;font-size:14px}
 #b30Sh .p39m .inf{font-size:13px}
 #b30Sh .p39m .msg{font-size:13px;font-weight:700;color:#A52A22}#b30Sh .p39m .msg:empty{display:none}
