@@ -15890,6 +15890,8 @@ html body #sortingDetail .sfBubble .sfSum>.sfPc{margin-left:auto}
 html body #sortingDetail .sfBubble .sfSum .sfBar{flex:0 0 100%;width:100%;min-width:0;margin:0}
 html body #sortingDetail .sfTable :is(th,td){border-right:1px solid #C9CFD6!important}
 html body #sortingDetail .sfTable :is(th,td):last-child{border-right:0!important}
+/* B163: στην επικεφαλίδα του πίνακα Κατηγοριών η κοινή κοντή μπεζ γραμμή διαχωρισμού (70% ύψους) διπλασίαζε τη γραμμή στήλης → μία γραμμή, ίδια με το σώμα */
+html body #sortingDetail #sfTable thead th:not(#b73x){background-image:none!important}
 /* B158 · Καταχωρήσεις (mockup_katachorisi_pinakas): ο πίνακας «Κατηγορίες ΑΗΗΕ» πιάνει όλο το πλάτος· η λίστα καταχωρήσεων και η φόρμα ανοίγουν μέσα στον πίνακα, κάτω από την επιλεγμένη κατηγορία */
 html body #sortingDetail .sfGrid:not(.noTbl){grid-template-columns:minmax(0,1fr)!important}
 html body #sortingDetail .sfTable tr.sfCat .sfEns::after{color:#6B7378}
