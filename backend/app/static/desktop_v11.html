@@ -6838,7 +6838,7 @@ function openFloat(title,html){let p=$('floatingEditor');$('floatingEditorTitle'
 function openFloatAt(title,html,x,y){return openFloat(title,html)}
 // Παράθυρα: προσαρμογή στο περιεχόμενο· ρυθμιζόμενο πλάτος/ύψος· θυμούνται το τελευταίο μέγεθος που διάλεξε ο χρήστης (ανά τύπο παραθύρου)
 (function(){
-  const KEY='popupSizes1',MONTHS='Ιανουαρίου|Φεβρουαρίου|Μαρτίου|Απριλίου|Μαΐου|Ιουνίου|Ιουλίου|Αυγούστου|Σεπτεμβρίου|Οκτωβρίου|Νοεμβρίου|Δεκεμβρίου';
+  const KEY='popupSizes2',MONTHS='Ιανουαρίου|Φεβρουαρίου|Μαρτίου|Απριλίου|Μαΐου|Ιουνίου|Ιουλίου|Αυγούστου|Σεπτεμβρίου|Οκτωβρίου|Νοεμβρίου|Δεκεμβρίου';
   const load=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}};
   const save=(k,w,h)=>{try{let o=load();o[k]={w,h};localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}};
   const keyOf=t=>String(t||'').replace(new RegExp('\\s*('+MONTHS+')\\s*','g'),' ').replace(/[0-9]+/g,'').replace(/[·:\-–].*$/,'').replace(/\s+/g,' ').trim();
@@ -15726,7 +15726,7 @@ html body #app :is(#receiptDayStrip,#deltioDayStrip) .receiptCalendarDay.today,h
 </script>
 <script id="b155Js">
 /* B155: κάθε παράθυρο (floatingEditor / receiptForm / sortingDetail) ανοίγει στη βέλτιστη διάσταση = όλο το περιεχόμενο ορατό (έως τον χώρο εργασίας), σε windowed mode.
-   Κλικ στη γωνία κάτω-δεξιά (χωρίς σύρσιμο) = επαναφορά σε αυτή τη διάσταση. Τα αποθηκευμένα μεγέθη δεν εφαρμόζονται πια στο άνοιγμα. */
+   Αν ο χρήστης έχει αλλάξει το μέγεθος (windowed), θυμάται την τελευταία χρήση ανά τύπο παραθύρου· κλικ στη γωνία κάτω-δεξιά (χωρίς σύρσιμο) = επαναφορά στη βέλτιστη διάσταση και σβήσιμο της αποθηκευμένης. */
 (function(){
   const ids=['floatingEditor','receiptForm','sortingDetail'],g=id=>document.getElementById(id);
   const live=p=>p&&!p.classList.contains('hidden')&&!p.classList.contains('popupMax')&&!p.classList.contains('popupMin')&&p.getClientRects().length;
@@ -15742,13 +15742,16 @@ html body #app :is(#receiptDayStrip,#deltioDayStrip) .receiptCalendarDay.today,h
     p._moved=false;winCenter(p);
   }
   window.winFit=fit;
-  function schedule(p){if(!p)return;p._userSized=false;requestAnimationFrame(()=>{if(!p._userSized)fit(p)});[350,1000].forEach(t=>setTimeout(()=>{if(!p._userSized)fit(p)},t))}
+  const SK='popupSizes2',sKey=p=>p.dataset.sizeKey||('win:'+p.id);
+  const sLoad=()=>{try{return JSON.parse(localStorage.getItem(SK)||'{}')}catch(e){return {}}};
+  function restore(p){const s=sLoad()[sKey(p)];if(!s||!live(p))return false;winVars();const ws=winWS();p.style.width=Math.min(s.w,ws.w-16)+'px';p.style.height=Math.min(s.h,ws.h-16)+'px';p._moved=false;winCenter(p);return true}
+  function schedule(p){if(!p)return;p._userSized=false;requestAnimationFrame(()=>{if(restore(p)){p._userSized=true;return}if(!p._userSized)fit(p)});[350,1000].forEach(t=>setTimeout(()=>{if(!p._userSized)fit(p)},t))}
   ids.forEach(id=>{const p=g(id);if(!p)return;let shown=live(p)||!p.classList.contains('hidden');
     new MutationObserver(()=>{const vis=!p.classList.contains('hidden')&&(id!=='receiptForm'||p.parentElement===document.body);if(vis&&!shown){shown=true;schedule(p)}else if(!vis)shown=false}).observe(p,{attributes:true,attributeFilter:['class']})});
   const of=window.openFloat;window.openFloat=openFloat=function(t,h){const p=of.apply(this,arguments);schedule(p);return p};
   let drag=null;
   document.addEventListener('pointerdown',e=>{const p=e.target.closest&&e.target.closest('#floatingEditor,#receiptForm,#sortingDetail');if(!p||!live(p))return;const r=p.getBoundingClientRect();if(e.clientX>r.right-24&&e.clientY>r.bottom-24&&e.clientX<=r.right+2&&e.clientY<=r.bottom+2)drag={p,w:r.width,h:r.height}},true);
-  document.addEventListener('pointerup',()=>{if(!drag)return;const {p,w,h}=drag;drag=null;setTimeout(()=>{const r=p.getBoundingClientRect();if(Math.abs(r.width-w)>2||Math.abs(r.height-h)>2)p._userSized=true;else fit(p)},30)},true);
+  document.addEventListener('pointerup',()=>{if(!drag)return;const {p,w,h}=drag;drag=null;setTimeout(()=>{const r=p.getBoundingClientRect();if(Math.abs(r.width-w)>2||Math.abs(r.height-h)>2)p._userSized=true;else{try{const o=sLoad();delete o[sKey(p)];localStorage.setItem(SK,JSON.stringify(o))}catch(x){}p._userSized=false;fit(p)}},30)},true);
   document.addEventListener('dblclick',e=>{const p=e.target.closest&&e.target.closest('#floatingEditor,#receiptForm,#sortingDetail');if(p)setTimeout(()=>fit(p),0)},false);
 })();
 </script>
