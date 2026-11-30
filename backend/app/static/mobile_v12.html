@@ -4449,4 +4449,35 @@ html body #b30Sh #b30Msg:empty{display:none}
   D.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
 })();
 </script>
+<style id="b164KgCss">
+/* B164 · γενικός κανόνας: σε κάθε πεδίο κιλών το «kg» γράφεται μέσα στο πεδίο, δεξιά· το «(kg)» φεύγει από τον τίτλο */
+.kgBox{position:relative;display:block;width:100%}
+.kgBox>input{width:100%;box-sizing:border-box;padding-right:36px!important}
+.kgBox>.kgU{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-style:normal;color:#6B7378;font-size:13px;line-height:1;pointer-events:none}
+</style>
+<script id="b164KgJs">
+(function(){
+  const RX=/\s*\(kg\)\s*/i,SEL='input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=date]):not([type=file]):not([type=time])';
+  function wrap(inp){if(!inp||inp.closest('.kgBox'))return;const box=document.createElement('span');box.className='kgBox';inp.parentNode.insertBefore(box,inp);box.appendChild(inp);const u=document.createElement('i');u.className='kgU';u.textContent='kg';box.appendChild(u)}
+  function one(l){
+    if(l._kg||!l.isConnected)return;
+    const tn=[...l.childNodes].find(n=>n.nodeType===3&&RX.test(n.nodeValue));if(!tn)return;
+    let inp=null;const own=l.querySelectorAll(SEL);
+    if(own.length===1)inp=own[0];
+    else if(l.htmlFor){const t=document.getElementById(l.htmlFor);if(t&&t.matches(SEL))inp=t}
+    else{const n=l.nextElementSibling;if(n&&n.matches&&n.matches(SEL))inp=n}
+    if(!inp)return;
+    l._kg=1;tn.nodeValue=tn.nodeValue.replace(RX,' ').replace(/\s+$/,'');wrap(inp);
+  }
+  function scan(root){
+    if(root.nodeType!==1)return;
+    if(root.tagName==='LABEL'){if(root.textContent.indexOf('(kg)')>=0)one(root);return}
+    if(!root.querySelectorAll)return;
+    root.querySelectorAll('label').forEach(l=>{if(l.textContent.indexOf('(kg)')>=0)one(l)});
+  }
+  let busy=false;
+  new MutationObserver(ms=>{if(busy)return;busy=true;try{for(const m of ms)m.addedNodes.forEach(scan)}finally{busy=false}}).observe(document.body,{childList:true,subtree:true});
+  scan(document.body);
+})();
+</script>
 </body></html>

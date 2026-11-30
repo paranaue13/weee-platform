@@ -895,14 +895,21 @@ def add_visitor_log(data:schemas.VisitorLogCreate, db:Session=Depends(get_db), u
     obj=models.VisitorLog(**data.model_dump(),source_type="MANUAL",created_by=user.id); db.add(obj); db.commit(); db.refresh(obj); return obj
 
 def _sync_receipt_visitor(db:Session, trip:models.InboundTrip, user:User):
+    """Βιβλίο Επισκεπτών: η παραλαβή με οδηγό δημιουργεί/ενημερώνει ΜΙΑ εγγραφή: Ημερομηνία = της παραλαβής, Ονοματεπώνυμο = οδηγός,
+    Προσέλευση = ώρα 1ης ζύγισης, Αποχώρηση = ώρα 2ης ζύγισης (κενή μέχρι να γίνει), Λόγος = «Παράδοση εντολής [αριθμός εντολής]»."""
     if not (trip.driver_name or '').strip(): return
-    loads=db.scalars(select(models.InboundLoad).where(models.InboundLoad.trip_id==trip.id)).all()
+    loads=db.scalars(select(models.InboundLoad).where(models.InboundLoad.trip_id==trip.id).order_by(models.InboundLoad.load_sequence)).all()
     has_first=any(l.gross_weight is not None for l in loads); has_second=bool(loads) and all(l.tare_weight is not None for l in loads)
-    now=datetime.now(timezone.utc)
+    now=_event_now_aware()      # η ώρα της ενέργειας στην οθόνη (αν στάλθηκε), αλλιώς η ώρα του server
+    nums=[]
+    for l in loads:
+        o=(l.order_number or '').strip()
+        if o and o not in nums: nums.append(o)
+    reason="Παράδοση εντολής"+(" "+", ".join(nums) if nums else "")
     v=db.scalar(select(models.VisitorLog).where(models.VisitorLog.source_type=="RECEIPT",models.VisitorLog.source_id==trip.id))
     if not v:
-        v=models.VisitorLog(visit_date=trip.receipt_date,full_name=trip.driver_name.strip(),reason="Παραλαβή",source_type="RECEIPT",source_id=trip.id,created_by=user.id); db.add(v)
-    v.full_name=trip.driver_name.strip(); v.visit_date=trip.receipt_date
+        v=models.VisitorLog(visit_date=trip.receipt_date,full_name=trip.driver_name.strip(),reason=reason,source_type="RECEIPT",source_id=trip.id,created_by=user.id); db.add(v)
+    v.full_name=trip.driver_name.strip(); v.visit_date=trip.receipt_date; v.reason=reason
     if has_first and not v.arrival_at: v.arrival_at=now
     if has_second and not v.departure_at: v.departure_at=now
 

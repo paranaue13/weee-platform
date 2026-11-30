@@ -204,7 +204,7 @@ class VisitorLogCreate(BaseModel):
     full_name: str
     arrival_at: datetime|None = None
     departure_at: datetime|None = None
-    reason: str
+    reason: str = ""      # δεν είναι υποχρεωτικός
 
 class VisitorLogOut(VisitorLogCreate):
     model_config = ConfigDict(from_attributes=True)
