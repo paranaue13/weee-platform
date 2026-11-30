@@ -1465,9 +1465,13 @@ tr.pinHotR>td,tr.pinHotR>th,td.pinHotR{background:#f3f6fc!important}
 body[data-theme="dark"] .uTab.active{color:#9db8ff;border-bottom-color:#8fb0ff}
 /* ΑΛΛΑΓΗ ΙΡ: κουκκίδες κρυμμένων σε ξεχωριστό επίπεδο (πάντα ολόκληρες) + ετικέτα σε ανώτερο επίπεδο */
 .pinMkLayer{position:fixed;left:0;top:0;width:0;height:0;z-index:9400;pointer-events:none}
-.pinMk{position:fixed;width:16px;height:16px;pointer-events:auto;cursor:pointer;user-select:none;box-sizing:border-box;font-size:0}
-.pinMk::before{content:"";position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:#DA6F01;opacity:.5;transition:all .12s}
-.pinMk:hover::before{content:"＋";width:18px;height:18px;margin:-9px 0 0 -9px;opacity:1;background:#DA6F01;color:#fff;font:700 13px/18px Roboto,system-ui,sans-serif;text-align:center}
+.pinMk{position:fixed;width:26px;height:26px;pointer-events:auto;cursor:pointer;user-select:none;box-sizing:border-box;font-size:0}
+/* C: κουμπί «+» εμφάνισης κρυμμένης στήλης — σταθερό (καμία κίνηση), περιοχή κλικ 26px· εφέ ΜΟΝΟ στο hover (ελαφρά μεγέθυνση + απαλό φωτοστέφανο, 0,18″) */
+.pinMk::before{content:"+";position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:#DA6F01;color:#fff;font:700 15px/20px Roboto,system-ui,sans-serif;text-align:center;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:box-shadow .18s,transform .18s,background .18s}
+.pinMk:hover::before{background:#E58012;transform:scale(1.12);box-shadow:0 0 0 4px rgba(218,111,1,.22),0 1px 2px rgba(0,0,0,.25)}
+/* C3: οι επικεφαλίδες πινάκων δεν επιλέγονται ως κείμενο με διπλό κλικ */
+table th{user-select:none;-webkit-user-select:none}
+table th :is(input,textarea,select){user-select:text;-webkit-user-select:text}
 .pinTip{position:fixed;z-index:9600;display:none;max-width:360px;width:max-content;background:#2b3445;color:#fff;font:400 11.5px/1.35 Roboto,system-ui,sans-serif;padding:4px 8px;border-radius:4px;white-space:normal;overflow-wrap:anywhere;pointer-events:none}
 #receiptForm .uHdrWrap>.uHdr,#sortingDetail .uHdrWrap>.uHdr{cursor:move}
 #receiptForm .uHdrWrap>.uHdr :is(button,.winCtl),#sortingDetail .uHdrWrap>.uHdr :is(button,.winCtl){cursor:pointer}
@@ -6505,7 +6509,7 @@ async function openSortingDetail(loadId,sourceRow=null){
   sd.innerHTML=`<div class="sortingPopupHeader" id="sortingPopupHandle"><div class="sortingPopupTopRow"><div class="sortingPopupTitleBlock"><h2 style="margin-bottom:9px">Φόρμα Ταξινόμησης</h2><h3 style="margin-top:0">Εντολή ${esc(d.order_number||d.receipt_number)} · <span class="dppPlain">ΔΠΠ ${esc(d.dpp_number||'—')}</span> <span class="pill ${stMeta.cls}" style="margin-left:6px">${esc(stMeta.label)}</span></h3><div class="muted" style="margin-top:4px" data-date="${esc(new Date(d.receipt_date).toLocaleDateString('el-GR'))}" data-car="${esc(d.carrier||'')}" data-sup="${esc(d.supplier||'')}">${new Date(d.receipt_date).toLocaleDateString('el-GR')} · ${esc(d.carrier||'')} · ${esc(d.supplier||'')}</div></div><div style="display:flex;gap:7px"><button type="button" class="winCtl" data-win="min" title="Ελαχιστοποίηση"><svg viewBox="0 0 16 16"><path d="M3 8h10"/></svg></button><button type="button" class="winCtl" data-win="max" title="Μεγιστοποίηση"><svg viewBox="0 0 16 16"><rect x="3.5" y="3.5" width="9" height="9" rx=".5"/></svg></button><button type="button" class="winCtl winClose" id="closeSortDetail" title="Κλείσιμο"><svg viewBox="0 0 16 16"><path d="m4 4 8 8m0-8-8 8"/></svg></button></div></div><div class="sortingPopupActions"><button class="btn alt" id="sortReopenBtn" ${canReopenSort||canRevert?'':'disabled'} title="${canReopenSort?'Επιστροφή στο Android για διόρθωση':'Διαθέσιμο όταν η ταξινόμηση είναι προς έλεγχο'}">Προς Ταξινόμηση</button><button class="btn review" id="sortMarkReview" ${canMarkReview||canRevert?'':'disabled'} title="${canMarkReview?'Χαρακτηρισμός ως προς έλεγχο':'Διαθέσιμο μόνο όσο η ταξινόμηση είναι σε εξέλιξη'}">Προς Έλεγχο</button><button class="btn alt" id="sortCorrectionBtn" ${canMarkCorrection||canRevert?'':'disabled'} title="Αλλάζει μόνο την κατάσταση σε «Προς Διόρθωση»">Προς Διόρθωση</button><button class="btn ok" id="sortCompleteBtn" ${canCompleteSort?'':'disabled'} title="${canCompleteSort?'Ολοκλήρωση ταξινόμησης':'Διαθέσιμο μόνο όταν η ταξινόμηση είναι προς έλεγχο'}">Ολοκλήρωση</button>${d.cancelled_at?`<span class="cancelledPill" title="${esc(d.cancel_reason||'')}">Ακυρώθηκε</span>`:`<button type="button" class="btn cancelRcpt" id="cancelReceiptBtn">Ακύρωση παραλαβής</button>`}<span class="exw"><button class="btn alt" id="exportSortDetail" aria-haspopup="true" aria-expanded="false">Εξαγωγή <span aria-hidden="true">▾</span></button><div class="sxMenu" id="sortExportChoices" role="menu"><button type="button" role="menuitem" data-format="xlsx"><img alt="" src="data:image/png;base64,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">Excel</button><button type="button" role="menuitem" data-format="pdf"><img alt="" src="data:image/png;base64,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">PDF</button></div></span></div></div>
   <div class="sfBubble" id="sfBubble">${sfBubbleInner(d.net_weight,d.sorting_weight)}</div>
   
-  <div class="sdBody"><div class="sfGrid${showTable?'':' noTbl'}"><div class="sfLeft">${showTable?SF.cardHtml():''}<div class="card sfCtl"><b>Στοιχεία ελέγχου ταξινόμησης</b><div class="sortingMetaGrid"><label>Καθαρό βάρος ξένων υλικών (kg)<input id="sortForeignWeight" type="number" step="1" value="${Math.round(Number(d.foreign_weight||0))}"></label><label>Καθαρό βάρος αποβλήτων ειδικής διαχείρισης (kg)<input id="sortSpecialWeight" type="number" step="1" value="${Math.round(Number(d.special_waste_weight||0))}"></label></div><div class="toolbar"><label class="inlineCheck"><input type="checkbox" id="sortCheckSpecial" ${d.check_special?'checked':''}> Ειδικής διαχείρισης</label><label class="inlineCheck"><input type="checkbox" id="sortCheckKday" ${d.check_kday?'checked':''}> ΚΔΑΥ</label><label class="inlineCheck"><input type="checkbox" id="sortCheckNonInteger" ${d.check_non_integer?'checked':''}> Μη ακέραιο</label><label class="inlineCheck"><input type="checkbox" id="sortPure" ${d.load_pure?'checked':''}> Αμιγές</label><label class="inlineCheck" title="Αυτόματο: ενεργό όταν το καθαρό βάρος ξένων υλικών είναι πάνω από 0"><input type="checkbox" id="sortHasForeign" disabled ${Number(d.foreign_weight||0)>0?'checked':''}> Ξένα υλικά</label><span id="sortMetaMsg" style="margin-left:auto"></span></div></div></div>${showTable?'<div class="card sfPanelCard" id="sfPanel"></div>':''}</div><div class="card" id="sortPhotos"><div class="spHd"><b>Φωτογραφίες φορτίου</b><button type="button" class="spFolder" title="">Άνοιγμα φακέλου</button></div><div class="spBody"><div class="spNone">Φόρτωση…</div></div></div></div>`;sortPhotosPaint(loadId);
+  <div class="sdBody"><div class="sfGrid${showTable?'':' noTbl'}"><div class="sfLeft">${showTable?SF.cardHtml():''}<div class="card sfCtl"><b>Στοιχεία ελέγχου ταξινόμησης</b><div class="sortingMetaGrid"><label>Καθαρό βάρος ξένων υλικών (kg)<input id="sortForeignWeight" type="number" step="1" value="${Math.round(Number(d.foreign_weight||0))}"></label><label>Καθαρό βάρος αποβλήτων ειδικής διαχείρισης (kg)<input id="sortSpecialWeight" type="number" step="1" value="${Math.round(Number(d.special_waste_weight||0))}"></label></div><div class="toolbar"><label class="inlineCheck"><input type="checkbox" id="sortCheckSpecial" ${d.check_special?'checked':''}> Ειδικής διαχείρισης</label><label class="inlineCheck"><input type="checkbox" id="sortCheckKday" ${d.check_kday?'checked':''}> ΚΔΑΥ</label><label class="inlineCheck"><input type="checkbox" id="sortCheckNonInteger" ${d.check_non_integer?'checked':''}> Μη ακέραιο</label><label class="inlineCheck"><input type="checkbox" id="sortPure" ${d.load_pure?'checked':''}> Αμιγές</label><label class="inlineCheck" title="Αυτόματο: ενεργό όταν το καθαρό βάρος ξένων υλικών είναι πάνω από 0"><input type="checkbox" id="sortHasForeign" disabled ${Number(d.foreign_weight||0)>0?'checked':''}> Ξένα υλικά</label><span id="sortMetaMsg" style="margin-left:auto"></span></div></div></div>${showTable?'<div class="sfPanelHold" style="display:none"><div id="sfPanel" class="sfPanelInline"></div></div>':''}</div><div class="card" id="sortPhotos"><div class="spHd"><b>Φωτογραφίες φορτίου</b><button type="button" class="spFolder" title="">Άνοιγμα φακέλου</button></div><div class="spBody"><div class="spNone">Φόρτωση…</div></div></div></div>`;sortPhotosPaint(loadId);
   const sortWrap=sd.querySelector(':scope > .tablewrap'); if(sortWrap)sortWrap.scrollTop=0;
   if(keepScroll){(sd.querySelector('.sdBody')||sd).scrollTop=keepScroll[0];let cw=sd.querySelector('.sortingCatWrap');if(cw)cw.scrollTop=keepScroll[1]}
   makeDraggable(sd,$('sortingPopupHandle'));sd.querySelector('[data-win="max"]')?.addEventListener('click',()=>{sd.classList.remove('popupMin');sd.classList.toggle('popupMax')});sd.querySelector('[data-win="min"]')?.addEventListener('click',()=>toggleMin(sd));
@@ -9094,7 +9098,7 @@ if($('whDemoDelete'))$('whDemoDelete').onclick=async()=>{
   // ΑΛΛΑΓΗ ΙΡ: οι κουκκίδες σχεδιάζονται σε ΞΕΧΩΡΙΣΤΟ επίπεδο πάνω από τον πίνακα (position:fixed, ένα επίπεδο .pinMkLayer στο body)
   // και τοποθετούνται με μέτρηση της πραγματικής θέσης του κελιού-άγκυρας σε κάθε scroll / αλλαγή μεγέθους· έτσι δεν τις κόβει ούτε κελί, ούτε
   // επόμενη γραμμή, ούτε το overflow της στήλης. Οι κουκκίδες στηλών ακολουθούν την (κολλημένη) επικεφαλίδα· των γραμμών τη γραμμή τους.
-  const MK_GAP=13;
+  const MK_GAP=22;
   let mkLayer=null;
   function ensureMk(){if(mkLayer&&mkLayer.isConnected)return mkLayer;mkLayer=document.createElement('div');mkLayer.className='pinMkLayer';document.body.appendChild(mkLayer);return mkLayer}
   function mkMark(t,kind,id,label,spec){
@@ -9131,7 +9135,9 @@ if($('whDemoDelete'))$('whDemoDelete').onclick=async()=>{
   function marks(t,md,colIds,rowIds){
     let L=ensureMk();
     hideTip();
-    [...L.children].filter(m=>m._t===t).forEach(m=>m.remove());
+    /* C2: οι κουκκίδες που υπάρχουν ήδη ΔΕΝ ξαναδημιουργούνται (το στοιχείο κάτω από τον δείκτη άλλαζε μεταξύ πατήματος και αφήματος → χρειαζόταν διπλό κλικ) */
+    const oldMk=new Map([...L.children].filter(m=>m._t===t).map(m=>[m.dataset.kind+'|'+m.dataset.id,m])),keepMk=new Set();
+    const mkU=(kind,id,label,spec)=>{const k=kind+'|'+id;let m=oldMk.get(k);if(m){m._spec=spec;m.dataset.label='Εμφάνιση: '+label}else{m=mkMark(t,kind,id,label,spec);L.appendChild(m)}keepMk.add(m);return m};
     const hid=i=>{let c=md.cols[i];return !!(c&&c.ok&&colIds.has(c.id))};
     let maxRun=0;
     for(let i=0;i<md.cols.length;i++){
@@ -9142,7 +9148,7 @@ if($('whDemoDelete'))$('whDemoDelete').onclick=async()=>{
       if(!anc){side='R';j=a-1;while(j>=0&&(hid(j)||!md.cols[j].th))j--;anc=j>=0?md.cols[j].th:null}
       if(!anc)continue;
       maxRun=Math.max(maxRun,b-a+1);
-      for(let k=0;k<=b-a;k++){let c=md.cols[a+k];L.appendChild(mkMark(t,'col',c.id,c.label||c.name,{anchor:anc,side,k,kind:'col'}))}
+      for(let k=0;k<=b-a;k++){let c=md.cols[a+k];mkU('col',c.id,c.label||c.name,{anchor:anc,side,k,kind:'col'})}
     }
     growHeader(t,maxRun);
     let rows=[...t.tBodies].flatMap(b=>[...b.rows]),isH=tr=>tr.classList.contains('pinRowHide'),vis=tr=>!isH(tr)&&getComputedStyle(tr).display!=='none';
@@ -9155,9 +9161,10 @@ if($('whDemoDelete'))$('whDemoDelete').onclick=async()=>{
       let dc=descCell(t,md,anc);if(!dc)continue;
       for(let k=0;k<=b-a;k++){
         let tr=rows[a+k],it=md.rows.find(q=>q.tr===tr);if(!it)continue;
-        L.appendChild(mkMark(t,'row',it.id,codeDesc(t,md,tr)||it.name,{anchor:dc,side,k,kind:'row'}));
+        mkU('row',it.id,codeDesc(t,md,tr)||it.name,{anchor:dc,side,k,kind:'row'});
       }
     }
+    oldMk.forEach(m=>{if(!keepMk.has(m))m.remove()});
     layoutMarks();
   }
   // θέση κάθε κουκκίδας από τη μετρημένη θέση του κελιού-άγκυρας· κρύβεται όταν η άγκυρα δεν φαίνεται (κάτω από κολλημένη επικεφαλίδα/στήλη/σύνολα, άλλο παράθυρο, εκτός οθόνης)
@@ -9183,7 +9190,7 @@ if($('whDemoDelete'))$('whDemoDelete').onclick=async()=>{
         ok=!!top&&top.closest&&top.closest('th,td')===a;
       }
       if(!ok){m.style.display='none';continue}
-      m.style.left=(cx-8)+'px';m.style.top=(cy-8)+'px';m.style.display='';
+      m.style.left=(cx-13)+'px';m.style.top=(cy-13)+'px';m.style.display='';
      }catch(err){m.style.display='none';warn(err)}
     }
   }
@@ -9349,7 +9356,16 @@ if($('whDemoDelete'))$('whDemoDelete').onclick=async()=>{
   window.pinCmCell=cell=>!!cmTarget(cell);      // το μενού μορφοποίησης κελιού δεν ανοίγει εκεί όπου ανοίγει το μενού απόκρυψης
   on(document,'contextmenu',e=>{
     let cell=e.target.closest&&e.target.closest('th,td');if(!cell)return;
-    let tg=cmTarget(cell);if(!tg)return;
+    let tg=cmTarget(cell);
+    if(!tg){      /* C1: δεξί κλικ σε ΟΠΟΙΑΔΗΠΟΤΕ επικεφαλίδα στήλης → ποτέ μενού browser· στήλες που δεν κρύβονται: το ίδιο μενού με «Απόκρυψη» ανενεργή */
+      if(cell.tagName!=='TH'||!cell.closest('thead'))return;
+      e.preventDefault();closeCm();
+      let lb=(cell.textContent||'').trim().replace(/\s+/g,' '),label=lb.length>48?lb.slice(0,48)+'…':lb;
+      pinCm=document.createElement('div');pinCm.className='pinCm';
+      pinCm.innerHTML=`<div data-a="hide" class="dis">Απόκρυψη: ${escH(label)}</div>`;
+      document.body.appendChild(pinCm);
+      pinCm.style.left=Math.max(8,Math.min(e.clientX,innerWidth-pinCm.offsetWidth-8))+'px';pinCm.style.top=Math.max(8,Math.min(e.clientY,innerHeight-pinCm.offsetHeight-8))+'px';
+      return}
     let t=tg.t;e.preventDefault();closeCm();
     let v=load(t),anyHidden=v.cols.length>0||Object.keys(v.rows||{}).some(k=>(v.rows[k]||[]).length);
     let label=tg.label.length>48?tg.label.slice(0,48)+'…':tg.label;
@@ -9920,15 +9936,31 @@ const SF=(function(){
     let sb=S&&S.subSel&&S.subSel[c.id]?(C.allCats||[]).find(x=>x.id===S.subSel[c.id]):null;
     return `<div class="sfPh"><b>${esc2(c.official_code)} · ${esc2(descOf(c))}${sb?' / '+esc2(sb.display_name||sb.her_description||sb.official_description||sb.code):''}</b>${avg!=null?` <span>Μέσο βάρος ${esc2(Number(avg).toLocaleString('el-GR',{maximumFractionDigits:2}))} kg</span>`:''}</div>`;
   }
+  // B158: η φόρμα/λίστα καταχωρήσεων ΔΕΝ είναι πια δεξί πάνελ — το ίδιο στοιχείο #sfPanel μπαίνει μέσα στον πίνακα, σε δική του γραμμή αμέσως κάτω από την επιλεγμένη κατηγορία
+  function placePanel(cid){
+    let P=$('sfPanel');if(!P)return;
+    let hold=document.querySelector('#sortingDetail .sfPanelHold'),t=$('sfTable'),ex=t&&t.querySelector('tbody.sfExpB');
+    let cb=(cid&&t)?t.querySelector(`tbody.sfBd[data-c="${cid}"]`):null;
+    if(!cb){if(hold&&P.parentNode!==hold)hold.appendChild(P);if(ex)ex.remove();return}
+    if(ex&&(ex.previousElementSibling!==cb||ex.dataset.x!==cid)){if(hold)hold.appendChild(P);ex.remove();ex=null}
+    if(!ex){ex=document.createElement('tbody');ex.className='sfExpB';ex.dataset.x=cid;
+      let n=t.tHead&&t.tHead.rows[0]?t.tHead.rows[0].cells.length:7;
+      ex.innerHTML=`<tr class="sfExp"><td colspan="${n}"></td></tr>`;cb.after(ex)}
+    let td=ex.querySelector('td');if(P.parentNode!==td)td.appendChild(P);
+  }
   function renderPanel(cid,keepForm){
     let P=$('sfPanel');if(!P)return;
-    let c=C.rows.find(x=>x.id===cid);if(!c){P.innerHTML='';return}
+    let c=C.rows.find(x=>x.id===cid);if(!c){P.innerHTML='';P._for=null;placePanel(null);return}
+    placePanel(cid);
     let old=P.querySelector('.sfNr');
     if(keepForm&&old&&old.dataset.c===cid){let eg=P.querySelector('#sfEnts');if(eg)morphHtml(eg,entsHtml(cid));return}
-    if(C.ro){P.innerHTML=panelHead(c)+`<div class="sfEnts" id="sfEnts">${entsHtml(cid)}</div>`;return}
+    if(C.ro){P.innerHTML=`<div class="sfEnts" id="sfEnts">${entsHtml(cid)}</div>`;return}
     if(!S.rm[cid]&&!S.bulk[cid]&&!S.bulkMed[cid]&&!S.rt[cid]){let d=defType(cid);if(d)S.rt[cid]=d}
-    P.innerHTML=panelHead(c)+newRowHtml(c)+`<div class="sfEnts" id="sfEnts">${entsHtml(cid)}</div>`;
+    P.innerHTML=`<div class="sfEnts" id="sfEnts">${entsHtml(cid)}</div><div class="sfFormBox">${newRowHtml(c)}</div>`;
     syncClose(P.querySelector('.sfNr'));
+    try{if(P._for!==cid){P._for=cid;      /* νέα επιλογή: η γραμμή της κατηγορίας ανεβαίνει ακριβώς κάτω από την επικεφαλίδα· αν η λίστα είναι μεγάλη, κυλά μέσα στον πίνακα */
+      let L=$('sfList'),row=L&&L.querySelector(`tr.sfCat[data-c="${cid}"]`),th=L&&L.querySelector('thead');
+      if(L&&row){let d=row.getBoundingClientRect().top-L.getBoundingClientRect().top-(th?th.getBoundingClientRect().height:0);if(Math.abs(d)>1)L.scrollTop+=d}}}catch(e){}
   }
   // εμφάνιση πάνελ: επιλεγμένο μέσο, «Γεμάτο», πράσινο πλαίσιο και σφάλμα κάτω από αυτό (μόνο προβολή· οι υπολογισμοί μένουν όπως ήταν)
   function syncPanel(row){
@@ -9951,14 +9983,14 @@ const SF=(function(){
   }
   function groupHtml(c){
     let en=S.entries.filter(e=>rid(e)===c.id),n=en.length,sel=S.sel===c.id&&!(S.subSel&&S.subSel[c.id]);
-    let net=en.reduce((s,e)=>s+entW(e),0),tare=en.reduce((s,e)=>s+tareOf(e),0),avg=c.average_weight;
-    let main=`<tr class="sfCat${isF(c)?' f':''}${n?' has':''}${sel?' sel':''}" data-c="${c.id}"><td class="sfCd">${esc2(c.official_code)}</td><td class="sfDs">${esc2(descOf(c))}</td><td class="n sfMw">${avg!=null?esc2(Number(avg).toLocaleString('el-GR',{maximumFractionDigits:2}))+' kg':''}</td><td class="sfEns">${n?`<b>${n}</b> ${n===1?'καταχώρηση':'καταχωρήσεις'}`:''}</td><td class="n">${n?nf(net+tare):''}</td><td class="n sfSm">${n?'<b>'+nf(net)+'</b>':''}</td></tr>`;
+    let net=en.reduce((s,e)=>s+entW(e),0),tare=en.reduce((s,e)=>s+tareOf(e),0),avg=c.average_weight,pcs=en.reduce((s,e)=>s+(Number(e.piece_count)||0),0);      /* Τεμάχια = άθροισμα των τεμαχίων που έχουν καταχωρηθεί στις καταχωρήσεις (κενό αν δεν υπάρχουν)· καμία εκτίμηση */
+    let main=`<tr class="sfCat${isF(c)?' f':''}${n?' has':''}${sel?' sel':''}" data-c="${c.id}"><td class="sfCd">${esc2(c.official_code)}</td><td class="sfDs">${esc2(descOf(c))}</td><td class="n sfMw">${avg!=null?esc2(Number(avg).toLocaleString('el-GR',{maximumFractionDigits:2}))+' kg':''}</td><td class="sfEns">${n?`<b>${n}</b> ${n===1?'καταχώρηση':'καταχωρήσεις'}`:''}</td><td class="n sfPcs">${pcs||''}</td><td class="n">${n?nf(net+tare):''}</td><td class="n sfSm">${n?'<b>'+nf(net)+'</b>':''}</td></tr>`;
     let subs='';
     if(sfSubOn){
       const nf2=v=>nf(v);
       subs=(C.allCats||[]).filter(x=>x.is_internal_subcategory&&x.active!==false&&String(x.parent_code||x.official_code)===String(c.official_code)&&(!S.only||S.entries.some(e=>e.weee_category_id===x.id))).map(x=>{
         let es=S.entries.filter(e=>e.weee_category_id===x.id),k=es.length,nt=es.reduce((a,e)=>a+entW(e),0),tr=es.reduce((a,e)=>a+tareOf(e),0),avg2=x.average_weight;
-        return `<tr class="sfSubR${S.subSel&&S.subSel[c.id]===x.id?' sel':''}" data-c="${c.id}" data-sub="${x.id}"><td class="sfCd"></td><td class="sfDs">${esc2(x.display_name||x.her_description||x.official_description||x.code)}</td><td class="n sfMw">${avg2!=null?esc2(Number(avg2).toLocaleString('el-GR',{maximumFractionDigits:2}))+' kg':''}</td><td class="sfEns">${k?`<b>${k}</b> ${k===1?'καταχώρηση':'καταχωρήσεις'}`:''}</td><td class="n">${k?nf2(nt+tr):''}</td><td class="n sfSm">${k?'<b>'+nf2(nt)+'</b>':''}</td></tr>`}).join('');
+        return `<tr class="sfSubR${S.subSel&&S.subSel[c.id]===x.id?' sel':''}" data-c="${c.id}" data-sub="${x.id}"><td class="sfCd"></td><td class="sfDs">${esc2(x.display_name||x.her_description||x.official_description||x.code)}</td><td class="n sfMw">${avg2!=null?esc2(Number(avg2).toLocaleString('el-GR',{maximumFractionDigits:2}))+' kg':''}</td><td class="sfEns">${k?`<b>${k}</b> ${k===1?'καταχώρηση':'καταχωρήσεις'}`:''}</td><td class="n sfPcs">${es.reduce((a,e)=>a+(Number(e.piece_count)||0),0)||''}</td><td class="n">${k?nf2(nt+tr):''}</td><td class="n sfSm">${k?'<b>'+nf2(nt)+'</b>':''}</td></tr>`}).join('');
     }
     return `<tbody class="sfBd" data-c="${c.id}">${main}${subs}</tbody>`;
   }
@@ -9969,13 +10001,13 @@ const SF=(function(){
     return true;
   }
   function theadHtml(){
-    return '<thead><tr><th data-wcol="code" data-pin-lock>Κωδικός</th><th data-wcol="desc" data-pin-lock>Περιγραφή</th><th data-wcol="avg" class="n">Μέσο βάρος</th><th data-wcol="ens" data-pin-lock>Καταχωρήσεις</th><th data-wcol="gross" class="n">Μεικτό</th><th data-wcol="net" class="n" data-pin-lock>Καθαρό</th></tr></thead>';
+    return '<thead><tr><th data-wcol="code" data-pin-lock>Κωδικός</th><th data-wcol="desc" data-pin-lock>Περιγραφή</th><th data-wcol="avg" class="n">Μέσο βάρος</th><th data-wcol="ens" data-pin-lock>Καταχωρήσεις</th><th data-wcol="pcs" class="n">Τεμάχια</th><th data-wcol="gross" class="n">Μεικτό</th><th data-wcol="net" class="n" data-pin-lock>Καθαρό</th></tr></thead>';
   }
   function listHtml(){
     let vis=C.rows.filter(visible),h='<table class="sfTable" id="sfTable" data-pin-allow data-pin-norows data-stk-skip data-pin-id="sorting-entries">'+theadHtml();
     h+=vis.filter(c=>!isF(c)).map(groupHtml).join('');
     let fr=vis.filter(isF);
-    if(fr.length)h+='<tbody class="sfBd sfSepB"><tr class="sfFsep"><td>Ξένα υλικά</td><td></td><td></td><td></td><td></td><td></td></tr></tbody>'+fr.map(groupHtml).join('');
+    if(fr.length)h+='<tbody class="sfBd sfSepB"><tr class="sfFsep"><td>Ξένα υλικά</td><td></td><td></td><td></td><td></td><td></td><td></td></tr></tbody>'+fr.map(groupHtml).join('');
     return h+'</table>';
   }
   // ΠΛΑΤΟΣ = πλάτος παραθύρου: το περίσσευμα πάει στις στήλες που ΔΕΝ έχει αλλάξει ο χρήστης (Περιγραφή, Καταχωρήσεις)· αν δεν χωράνε στο ελάχιστο → οριζόντιο scroll
@@ -10007,9 +10039,11 @@ const SF=(function(){
   function renderList(){
     let L=$('sfList');if(!L)return;
     let sd=$('sortingDetail'),sb=sd?(sd.querySelector('.sdBody')||sd):null,st=sb?sb.scrollTop:0;
+    {let P0=$('sfPanel'),hd=document.querySelector('#sortingDetail .sfPanelHold');if(P0&&hd&&L.contains(P0))hd.appendChild(P0)}      /* B158: το πάνελ προστατεύεται από την αντικατάσταση του πίνακα */
     L.innerHTML=listHtml();
     if(sb)sb.scrollTop=st;
     afterRender(L);
+    try{placePanel(S.sel)}catch(e){}
     fitSf();sfColLines();
     if(!L.querySelector('.sfCat'))L.insertAdjacentHTML('beforeend','<div class="sfEmpty">Δεν βρέθηκαν κατηγορίες.</div>');
   }
@@ -10075,7 +10109,13 @@ const SF=(function(){
   }
   // πάτημα σε κλειστή γραμμή την ανοίγει (▾)· πάτημα σε ΑΝΟΙΧΤΗ την κλείνει (▸): οι καταχωρήσεις και η φόρμα της κρύβονται, τα δεδομένα μένουν
   async function selectCat(cid){
-    if(!S||S.sel===cid)return;
+    if(!S)return;
+    if(S.sel===cid){      /* B158: πάτημα στην ανοιχτή κατηγορία την κλείνει (φόρμα + λίστα καταχωρήσεων κρύβονται, τα δεδομένα μένουν) */
+      if(formDirty(cid)&&!await uiConfirm('Να κλείσει χωρίς αποθήκευση;'))return;
+      if(S.subSel)S.subSel[cid]=null;S.editing[cid]=null;S.rm[cid]=null;S.rt[cid]=null;S.bulk[cid]=false;S.bulkMed[cid]=false;
+      S.sel=null;msg('');
+      document.querySelectorAll('#sfList tr.sfCat.sel').forEach(r=>r.classList.remove('sel'));
+      redoGroup(cid,false,false);renderPanel(null,false);return}
     if(S.sel&&formDirty(S.sel)&&!await uiConfirm('Να αλλάξει υλικό χωρίς αποθήκευση;'))return;
     let prev=S.sel;
     if(prev){if(S.subSel)S.subSel[prev]=null;S.editing[prev]=null;S.rm[prev]=null;S.rt[prev]=null;S.bulk[prev]=false;S.bulkMed[prev]=false}
@@ -10540,7 +10580,7 @@ const SF=(function(){
       }
     });
     };
-    wire($('sfList'));wire($('sfPanel'));
+    wire($('sfList'));      /* B158: το πάνελ είναι μέσα στον πίνακα· ένας χειριστής μόνο (αλλιώς κάθε κλικ θα εκτελούνταν δύο φορές) */
     {let sd=$('sortingDetail');if(sd&&!window._sfKeyDoc){window._sfKeyDoc=1;document.addEventListener('keydown',e=>{
       if(!S||!C||(e.key!=='ArrowDown'&&e.key!=='ArrowUp')||sd.classList.contains('hidden')||sd.classList.contains('popupMin'))return;let t=e.target;if(t&&t.closest&&t.closest('.sfDD,.medPickMenu,.uiDialog,[role=dialog]'))return;if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;if(DD.el)return;
       let rows=[...document.querySelectorAll('#sfList tr.sfCat')];if(!rows.length)return;
@@ -15615,8 +15655,8 @@ html body #app #metrics .card.homeKpi{container-type:inline-size}
 }
 </style>
 <style id="b140Css">
-/* B140 · υπογράμμιση ενεργής καρτέλας του παραθύρου εντολής ακριβώς πάνω στην πορτοκαλί γραμμή (2px), χωρίς να μετακινηθεί το κείμενο */
-#receiptForm .uHdrWrap>.uTabs>.uTab,#sortingDetail .uHdrWrap>.uTabs>.uTab{height:46px;border-bottom-width:2px;padding-bottom:3px;margin-bottom:-2px}
+/* B140 → B158: η υπογράμμιση της ενεργής καρτέλας κάθεται ΑΚΡΙΒΩΣ ΠΑΝΩ από την πορτοκαλί γραμμή (κολλητά, όπως στα Μητρώα)· η πορτοκαλί γραμμή φαίνεται ολόκληρη */
+#receiptForm .uHdrWrap>.uTabs>.uTab,#sortingDetail .uHdrWrap>.uTabs>.uTab{height:46px;border-bottom-width:3px;padding-bottom:0;margin-bottom:0;box-sizing:border-box}
 html body :is(#receiptForm,#sortingDetail) .uHdrWrap>.uTabs>.uTab:not(.active):not(.on):hover::before{bottom:1px!important}
 </style>
 <style id="b144Css">
@@ -15826,4 +15866,39 @@ html body #app :is(#receiptDayStrip,#deltioDayStrip) .receiptCalendarDay.today,h
   document.addEventListener('dblclick',e=>{const p=e.target.closest&&e.target.closest('#floatingEditor,#receiptForm,#sortingDetail');if(p)setTimeout(()=>fit(p),0)},false);
 })();
 </script>
+<style id="b158Css">
+/* B158 · παράθυρο εντολής (mockup_parathyro_entolis_4): 2) μεγαλύτερο κενό ανάμεσα στις δύο πορτοκαλί γραμμές· 3) η μπάρα ολοκλήρωσης σε δική της σειρά· 4) γραμμές στηλών ίδιες σε επικεφαλίδα και σώμα */
+html body :is(#receiptForm,#sortingDetail) .uHdrWrap>.uTabs{height:58px!important;min-height:58px;box-sizing:border-box;align-items:flex-end!important}
+html body #sortingDetail .sfBubble .sfSum{flex-wrap:wrap;row-gap:10px}
+html body #sortingDetail .sfBubble .sfSum>.sfPc{margin-left:auto}
+html body #sortingDetail .sfBubble .sfSum .sfBar{flex:0 0 100%;width:100%;min-width:0;margin:0}
+html body #sortingDetail .sfTable :is(th,td){border-right:1px solid #C9CFD6!important}
+html body #sortingDetail .sfTable :is(th,td):last-child{border-right:0!important}
+/* B158 · Καταχωρήσεις (mockup_katachorisi_pinakas): ο πίνακας «Κατηγορίες ΑΗΗΕ» πιάνει όλο το πλάτος· η λίστα καταχωρήσεων και η φόρμα ανοίγουν μέσα στον πίνακα, κάτω από την επιλεγμένη κατηγορία */
+html body #sortingDetail .sfGrid:not(.noTbl){grid-template-columns:minmax(0,1fr)!important}
+html body #sortingDetail .sfTable tr.sfCat .sfEns::after{color:#6B7378}
+html body #sortingDetail .sfTable tr.sfCat.has .sfEns::after{content:" ▾"}
+html body #sortingDetail .sfTable tr.sfCat.sel .sfEns::after{content:" ▴"}
+html body #sortingDetail .sfTable th[data-wcol=pcs]{width:80px}
+html body #sortingDetail .sfTable tbody.sfExpB>tr.sfExp>td{padding:0!important;border:0!important;background:#FBF8F0!important;white-space:normal!important;overflow:visible!important;text-align:left;box-shadow:inset 3px 0 0 #144A52,inset 0 -1px 0 #D9D2C2!important}
+html body #sortingDetail .sfPanelInline{padding:10px 14px 14px;background:#FBF8F0;white-space:normal}
+html body #sortingDetail #sfPanel .sfEnts{border:0;border-radius:0;margin:0;background:transparent}
+html body #sortingDetail #sfPanel .sfEg{grid-template-columns:minmax(0,1fr) 90px 90px 90px 70px;gap:8px;border-bottom:0;padding:0 8px;min-height:32px;height:32px}
+html body #sortingDetail #sfPanel .sfEg.h{background:transparent;height:22px;min-height:0;font-size:11px;color:#6B7378}
+html body #sortingDetail #sfPanel .sfEg.ed{background:#E9F1F0;border-radius:6px}
+html body #sortingDetail #sfPanel .sfFormBox{margin-top:10px;padding-top:10px;border-top:1px dashed #D9D2C2}
+html body #sortingDetail #sfPanel .sfNr{display:flex!important;flex-direction:row!important;flex-wrap:wrap;gap:10px;align-items:flex-end}
+html body #sortingDetail #sfPanel .sfNr>.sfPf:first-child{flex:1 1 100%}
+html body #sortingDetail #sfPanel .sfNr :is(.sfPr2,.sfPr3){display:contents!important}
+html body #sortingDetail #sfPanel .sfNr .sfPf{flex:1 1 110px;min-width:0}
+html body #sortingDetail #sfPanel .sfNr .sfNet{flex:1.3 1 190px;min-width:170px;min-height:36px!important;height:36px;padding:0 10px;margin:0;box-sizing:border-box}
+html body #sortingDetail #sfPanel .sfNr .sfNet span{font-size:13px;line-height:1.1}
+html body #sortingDetail #sfPanel .sfNr .sfNet small{font-size:11px;margin-top:0}
+html body #sortingDetail #sfPanel .sfNr .sfNet strong{font-size:15px}
+html body #sortingDetail #sfPanel .sfNr :is(input.sfM,input.sfGr,input.sfK,input.sfTr,input.sfP,.sfNewBtn,.sfFull){height:36px!important;min-height:36px!important;box-sizing:border-box}
+html body #sortingDetail #sfPanel .sfNr .sfAdd{flex:0 0 auto!important;width:auto!important;min-width:130px;height:36px!important;padding:0 26px!important;font-size:14px!important}
+html body #sortingDetail #sfPanel .sfNr .sfErr2{flex:1 1 100%}
+html body #sortingDetail #sfPanel #sortEntryMsg{flex:1 1 100%}
+html body #sortingDetail #sfPanel #sortEntryMsg:empty{display:none}
+</style>
 </body></html>
