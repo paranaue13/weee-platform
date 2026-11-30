@@ -5430,7 +5430,7 @@ async function loadReports(){
   $('reportsGenerate').classList.toggle('hidden',reportsActiveTab!=='receipts');
   if(!$('reportsGenDay').value)$('reportsGenDay').value=localISODate(new Date());if(!$('reportsGenMonth').value)$('reportsGenMonth').value=localISODate(new Date()).slice(0,7);
   let box=$('reportsList');
-  box.innerHTML='<div class="card muted">Φόρτωση…</div>';
+  loadingOnce(box,reportsActiveTab,'<div class="card muted">Φόρτωση…</div>');
   let files;
   try{files=await api('/reports/templates/'+reportsActiveTab)}catch(e){box.innerHTML='<div class="card error">'+esc(e.message)+'</div>';return}
   if(!files.length){box.innerHTML='<div class="card muted">Δεν υπάρχουν αναφορές σε αυτή την κατηγορία ακόμα. Χρησιμοποίησε «+ Φόρτωση αρχείου» για να προσθέσεις τις φόρμες σε Excel.</div>';return}
@@ -5546,9 +5546,11 @@ function invApplyZoom(){
   try{let wrap=$('invTableWrap');window.fillTableWidth(table,wrap.clientWidth-2,th=>/^inv:(processing|sales|stock|actual|diff)$/.test(th.dataset.material||''),90)}catch(e){}
   window.dispatchEvent(new CustomEvent('tableLayoutChanged'));
 }
+/* B160: «Φόρτωση…» εμφανίζεται ΜΟΝΟ όταν δεν υπάρχει ήδη ζωγραφισμένο περιεχόμενο για την ίδια επιλογή (key)· πριν, κάθε επιστροφή σε καρτέλα άδειαζε τον πίνακα και τον ξαναέχτιζε μπροστά στον χρήστη */
+function loadingOnce(el,key,html){if(!el)return;key=String(key);if(el.dataset.lk===key&&el.children.length&&!el.querySelector('.prodEmpty,.muted:only-child'))return false;el.innerHTML=html;el.dataset.lk=key;return true}
 async function loadInventoryCount(){
   $('invYearLabel').textContent=invYear;
-  $('invCountBody').innerHTML='<tr><td class="prodEmpty">Φόρτωση...</td></tr>';
+  loadingOnce($('invCountBody'),'y'+invYear,'<tr><td class="prodEmpty">Φόρτωση...</td></tr>');
   try{invData=await api('/reports/inventory-count?year='+invYear)}catch(e){$('invCountBody').innerHTML=`<tr><td class="error">${esc(e.message)}</td></tr>`;return}
   renderInventoryCount();
 }
@@ -5674,7 +5676,7 @@ async function invSCollectMat1(y){
 async function invSLoad(){
   let seq=++invSSeq,sub=invSub,y=invSYear[sub];
   $('invYearLabel').textContent=y;invSTitle();
-  $('invSHead').innerHTML='';$('invSFoot').innerHTML='';$('invSBody').innerHTML='<tr><td class="prodEmpty">Φόρτωση...</td></tr>';
+  if(loadingOnce($('invSBody'),sub+'|'+y,'<tr><td class="prodEmpty">Φόρτωση...</td></tr>')!==false){$('invSHead').innerHTML='';$('invSFoot').innerHTML=''}
   $('invStockTable').classList.toggle('invSWeee',sub==='weee');$('invStockTable').classList.toggle('invSMat',sub!=='weee');
   let rows=[];
   try{
@@ -5824,7 +5826,7 @@ $('reportsUploadInput').onchange=async e=>{
 // επιλογή κελιών με σύρσιμο + Ctrl+C για αντιγραφή αλλού, διπλό κλικ για επεξεργασία ποσοστού.
 let deviceYieldData=null,deviceYieldCalcMode=false,deviceYieldActiveOnly=true,deviceYieldSysDescHidden=false,deviceYieldInputs={},deviceYieldPctMap={},dyKeydownBound=false,dyClickOutsideBound=false;
 async function loadDeviceYields(){
-  $('deviceYieldPanel').innerHTML='<div class="card muted">Φόρτωση…</div>';
+  loadingOnce($('deviceYieldPanel'),'dy','<div class="card muted">Φόρτωση…</div>');
   try{
     deviceYieldData=await api('/reports/device-yields');
     deviceYieldPctMap={};
@@ -7933,6 +7935,8 @@ document.addEventListener('click',e=>{document.querySelectorAll('.receiptMoreMen
     try{localStorage.removeItem(gridKey(lk,g.map.get(lk).ri))}catch(_){}
     window.dispatchEvent(new CustomEvent('tableLayoutChanged',{detail:{table}}));
   });
+  // B160: πίνακας που δεν ήταν ορατός όταν ζωγραφίστηκε παίρνει τα πλάτη του ΑΜΕΣΑ μόλις εμφανιστεί (πριν περίμενε να περάσει το ποντίκι από πάνω του → έμενε στενός, με κενό δεξιά)
+  window.applyPendingColWidths=root=>{try{(root||document).querySelectorAll('table[data-cw-pending]').forEach(t=>{if(t.offsetParent)applyStoredColWidths(t)})}catch(e){}};
   // πίνακας που δεν ήταν ορατός όταν φορτώθηκε: εφαρμογή των αποθηκευμένων πλατών μόλις εμφανιστεί
   document.addEventListener('mouseover',e=>{
     let t=e.target.closest&&e.target.closest('table[data-cw-pending]');
@@ -13751,8 +13755,8 @@ body[data-theme="dark"] .daF input:disabled,body[data-theme="dark"] .daF textare
     window.__histState=s;
   }
   const f0=window.fetch;
-  let busy=false;
-  async function load(){try{if(!token)return;const rs=await f0.call(window,'/history/state',{headers:{Authorization:'Bearer '+token},cache:'no-store'});if(rs.ok)paint(await rs.json())}catch(e){}}
+  let busy=false,lastHs=0;
+  async function load(){try{if(!token)return;lastHs=Date.now();const rs=await f0.call(window,'/history/state',{headers:{Authorization:'Bearer '+token},cache:'no-store'});if(rs.ok)paint(await rs.json())}catch(e){}}
   async function act(kind){
     if(busy)return;busy=true;u.disabled=r.disabled=true;
     try{
@@ -13772,7 +13776,7 @@ body[data-theme="dark"] .daF input:disabled,body[data-theme="dark"] .daF textare
       if(m!=='GET'&&url.indexOf('/history/')<0&&url.indexOf('/auth/')<0)p.then(later,()=>{})}catch(e){}
     return p;
   };
-  document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.nav button'))later()},true);
+  document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.nav button')&&Date.now()-lastHs>10000)later()},true);      /* B160: όχι σε κάθε αλλαγή καρτέλας (το αίτημα κόστιζε ~120ms στον server την ώρα που φορτώνει η σελίδα)· οι εγγραφές το ανανεώνουν ήδη */
   const w=$('who');if(w)new MutationObserver(later).observe(w,{childList:true,characterData:true,subtree:true});
   later();
 })();
@@ -13975,7 +13979,10 @@ body[data-theme="dark"] .sortingKpiCard .sortingKpiIcon{background:#1d2633!impor
     if(w.style.maxHeight!==h+'px')w.style.maxHeight=h+'px';
   }
   let tm=0;const later=()=>{if(!tm)tm=setTimeout(run,120)};
-  new MutationObserver(ms=>{if(!ms.some(m=>m.addedNodes.length))return;if(ms.some(m=>{const t=m.target;return t&&(t.id==='productionKpis'||(t.closest&&t.closest('#productionKpis')))})){if(tm){clearTimeout(tm);tm=0}run()}else later()}).observe(document.body,{childList:true,subtree:true});
+  const KC='.sortingKpiCard',hasKpi=n=>n.nodeType===1&&(n.matches(KC)||!!n.querySelector(KC));
+  new MutationObserver(ms=>{if(!ms.some(m=>m.addedNodes.length))return;
+    /* B160: όταν προστίθενται κάρτες KPI, τα εικονίδια/χρώματα διορθώνονται ΑΜΕΣΩΣ (στο ίδιο καρέ, πριν ζωγραφιστούν) — πριν φαίνονταν πρώτα τα παλιά και ~120ms μετά τα νέα */
+    if(ms.some(m=>{const t=m.target;return t&&(t.id==='productionKpis'||(t.closest&&t.closest('#productionKpis')))})||ms.some(m=>[...m.addedNodes].some(hasKpi))){if(tm){clearTimeout(tm);tm=0}run()}else later()}).observe(document.body,{childList:true,subtree:true});
   window.addEventListener('resize',later);setInterval(fitPres,1500);later();
   {const pv=document.getElementById('presence');if(pv&&window.ResizeObserver){const ro=new ResizeObserver(()=>fitPres());ro.observe(pv);ro.observe(document.querySelector('.content')||document.body);[...pv.children].forEach(c=>{if(c.id!=='presWrap')ro.observe(c)})}}
 })();
@@ -14411,7 +14418,7 @@ html[data-mode="light"][data-pal] #receipts .sortingKpiCard:is(.k1,.k2,.k3,.k4):
 </style>
 <script id="b14BarJs">
 // B14: η κοινή μπάρα στήνεται αμέσως μόλις ανοίξει η σελίδα (όχι ένα καρέ αργότερα), ώστε τίποτα να μη μετακινείται στην είσοδο
-(function(){if(typeof show!=='function')return;const s0=show;show=function(){const r=s0.apply(this,arguments);try{if(window.fitTopBars)fitTopBars(false)}catch(e){}return r}})();
+(function(){if(typeof show!=='function')return;const s0=show;show=function(){const r=s0.apply(this,arguments);try{if(window.fitTopBars)fitTopBars(false);if(window.applyPendingColWidths)requestAnimationFrame(()=>window.applyPendingColWidths())}catch(e){}return r}})();
 </script>
 <style id="b14KpiCss">
 /* ===== B14-3: κάρτες KPI — φόντο + περίγραμμα 1px στο χρώμα τους, εικονίδιο σε milk white· 3 χρώματα με τη σειρά (επαναλαμβάνονται) ===== */
@@ -15088,7 +15095,7 @@ table th.b29SB{--b29b:inset 0 -1px 0 var(--b29Ln,#cfd6e6)}
   const addTables=n=>{if(n.nodeType!==1)return false;if(n.tagName==='TABLE'){dirty.add(n);return true}let l=n.querySelectorAll?n.querySelectorAll('table'):[];l.forEach(x=>dirty.add(x));return l.length>0};
   new MutationObserver(ms=>{let any=false;
     for(const m of ms){
-      if(m.type==='attributes'){const el=m.target;if((m.oldValue||'').split(/\s+/).includes('hidden')&&!el.classList.contains('hidden')&&addTables(el))any=true;continue}
+      if(m.type==='attributes'){const el=m.target;if((m.oldValue||'').split(/\s+/).includes('hidden')&&!el.classList.contains('hidden')){if(addTables(el))any=true;if(window.applyPendingColWidths)window.applyPendingColWidths(el)}continue}
       const tg=m.target,el=tg&&tg.nodeType===1?tg:(tg&&tg.parentElement);if(!el)continue;
       if(el.classList&&(el.classList.contains('b29SE')||el.classList.contains('b29SB')))continue;
       const t=el.closest('table');if(t){dirty.add(t);any=true}

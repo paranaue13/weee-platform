@@ -359,6 +359,61 @@ class _ChangeNotifier:
 
 app.add_middleware(_ChangeNotifier)
 
+# ---- B160: προσωρινή μνήμη απαντήσεων (έτοιμα bytes) για βαριές αναγνώσεις --------------------------------------------------------
+# Οι οθόνες ξαναζητούν τα ίδια δεδομένα σε κάθε αλλαγή καρτέλας και κάθε 15″. Όσο δεν έχει γίνει καμία εγγραφή στη βάση (_CACHE_VER:
+# αλλάζει σε κάθε επιτυχή εγγραφή API ΚΑΙ σε κάθε commit οποιασδήποτε συνεδρίας — και του παρασκηνίου) η ίδια απάντηση σερβίρεται αμέσως,
+# χωρίς υπολογισμό και χωρίς σειριοποίηση JSON. Ισχύει ανά (διαδρομή+παράμετροι+token) και έως 60″ (ασφάλεια για αλλαγές από εξωτερικά scripts).
+# Λήγμένο token → δεν σερβίρεται από τη μνήμη (περνά κανονικά από τον έλεγχο ταυτότητας).
+from sqlalchemy import event as _sa_event
+_sa_event.listen(Session, "after_commit", lambda _s: _CACHE_VER.__setitem__(0, _CACHE_VER[0] + 1))
+_READ_CACHE_PATHS = {"/receipts", "/sorting/review-queue", "/production/material-output", "/loading/shipment-history",
+    "/mat/label-maps/effective", "/reports/inventory-count", "/master/weee-display", "/master/container-registry", "/master/containers",
+    "/master/organizations", "/master/employees", "/master/org-units", "/master/media", "/master/medium-types", "/inventory/weee-dashboard",
+    "/inventory/ready-materials", "/inventory/material-corrections", "/production/work-entries", "/dashboard/operations",
+    "/materials/short-names", "/settings/material-desc", "/integrations/electrocycle/orders"}
+_RC: dict = {}
+_RC_TTL = 60.0; _RC_MAX_ITEMS = 120; _RC_MAX_BYTES = 12 * 1024 * 1024
+
+def _token_alive(tok: str) -> bool:
+    try:
+        import base64, time as _t
+        seg = tok.split(".")[1]; seg += "=" * (-len(seg) % 4)
+        exp = json.loads(base64.urlsafe_b64decode(seg)).get("exp")
+        return exp is None or float(exp) > _t.time()
+    except Exception:
+        return False
+
+class _ReadCache:
+    def __init__(self, inner): self.inner = inner
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope.get("method") != "GET" or scope.get("path") not in _READ_CACHE_PATHS:
+            return await self.inner(scope, receive, send)
+        auth = b""
+        for k, v in scope.get("headers") or []:
+            if k == b"authorization": auth = v
+        tok = auth.decode("latin-1").split(" ", 1)[-1] if auth else ""
+        if not tok or not _token_alive(tok):
+            return await self.inner(scope, receive, send)
+        import time as _t
+        key = (scope["path"], scope.get("query_string", b""), tok, datetime.now().strftime("%Y-%m-%d"))
+        ver = _CACHE_VER[0]; hit = _RC.get(key)
+        if hit and hit[0] == ver and _t.time() - hit[1] < _RC_TTL:
+            await send({"type": "http.response.start", "status": 200, "headers": hit[2]})
+            await send({"type": "http.response.body", "body": hit[3]}); return
+        msgs = []
+        async def cap(m):
+            msgs.append(m)
+        await self.inner(scope, receive, cap)
+        start = next((m for m in msgs if m["type"] == "http.response.start"), None)
+        body = b"".join(m.get("body", b"") for m in msgs if m["type"] == "http.response.body")
+        if start and start["status"] == 200 and ver == _CACHE_VER[0] and len(body) < 6 * 1024 * 1024:
+            hdrs = [(k, v) for k, v in start["headers"] if k.lower() not in (b"date", b"server")]
+            if len(_RC) >= _RC_MAX_ITEMS or sum(len(x[3]) for x in _RC.values()) > _RC_MAX_BYTES: _RC.clear()
+            _RC[key] = (ver, _t.time(), hdrs, body)
+        for m in msgs: await send(m)
+
+app.add_middleware(_ReadCache)
+
 # ---- Μοναδικός κωδικός αιτήματος (X-Request-Id): το ίδιο αίτημα που ξαναέρχεται ΔΕΝ γράφεται ξανά ----------
 _idem_locks:dict={}
 
