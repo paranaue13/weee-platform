@@ -15724,4 +15724,32 @@ html body #app :is(#receiptDayStrip,#deltioDayStrip) .receiptCalendarDay.today,h
   sync();
 })();
 </script>
+<script id="b155Js">
+/* B155: κάθε παράθυρο (floatingEditor / receiptForm / sortingDetail) ανοίγει στη βέλτιστη διάσταση = όλο το περιεχόμενο ορατό (έως τον χώρο εργασίας), σε windowed mode.
+   Κλικ στη γωνία κάτω-δεξιά (χωρίς σύρσιμο) = επαναφορά σε αυτή τη διάσταση. Τα αποθηκευμένα μεγέθη δεν εφαρμόζονται πια στο άνοιγμα. */
+(function(){
+  const ids=['floatingEditor','receiptForm','sortingDetail'],g=id=>document.getElementById(id);
+  const live=p=>p&&!p.classList.contains('hidden')&&!p.classList.contains('popupMax')&&!p.classList.contains('popupMin')&&p.getClientRects().length;
+  function extent(p){const L=p.getBoundingClientRect().left;let mx=0;
+    (function walk(el){for(const c of el.children){const cs=getComputedStyle(c);if(cs.display==='none'||cs.position==='fixed')continue;const r=c.getBoundingClientRect();if(r.width>0)mx=Math.max(mx,r.right-L);if(c.matches('.prodTableWrap,.tablewrap,.tableWrap,.registryTableWrap,.sfWrap,.sortingCatWrap,table'))continue;walk(c)}})(p);
+    return mx+(parseFloat(getComputedStyle(p).paddingRight)||0)+(p.offsetWidth-p.clientWidth)}
+  function fit(p){
+    if(!live(p))return;winVars();const ws=winWS(),M=16;
+    p.style.width='max-content';p.style.height='auto';
+    let w=Math.min(p.offsetWidth,ws.w-M);p.style.width=w+'px';
+    for(let i=0;i<5&&w<ws.w-M;i++){const need=Math.max(p.scrollWidth+(p.offsetWidth-p.clientWidth),extent(p));if(need>w+1){w=Math.min(Math.ceil(need),ws.w-M);p.style.width=w+'px'}else break}
+    p.style.height='auto';let hh=Math.min(p.offsetHeight,ws.h-M);p.style.height=hh+'px';
+    p._moved=false;winCenter(p);
+  }
+  window.winFit=fit;
+  function schedule(p){if(!p)return;p._userSized=false;requestAnimationFrame(()=>{if(!p._userSized)fit(p)});[350,1000].forEach(t=>setTimeout(()=>{if(!p._userSized)fit(p)},t))}
+  ids.forEach(id=>{const p=g(id);if(!p)return;let shown=live(p)||!p.classList.contains('hidden');
+    new MutationObserver(()=>{const vis=!p.classList.contains('hidden')&&(id!=='receiptForm'||p.parentElement===document.body);if(vis&&!shown){shown=true;schedule(p)}else if(!vis)shown=false}).observe(p,{attributes:true,attributeFilter:['class']})});
+  const of=window.openFloat;window.openFloat=openFloat=function(t,h){const p=of.apply(this,arguments);schedule(p);return p};
+  let drag=null;
+  document.addEventListener('pointerdown',e=>{const p=e.target.closest&&e.target.closest('#floatingEditor,#receiptForm,#sortingDetail');if(!p||!live(p))return;const r=p.getBoundingClientRect();if(e.clientX>r.right-24&&e.clientY>r.bottom-24&&e.clientX<=r.right+2&&e.clientY<=r.bottom+2)drag={p,w:r.width,h:r.height}},true);
+  document.addEventListener('pointerup',()=>{if(!drag)return;const {p,w,h}=drag;drag=null;setTimeout(()=>{const r=p.getBoundingClientRect();if(Math.abs(r.width-w)>2||Math.abs(r.height-h)>2)p._userSized=true;else fit(p)},30)},true);
+  document.addEventListener('dblclick',e=>{const p=e.target.closest&&e.target.closest('#floatingEditor,#receiptForm,#sortingDetail');if(p)setTimeout(()=>fit(p),0)},false);
+})();
+</script>
 </body></html>
