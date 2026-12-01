@@ -2248,7 +2248,7 @@ body.b4Deltio #flowBar{display:none!important}
     const sel=box.querySelector('#b6Strip .sel');if(sel){const s=$('b6Strip'),ctr=()=>{const a=sel.getBoundingClientRect(),b=s.getBoundingClientRect();if(!b.width)return;s.scrollLeft=Math.max(0,s.scrollLeft+(a.left-b.left)-(s.clientWidth-a.width)/2)};ctr();requestAnimationFrame(ctr)}   /* B30: επιλεγμένη ημέρα στο κέντρο της γραμμής */
   }
   window.b6RcvRender=render;
-  loadLoads=async function(force){try{await data(force===true)}catch(e){const b=$('loadList');if(b&&!Object.keys(R.sum).length)b.innerHTML='<div class="error">Σφάλμα φόρτωσης: '+esc(e?.message||e)+'</div>';return}render()};
+  loadLoads=async function(force){if(!token)return;try{await data(force===true)}catch(e){const b=$('loadList');if(b&&!Object.keys(R.sum).length)b.innerHTML='<div class="error">Σφάλμα φόρτωσης: '+esc(e?.message||e)+'</div>';return}render()};
   const pickDay=d=>{R.day=d;R.month=d.slice(0,7);loadDay=d;R.rows=null;render();window.scrollTo(0,0);loadLoads()};
   window.b6PickDay=pickDay;
   $('loadList').addEventListener('click',e=>{
