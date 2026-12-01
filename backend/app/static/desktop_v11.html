@@ -3003,6 +3003,12 @@ function quickVehicle(){let cid=$('carrier').value;if(!cid)return alert('Επί�
 function quickContainer(target){editContainerPopup(null);let save=$('fpCtrSave');let old=save.onclick;save.onclick=async()=>{await old();setTimeout(async()=>{await preload();let c=containerRegistry.find(x=>ctrLabel(x)===$('fpCtrNo')?.value);},0)}}
 async function showReceiptPhotos(){if(!editingReceiptId)return alert('Οι φωτογραφίες είναι διαθέσιμες αφού αποθηκευτεί η Παραλαβή.');let r=await api('/receipts/'+editingReceiptId),loads=r.loads||[],photos=[];for(let l of loads){let a=await api('/sorting/'+l.id+'/photos');photos.push(...a.map(x=>({...x,load_id:l.id,order:l.order_number||''})))}openFloat('Φωτογραφίες Ταξινόμησης',photos.length?`<div class="photoGrid">${photos.map(x=>`<a class="photoCard" href="/sorting/photos/${x.id}/file?token=${encodeURIComponent(token)}" target="_blank"><b>${esc(x.filename)}</b><small>${esc(x.order||'')}</small></a>`).join('')}</div>`:'<div class="notice">Δεν υπάρχουν συνδεδεμένες φωτογραφίες στην Ταξινόμηση.</div>')}
 let ecPollTimer=null,ecOrders=[],ecOrdersDay='';
+/* B167: η «Ζωντανή ροή» κρύβεται όταν ο συγχρονισμός είναι σωστός (επιτυχής και όχι παλιός) και δεν υπάρχουν εντολές· με σφάλμα/παλιό συγχρονισμό ή με εντολές φαίνεται */
+function ecCardVisible(cardId,st,n,serverNow){let c=$(cardId);if(!c)return;let stale=true;if(st&&st.ok&&st.last_success_at&&serverNow){let m=(new Date(serverNow)-new Date(st.last_success_at))/60000;stale=m>Math.max(15,(st.sync_minutes||5)*3)}
+  let hide=!!(st&&st.ok&&!stale&&!n),was=c.style.display==='none';c.style.display=hide?'none':'';if(hide!==was)window.dispatchEvent(new Event('resize'))}
+async function forceEcSync(){let day=(typeof receiptNav!=='undefined'&&receiptNav&&receiptNav.day)?receiptNav.day:'',td=localISODate(new Date());
+  try{await api('/integrations/electrocycle/sync'+(day?('?date='+encodeURIComponent(day)):''),{method:'POST'});if(day&&day!==td)await api('/integrations/electrocycle/sync?date='+td,{method:'POST'})}catch(e){}
+  try{await loadElectrocycle()}catch(e){}}
 // Sender ΠΕΡΙΒΑΛΛΟΝΤΙΚΗ ΑΝΑΚΥΚΛΩΣΗ ΕΛΛΑΔΑΣ ΑΒΕΤΕ (ΠΡ00959, matched by that code) is excluded from the
 // live feed entirely -- table and the Αριθμός εντολής search alike -- per explicit request.
 const EC_HIDDEN_SENDER=/ΠΡ00959/i;
@@ -3048,6 +3054,7 @@ async function loadElectrocycle(){
      rows.querySelectorAll('.ecRow').forEach(tr=>tr.onclick=(e)=>openEcOrderMenu(ecOrders[Number(tr.dataset.i)],e));
     }}
   }
+  ecCardVisible('electrocycleCard',st,ecOrders.length,d.server_now);
   // TAB Φορτώσεις: the inverse filter -- only ΠΡ00959, the sender the Παραλαβές feed above hides --
   // and always for today, independent of whatever day is selected in the Παραλαβές calendar.
   if($('loadingEcRows')){
@@ -3057,6 +3064,7 @@ async function loadElectrocycle(){
    let onlySender=allToday.filter(o=>EC_HIDDEN_SENDER.test(o.sender||''));
    $('loadingEcRows').innerHTML=onlySender.map(ecRow).join('')||'<tr><td colspan="6" class="muted">Καμία εντολή σήμερα.</td></tr>';
    $('loadingEcRows').querySelectorAll('.ecRow').forEach(tr=>tr.onclick=(e)=>openEcOrderMenu(onlySender[Number(tr.dataset.i)],e));
+   ecCardVisible('loadingEcCard',todayStatus,onlySender.length,todayPayload.server_now||d.server_now);
    if($('loadingEcStatus'))$('loadingEcStatus').textContent=todayStatus&&todayStatus.last_success_at?'Ενημερώθηκε '+new Date(todayStatus.last_success_at).toLocaleString('el-GR'):'';
   }
  }catch(e){console.error('electrocycle load failed',e)}
@@ -16091,6 +16099,9 @@ html body input.timeTxt.bad{border-color:#A52A22!important;background:#FCEBEB!im
   new MutationObserver(ms=>{if(busy)return;busy=true;try{for(const m of ms)m.addedNodes.forEach(scan)}finally{busy=false}}).observe(document.body,{childList:true,subtree:true});
   scan(document.body);
 })();
+</script>
+<script>/* B167: το κουμπί ανανέωσης πάνω δίνει αναγκαστικό συγχρονισμό Electrocycle, από όποια καρτέλα κι αν βρίσκεται ο χρήστης */
+(function(){const r=document.getElementById('refresh');if(!r)return;const o=r.onclick;r.onclick=function(){try{forceEcSync()}catch(e){}return o&&o.apply(this,arguments)}})();
 </script>
 <style id="b164WzCss">
 /* B164 · ζουμ παραθύρου εντολής: ΜΟΝΟ το περιεχόμενο του παραθύρου (όχι κεφαλίδα/καρτέλες, μενού, μπάρες)· --wz = ποσοστό του παραθύρου στο προσκήνιο */
