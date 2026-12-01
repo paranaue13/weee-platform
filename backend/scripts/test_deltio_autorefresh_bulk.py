@@ -40,10 +40,10 @@ with sync_playwright() as p:
     ck('μόλις κλείσει το πάνελ, ανανεώνεται', True)
     ck('το οριζόντιο scroll ΔΕΝ γύρισε στην αρχή', abs(pg.evaluate("document.getElementById('deltioDepts').scrollLeft") - sl0) <= 2, f"{sl0} → {pg.evaluate('document.getElementById(\"deltioDepts\").scrollLeft')}")
     # φόρμα υπολοίπου + πληκτρολόγηση
-    pg.locator('.dcRemBtn').first.click(); pg.wait_for_timeout(300); pg.locator('.dcRemKg').fill('12'); n2 = pg.locator('.dcDev').count()
+    pg.locator('.dkRem').first.click(); pg.wait_for_selector('#dkOv [data-dkv]'); pg.locator('#dkOv [data-dkv]').fill('12'); n2 = pg.locator('.dcDev').count()
     t3 = send(med[2][0], med[2][1], 30); pg.wait_for_timeout(17500)
-    ck('φόρμα «Υπόλοιπο» ανοιχτή: δεν κλείνει και δεν σβήνεται το κείμενο', pg.locator('.dcRemKg').count() == 1 and pg.locator('.dcRemKg').input_value() == '12' and pg.locator('.dcDev').count() == n2)
-    pg.locator('[data-ract="cancel"]').click(); pg.wait_for_function("n=>document.querySelectorAll('.dcDev').length>n", arg=n2, timeout=25000)
+    ck('παράθυρο «Υπόλοιπο μέσου» ανοιχτό: δεν κλείνει και δεν σβήνεται το κείμενο', pg.locator('#dkOv [data-dkv]').count() == 1 and pg.locator('#dkOv [data-dkv]').input_value() == '12' and pg.locator('.dcDev').count() == n2)
+    pg.locator('#dkCan').click(); pg.wait_for_function("n=>document.querySelectorAll('.dcDev').length>n", arg=n2, timeout=25000)
     ck('μετά το κλείσιμο της φόρμας ανανεώνεται', True)
     # ΧΥΜΑ
     if bulk:
