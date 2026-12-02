@@ -4279,7 +4279,9 @@ function buildNegUi(st){
  let hdW=box.closest('#weee')?par.querySelector('.weeeSecHd'):null;      // Αποθήκη ΑΗΗΕ: η ειδοποίηση μπαίνει ΜΕΣΑ στον κολλημένο τίτλο (κολλά μαζί του)· χωρίς λωρίδα δεικτών (ο πίνακας δεν κάνει δικό του scroll)
  if(hdW)hdW.appendChild(bar);else par.insertBefore(bar,box);
  let rail=document.createElement('div');rail.className='negRail';rail._negBox=box;
- if(!hdW&&!box.closest('#weee')){
+ const onBar=!hdW&&!box.closest('#weee')&&!!box.closest('.content>.view')&&box.getBoundingClientRect().right>document.documentElement.clientWidth-80;
+ if(onBar){rail.classList.add('onBar');document.body.appendChild(rail)}
+ else if(!hdW&&!box.closest('#weee')){
  if(box._negMr===undefined)box._negMr=box.style.marginRight;
  box._negBtr=box.style.borderTopRightRadius;box._negBbr=box.style.borderBottomRightRadius;
  box.style.marginRight='14px';box.style.borderTopRightRadius='0';box.style.borderBottomRightRadius='0';   // η λωρίδα δεικτών συνεχίζει το πλαίσιο του πίνακα
@@ -4288,7 +4290,7 @@ function buildNegUi(st){
  st.bar=bar;st.rail=rail;
  const place=()=>{
   if(!box.isConnected||!rail.isConnected)return;
-  {const pr=par.getBoundingClientRect(),br=box.getBoundingClientRect(),pz=(pr.width/(par.offsetWidth||pr.width))||1;   // B28: πραγματική θέση (και με ζουμ πίνακα)
+  if(!rail.classList.contains('onBar')){const pr=par.getBoundingClientRect(),br=box.getBoundingClientRect(),pz=(pr.width/(par.offsetWidth||pr.width))||1;   // B28: πραγματική θέση (και με ζουμ πίνακα)
    rail.style.top=((br.top-pr.top)/pz+par.scrollTop-(par.clientTop||0))+'px';rail.style.height=(br.height/pz)+'px';
    rail.style.left=((br.right-pr.left)/pz+par.scrollLeft-(par.clientLeft||0))+'px';}
   rail.innerHTML='';
@@ -4848,6 +4850,7 @@ function bindReadyTab(b){
     $('readyWarehousePanel').classList.toggle('hidden',!isWh);
         if($('readyStockOnlyWrap'))$('readyStockOnlyWrap').classList.toggle('hidden',isPress||isWh);
     $('ready').classList.toggle('isWh',isWh);
+    document.querySelector('#ready .productionPeriod')?.classList.toggle('hidden',isWh);
     if(isWh){$('readyQuarterInventoryCard')?.classList.add('hidden');loadWarehouse();return}
     if(isComm){$('readyQuarterInventoryCard')?.classList.add('hidden');loadReadyComm();return}
     $('readyQuarterInventoryCard')&&renderReadyQuarterInventory();
@@ -15407,6 +15410,8 @@ html body #app #dashboard .pbtn{background-color:#fff!important;background-image
 /* B174: μπάρες κύλισης πινάκων σελίδας ΕΞΩ από το πλαίσιο (στο κενό των 24px): κάθετη δεξιά ως τον πάτο της σελίδας, οριζόντια κάτω από τον πίνακα, από άκρη σε άκρη */
 html body .main>.content .b174H::-webkit-scrollbar,html body .b174H::-webkit-scrollbar{width:0!important;height:0!important}
 .main>.content #weee #weeeBody{margin-right:0!important;padding-right:0!important}
+.negRail.onBar{position:fixed!important;width:10px;background:transparent;border:0;border-radius:0;z-index:41;pointer-events:none}
+.negRail.onBar i{left:0;right:0;pointer-events:auto}
 .b174Bar{position:fixed;z-index:40;background:transparent;user-select:none;touch-action:none}
 .b174Bar.off{display:none}
 .b174Bar>i{position:absolute;border-radius:5px;background:#BDBDBD;cursor:default}
@@ -15416,7 +15421,8 @@ html body .main>.content .b174H::-webkit-scrollbar,html body .b174H::-webkit-scr
 </style>
 <script id="b174Js">
 (function(){
-  const SEL='.main>.content :is(.prodTableWrap,.tablewrap,.registryTableWrap,.sectionTableWrap),#weeeBody,#deltioDepts,#recScrollPane,#master #carriers .carrSide';
+  const PAGE='.main>.content,#weeeBody,#recScrollPane';
+  const SEL='.main>.content,.main>.content :is(.prodTableWrap,.tablewrap,.registryTableWrap,.sectionTableWrap),#weeeBody,#deltioDepts,#recScrollPane,#master #carriers .carrSide';
   const SKIP='.floatPanel,#floatingEditor,#sortingDetail,#receiptForm,.perWin,.repPop,.modal';
   const map=new Map();let q=0;
   const css=(e,k,v)=>{if(e.style[k]!==v)e.style[k]=v};
@@ -15436,23 +15442,34 @@ html body .main>.content .b174H::-webkit-scrollbar,html body .b174H::-webkit-scr
   /* ελεύθερος χώρος ως το διπλανό / επόμενο στοιχείο: αν είναι στενός, η μπάρα κολλά πιο κοντά στον πίνακα */
   const near=(w,r,side)=>{for(let n=w;n&&!n.classList.contains('view')&&!n.classList.contains('content');n=n.parentElement)for(let e=n.nextElementSibling;e;e=e.nextElementSibling){if(!e.offsetParent)continue;const q=e.getBoundingClientRect();if(q.width<3||q.height<3)continue;
       if(side==='x'?(q.left>=r.right-1&&q.left<r.right+22&&q.top<r.bottom&&q.bottom>r.top):(q.top>=r.bottom-1&&q.top<r.bottom+22&&q.left<r.right&&q.right>r.left))return true}return false};
-  function sync(){q=0;const seen=new Set(),zb=document.getElementById('zoomBar'),W=document.documentElement.clientWidth,floor=innerHeight-(zb?zb.offsetHeight:0);
-    document.querySelectorAll(SEL).forEach(w=>{if(w.closest(SKIP))return;seen.add(w);const vis=!!w.offsetParent&&w.clientHeight>40;
+  /* ανώτατο ύψος της κάθετης μπάρας: η κορυφή του πρώτου στοιχείου της σελίδας κάτω από την πορτοκαλί γραμμή (φούσκες, κουμπιά, πίνακας)· ποτέ πάνω από τη γραμμή */
+  const FIRST='button,input,select,.card,.sortingKpiCard,.prodTableWrap,.tablewrap,.registryTableWrap,h2,h3,.negBar';
+  function pageTop(view,cache){if(!view)return 0;if(cache.has(view))return cache.get(view);
+    const c=view.closest('.content'),tf=view.querySelector('.tfBar'),ceil=tf&&tf.offsetParent?tf.getBoundingClientRect().bottom:(c?c.getBoundingClientRect().top:0),sy=c?c.scrollTop:0;
+    let min=1e9;for(const e of view.querySelectorAll(FIRST)){if(!e.offsetParent||e.closest('.tfBar,table'))continue;const q=e.getBoundingClientRect();if(q.height<6||q.width<6)continue;const y=q.top+sy;if(y>=ceil-1&&y<min)min=y}
+    const v=Math.round(min<1e9?Math.min(min,ceil+60):ceil+1);cache.set(view,v);return v}
+  function sync(){q=0;const seen=new Set(),zb=document.getElementById('zoomBar'),W=document.documentElement.clientWidth,floor=innerHeight-(zb?zb.offsetHeight:0),cache=new Map();let edgeTaken=false;
+    const list=[...document.querySelectorAll(SEL)].sort((a,b)=>(b.matches(PAGE)?1:0)-(a.matches(PAGE)?1:0));
+    list.forEach(w=>{if(w.closest(SKIP))return;seen.add(w);const vis=!!w.offsetParent&&w.clientHeight>40;
       let st=map.get(w);if(!vis){if(st){off(st.v);off(st.h)}return}
-      const cs=getComputedStyle(w),r=w.getBoundingClientRect(),sc=v=>v==='auto'||v==='scroll';
-      const tight=r.right>W-11;   /* ο πίνακας βγαίνει πέρα από το παράθυρο: μένει η κανονική μπάρα του */
+      const cs=getComputedStyle(w),r=w.getBoundingClientRect(),sc=v=>v==='auto'||v==='scroll',page=w.matches(PAGE);
+      const tight=!page&&r.right>W-11;   /* ο πίνακας βγαίνει πέρα από το παράθυρο: μένει η κανονική μπάρα του */
       const own=!tight&&(sc(cs.overflowY)||sc(cs.overflowX));
       if(w.classList.contains('b174H')!==own){w.classList.toggle('b174H',own);window.dispatchEvent(new Event('tableLayoutChanged'))}
       const nv=own&&sc(cs.overflowY)&&w.scrollHeight>w.clientHeight+1,nh=own&&sc(cs.overflowX)&&w.scrollWidth>w.clientWidth+1;
       if(!nv&&!nh){if(st){off(st.v);off(st.h)}return}
       st=st||mk(w);
-      const view=w.closest('.content>.view'),tf=view&&view.querySelector('.tfBar'),ceil=tf&&tf.offsetParent&&!w.contains(tf)?tf.getBoundingClientRect().bottom:0;
-      const top=Math.max(r.top,ceil);
-      if(nv){const bottom=floor-r.bottom<=32?floor-2:Math.min(r.bottom,floor-2),x=r.right+(near(w,r,'x')?2:7);
-        if(bottom-top>30)put(st.v,Math.min(x,W-10),top,bottom-top,w.scrollTop,0,w.scrollHeight,w.clientHeight);else off(st.v)}else off(st.v);
+      const view=w.matches('.content')?w.querySelector(':scope>.view:not(.hidden)'):w.closest('.content>.view');
+      const top=Math.max(pageTop(view,cache),page?0:Math.min(r.top,pageTop(view,cache)));
+      if(nv){const edge=!edgeTaken&&(page||(!near(w,r,'x')&&r.right>W-80));
+        const x=edge?W-12:r.right+(near(w,r,'x')?2:7),bottom=edge||floor-r.bottom<=32?floor-2:Math.min(r.bottom,floor-2);
+        if(bottom-top>30){put(st.v,Math.min(x,W-12),top,bottom-top,w.scrollTop,0,w.scrollHeight,w.clientHeight);if(edge)edgeTaken=true}else off(st.v)}else off(st.v);
       if(nh){const y=Math.min(r.bottom+(near(w,r,'y')?1:7),floor-10),left=Math.max(r.left,0),len=Math.min(r.right,W)-left;
         if(r.bottom<=floor-10&&y>=r.bottom&&y>top+20&&len>60)put(st.h,left,y,len,w.scrollLeft,0,w.scrollWidth,w.clientWidth);else off(st.h)}else off(st.h);
     });
+    /* λωρίδα αρνητικών τιμών: πάνω στην κάθετη μπάρα της δεξιάς άκρης */
+    document.querySelectorAll('.negRail.onBar').forEach(rail=>{const box=rail._negBox;if(!box||!box.offsetParent){css(rail,'display','none');return}
+      const t=pageTop(box.closest('.content>.view'),cache);css(rail,'display','');css(rail,'left',(W-12)+'px');css(rail,'top',t+'px');css(rail,'height',Math.max(0,floor-2-t)+'px')});
     map.forEach((st,w)=>{if(!seen.has(w)){off(st.v);off(st.h);if(!document.contains(w)){st.v.remove();st.h.remove();map.delete(w)}}})}
   function req(){if(!q)q=requestAnimationFrame(sync)}
   window.addEventListener('resize',req);window.addEventListener('scroll',req,true);window.addEventListener('tableLayoutChanged',req);
@@ -16167,7 +16184,10 @@ html body #app .perLens{flex:0 0 40px!important;width:40px!important;min-width:4
 html body #app #receipts .receiptSearchRow{display:flex;align-items:center;gap:8px}html body #app #receipts .receiptSearchRow>#receiptSearch{flex:1 1 auto;min-width:0}html body #app #receipts .receiptSearchRow>.btn{flex:none}
 .perWin{position:fixed;z-index:100002;width:520px;max-width:calc(100vw - 16px);max-height:calc(100vh - 24px);display:flex;flex-direction:column;background:var(--surface,#fff);color:var(--fg,#1a1b20);border:1px solid var(--line,#d9e0ee);border-radius:10px;box-shadow:0 12px 36px rgba(0,0,0,.28);overflow:hidden}
 .perWin .perHd{flex:none;height:48px;border-bottom:2px solid #DA6F01;display:flex;align-items:center;justify-content:space-between;padding:0 12px 0 20px}
-.perWin .perHd b{font-size:17px;font-weight:500}.perWin .perHd button{border:0;background:transparent;color:inherit;font-size:18px;cursor:pointer;padding:4px 8px}
+.perWin .perHd b{font-size:17px;font-weight:500}
+html body .perWin .perHd .winCtl.winClose{width:36px!important;height:36px!important;min-width:36px!important;flex:0 0 36px!important;padding:0!important;border:0!important;border-radius:var(--r-box)!important;background:transparent!important;color:var(--fg-2,#44474f);display:inline-flex!important;align-items:center;justify-content:center;cursor:pointer;box-shadow:none!important}
+.perWin .perHd .winClose::before{content:"";width:20px;height:20px;background:currentColor;-webkit-mask:var(--ic) center/20px 20px no-repeat;mask:var(--ic) center/20px 20px no-repeat;--ic:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'><path d='m256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z'/></svg>")}
+html body .perWin .perHd .winCtl.winClose:hover{background:#C42B1C!important;color:#fff!important}
 .perWin .perBody{padding:18px 20px;background:var(--canvas,#f1f0ec);overflow:auto;min-height:0}
 html body .perWin .perOpt{height:40px;border:1px solid var(--line,#d9e0ee);border-radius:8px;background:var(--surface,#fff);color:inherit;font:inherit;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
 html body .perWin .perOpt:hover{background:var(--hover,#eaf0fd)}
@@ -16255,7 +16275,7 @@ html body .perWin .perOpt.sel{background:var(--accent,#3f5f8f);border-color:var(
     if(inf.rb){const r=grabRange(inf.rb);if(r){st.from=r.s||'';st.to=r.e||''}}
     anchor=nav;const l=lensOf(nav);if(l)l.classList.add('on');
     win=document.createElement('div');win.className='perWin';win.setAttribute('role','dialog');
-    win.innerHTML='<div class="perHd"><b>Επιλογή περιόδου</b><button type="button" aria-label="Κλείσιμο">✕</button></div><div class="perBody"></div>';
+    win.innerHTML='<div class="perHd"><b>Επιλογή περιόδου</b><button type="button" class="winCtl winClose" title="Κλείσιμο" aria-label="Κλείσιμο"></button></div><div class="perBody"></div>';
     document.body.appendChild(win);win.querySelector('.perHd button').onclick=close;draw();place();
     document.addEventListener('mousedown',outside,true);document.addEventListener('keydown',onKey,true);window.addEventListener('resize',place);
   }
