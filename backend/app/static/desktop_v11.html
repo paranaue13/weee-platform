@@ -7577,6 +7577,13 @@ document.querySelectorAll('.mtab').forEach(b=>b.addEventListener('click',()=>{if
 // ουσιαστικά κάνεις redo της αρχικής αλλαγής.
 const MASTER_HISTORY_ACTION_LABELS={CREATE:'Δημιουργία',UPDATE:'Ενημέρωση',DEACTIVATE:'Απενεργοποίηση',ACTIVATE:'Ενεργοποίηση'};
 const MASTER_HISTORY_CONFIG={
+  organization:{title:'Εταιρείες',fields:{legal_name:'Επωνυμία',trade_name:'Διακριτικός τίτλος',tax_id:'ΑΦΜ',email:'Email',phone:'Τηλέφωνο',supplier_kind:'Κατηγορία προμηθευτή',supplier_source:'Πηγή προμηθευτή',active:'Ενεργό'},
+    cache:()=>window.orgHistRows||[],label:x=>x?x.legal_name:null,resolve:{},noRevert:['MERGE'],only:()=>new Set((window.orgHistRows||[]).map(x=>x.id)),
+    async revert(entityId,action,oldVals){
+      if(action==='ACTIVATE'||action==='DEACTIVATE'){await api(oldVals.active?'/master/organizations/'+entityId+'/activate':'/master/organizations/'+entityId,{method:oldVals.active?'POST':'DELETE'})}
+      else{let cur=(window.orgHistRows||[]).find(x=>x.id===entityId);if(!cur)throw new Error('Η εγγραφή δεν βρέθηκε πλέον');await api('/master/organizations/'+entityId,{method:'PUT',body:JSON.stringify({...cur,...oldVals,roles:cur.roles||[]})})}
+      clearApiCache&&clearApiCache();await loadMaster();
+    }},
   container:{title:'Containers',fields:{container_number:'Container',owner_organization_id:'Μεταφορική',tare_weight:'Απόβαρο (kg)',notes:'Σημειώσεις',active:'Ενεργό'},
     cache:()=>containers,label:x=>x?ctrLabel(x):null,resolve:{owner_organization_id:v=>orgs.find(o=>o.id===v)?.legal_name||v},
     async revert(entityId,action,oldVals){
@@ -7651,12 +7658,13 @@ async function openMasterHistory(entityType){
     try{events=await api('/master/history/'+entityType+'?limit=300')}catch(e){if($('histLoading'))$('histLoading').textContent='Σφάλμα φόρτωσης ιστορικού';return}
     if($('histLoading'))$('histLoading').remove();
     if(!$('histList'))return;
+    if(cfg.only){const ids=cfg.only();events=events.filter(e=>ids.has(e.entity_id))}
     if(!events.length){$('histList').innerHTML='<div class="muted">Δεν υπάρχουν καταχωρημένες αλλαγές.</div>';return}
     function labelFor(entityId){let obj=cfg.cache().find(x=>x.id===entityId);let l=cfg.label(obj);return l||('#'+String(entityId||'').slice(0,8))}
     function renderEvent(e,nested){
       let diff=histDiffHtml(cfg,e.old_values,e.new_values);
       let when=new Date(e.created_at).toLocaleString('el-GR');
-      let canRevert=e.action!=='CREATE'&&e.old_values;
+      let canRevert=e.action!=='CREATE'&&e.old_values&&!(cfg.noRevert||[]).includes(e.action);
       return `<div class="histItem${nested?' histItemNested':''}">
         <div class="histItemHead"><b>${esc(labelFor(e.entity_id))}</b> <span class="pill gray">${esc(MASTER_HISTORY_ACTION_LABELS[e.action]||e.action)}</span></div>
         <div class="muted" style="font-size:12px">${esc(when)} · ${esc(e.user||'—')}</div>
@@ -16262,4 +16270,60 @@ html body #production .productionSearch>input{flex:0 1 432px}
 html body #production .productionSearch>.pvWrap{margin-left:auto}
 html body #production .productionSearch .pvPop .pvAct{border:0!important;box-shadow:none!important}
 </style>
+<style id="b173Css">
+/* B173: Μητρώα — κοινή γραμμή [αναζήτηση | extra | πλήθος | + Δημιουργία | Επεξεργασία | Ιστορικό αλλαγών] στις ίδιες θέσεις σε όλες τις καρτέλες */
+html body #master .mpanel>.masterTools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%}
+html body #master .mpanel>.masterTools>*{order:2;flex:0 0 auto;margin:0}
+html body #master .mpanel>.masterTools>.masterSearch{order:1;flex:1 1 220px;min-width:180px;width:auto;max-width:none}
+html body #master .mpanel>.masterTools>span.muted{order:3;white-space:nowrap}
+html body #master .mpanel>.masterTools>[data-rg="create"]{order:4}
+html body #master .mpanel>.masterTools>[data-rg="edit"]{order:5}
+html body #master .mpanel>.masterTools>[data-rg="hist"]{order:6}
+html body #master .mpanel>.masterTools>button,html body #master .mpanel>.masterTools>select,html body #master .mpanel>.masterTools>input{height:40px}
+/* B173: στήλη «Κατάσταση» 122px και ύψος επικεφαλίδας 46px σε όλες τις καρτέλες */
+html body #app #master table :is(th,td).kstCol{width:122px!important;min-width:122px!important;max-width:122px!important}
+html body #app #master table thead tr:not(.medBulkRow)>th{height:46px!important;padding-top:4px;padding-bottom:4px;box-sizing:border-box}
+</style>
+<script id="b173Js">
+(function(){
+  const $=id=>document.getElementById(id),m=$('master');if(!m)return;
+  const ORG={suppliers:['supplier','SUPPLIER'],clients:['client','CLIENT'],carriers:['carrier','CARRIER'],partners:['partner','PARTNER']};
+  const last={};
+  const btn=(txt,cls,rg)=>{const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=txt;b.dataset.rg=rg;return b};
+  const mark=(e,v)=>{if(e&&e.dataset.rg!==v)e.dataset.rg=v};
+  const dis=(b,v)=>{if(b&&b.disabled!==v)b.disabled=v};
+  function build(p){
+    const t=p.querySelector(':scope>.masterTools');if(!t)return;
+    const org=ORG[p.id];
+    let create=t.querySelector('[id$="Create"]')||t.querySelector('[data-rg="create"]');
+    if(!create&&p.id==='mediaM'){create=btn('+ Δημιουργία','btn','create');t.appendChild(create);create.onclick=()=>{const b=$('mediumCreate');if(b)b.click()}}
+    mark(create,'create');
+    let edit=t.querySelector('#weeeBulkEditBtn,#materialBulkEditBtn,[data-rg="edit"]');
+    if(!edit){edit=btn('Επεξεργασία','btn alt','edit');t.appendChild(edit);
+      edit.onclick=()=>{
+        if(p.id==='carriers'){const b=$('carrEdit');if(b)b.click();return}
+        if(org){const c=p.querySelectorAll('.orgRowCheck:checked');if(c.length===1)c[0].closest('tr').cells[1].click();return}
+        const r=last[p.id]&&p.querySelector(last[p.id]);if(r)(r.cells[1]||r.cells[0]).click()}}
+    mark(edit,'edit');
+    let hist=t.querySelector('[data-history],[data-rg="hist"]');
+    if(!hist){hist=btn('Ιστορικό αλλαγών','btn alt','hist');t.appendChild(hist);
+      hist.onclick=async()=>{try{window.orgHistRows=await api('/master/organizations?role='+org[1]+'&include_inactive=true')}catch(e){window.orgHistRows=[]}openMasterHistory('organization')}}
+    mark(hist,'hist');
+    if(p.id==='carriers')dis(edit,!$('carrEdit'));
+    else if(org)dis(edit,p.querySelectorAll('.orgRowCheck:checked').length!==1);
+    else if(edit.id===''||!edit.id)dis(edit,!(last[p.id]&&p.querySelector(last[p.id])));
+    p.querySelectorAll('table').forEach(tb=>{const h=tb.tHead&&tb.tHead.rows[tb.tHead.rows.length-1];if(!h)return;
+      const i=[...h.cells].findIndex(c=>c.textContent.trim().replace('▾','').trim()==='Κατάσταση');if(i<0)return;
+      const col=tb.querySelector('colgroup');if(col&&col.children[i]&&col.children[i].style.width!=='122px')col.children[i].style.width='122px';
+      [h,...[...tb.tBodies].flatMap(b=>[...b.rows])].forEach(r=>{const c=r.cells[i];if(c&&r.cells.length===h.cells.length&&!c.classList.contains('kstCol'))c.classList.add('kstCol')})});
+  }
+  /* τελευταία πατημένη γραμμή (Τμήματα / Εργαζόμενοι / Μέσα συλλογής): το «Επεξεργασία» την ξανανοίγει */
+  m.addEventListener('click',e=>{const r=e.target.closest&&e.target.closest('tbody tr');const p=r&&r.closest('.mpanel');if(!p||e.target.closest('input'))return;
+    const k=['data-id','data-employee','data-mid','data-dep'].find(a=>r.hasAttribute(a));if(k){last[p.id]='tbody tr['+k+'="'+r.getAttribute(k)+'"]';sched()}},true);
+  let q=0;function sched(){if(q)return;q=requestAnimationFrame(()=>{q=0;document.querySelectorAll('#master .mpanel').forEach(p=>{try{build(p)}catch(e){console.warn('b173',e)}})})}
+  new MutationObserver(sched).observe(m,{childList:true,subtree:true,attributes:true,attributeFilter:['class','disabled']});
+  m.addEventListener('change',sched);
+  sched();
+})();
+</script>
 </body></html>

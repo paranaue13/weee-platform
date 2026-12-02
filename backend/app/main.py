@@ -1581,7 +1581,7 @@ def material_history(item_id:str, db:Session=Depends(get_db), user=Depends(requi
     users={u.id:u.username for u in db.scalars(select(User).where(User.id.in_(uids))).all()} if uids else {}
     return [{"action":e.action,"old_values":json.loads(e.old_values) if e.old_values else None,"new_values":json.loads(e.new_values) if e.new_values else None,"reason":e.reason,"user":users.get(e.user_id),"created_at":e.created_at.isoformat()} for e in events]
 
-MASTER_HISTORY_ENTITY_TYPES={"container","collection_medium","material","weee_category","organizational_unit","employee","storage_group"}
+MASTER_HISTORY_ENTITY_TYPES={"organization","container","collection_medium","material","weee_category","organizational_unit","employee","storage_group"}
 @app.get("/master/history/{entity_type}")
 def master_tab_history(entity_type:str, limit:int=Query(default=300,le=1000), db:Session=Depends(get_db), user=Depends(require_permission("master.view"))):
     if entity_type not in MASTER_HISTORY_ENTITY_TYPES: raise HTTPException(404,"Άγνωστος τύπος ιστορικού")
