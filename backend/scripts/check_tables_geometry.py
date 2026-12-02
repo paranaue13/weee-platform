@@ -85,7 +85,7 @@ JS_FILL = """()=>{const out=[];
   // sticky γραμμές συνόλων: όχι border-collapse:collapse
   if(t.tFoot&&[...t.tFoot.rows].some(r=>[...r.cells].some(c=>getComputedStyle(c).position==='sticky'))&&getComputedStyle(t).borderCollapse==='collapse')out.push(name+': sticky γραμμές συνόλων με border-collapse:collapse');
   if(t.hasAttribute('data-datefill')){
-    const zb=document.getElementById('zoomBar'),need=(t.tFoot&&t.tFoot.rows.length)?Math.ceil((t.tHead?t.tHead.offsetHeight:0)+t.tFoot.offsetHeight+38):0,exp=Math.max(wr.top+220,wr.top+need,innerHeight-(zb?zb.offsetHeight:0));   /* ΚΗ-2: το πλαίσιο δεν μικραίνει κάτω από κεφαλίδα + ΟΛΟ το κάτω μπλοκ (η σελίδα κάνει scroll) */
+    const zb=document.getElementById('zoomBar'),need=(t.tFoot&&t.tFoot.rows.length)?Math.ceil((t.tHead?t.tHead.offsetHeight:0)+t.tFoot.offsetHeight+38):0,exp=Math.max(wr.top+220,wr.top+need,innerHeight-(zb?zb.offsetHeight:0)-24);   /* B174: 24px κενό κάτω για την εξωτερική μπάρα */   /* ΚΗ-2: το πλαίσιο δεν μικραίνει κάτω από κεφαλίδα + ΟΛΟ το κάτω μπλοκ (η σελίδα κάνει scroll) */
     if(Math.abs(wr.bottom-exp)>3)out.push(name+': το πλαίσιο του πίνακα δεν φτάνει στο κάτω άκρο του διαθέσιμου χώρου ('+Math.round(wr.bottom)+'px αντί '+Math.round(exp)+'px)');
   }
  }
@@ -183,7 +183,7 @@ JS_ZOOM = """()=>{window.scrollTo(0,document.documentElement.scrollHeight);const
   const wr=w.getBoundingClientRect(),tr=t.getBoundingClientRect(),name=(t.id||w.id||t.className||'πίνακας')+'';
   if(wr.height<120)continue;
   if(w.scrollWidth<=w.clientWidth+1&&Math.abs(wr.right-1-tr.right)>1.5)out.push(name+': δεν γεμίζει το πλάτος (διαφορά '+Math.round(wr.right-1-tr.right)+'px)');
-  if(t.hasAttribute('data-datefill')||w.id==='invTableWrap'){const g=bar.top-wr.bottom;if(g>3||g<-1)out.push(name+': το πλαίσιο δεν φτάνει στη γραμμή κατάστασης (κενό '+Math.round(g)+'px)')}
+  if(t.hasAttribute('data-datefill')||w.id==='invTableWrap'){const g=bar.top-wr.bottom-24,need=(t.tFoot&&t.tFoot.rows.length)?(t.tHead?t.tHead.offsetHeight:0)+t.tFoot.offsetHeight+38:0,atNeed=need&&wr.height/(wr.height/(w.offsetHeight||wr.height))<=need+2,atMin=w.offsetHeight<=222;if(g>3||(g<-1&&!atNeed&&!atMin))out.push(name+': το πλαίσιο δεν φτάνει στη γραμμή κατάστασης (κενό '+Math.round(g)+'px)')}
   if(wr.bottom>bar.top+1)out.push(name+': το πλαίσιο καλύπτεται από τη γραμμή κατάστασης');
  }
  window.scrollTo(0,0);return out}"""

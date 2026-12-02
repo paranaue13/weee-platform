@@ -4352,8 +4352,8 @@ function stickyStackFooter(tfootId){
 // Κάθε .prodTableWrap γεμίζει ακριβώς τον διαθέσιμο χώρο μέχρι το κάτω μέρος του παραθύρου (χωρίς κενό και χωρίς δεύτερο scroll)
 // Πίνακες Μητρώων (εκτός Μεταφορέων που έχουν ένα scroll σελίδας): το πλαίσιο παίρνει όλο το διαθέσιμο ύψος, ώστε η οριζόντια μπάρα scroll να φαίνεται πάντα μέσα στο παράθυρο
 function fitRegistry(){let rz=(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--vz'))||1)*pzOf(),zb=document.getElementById('zoomBar'),bh=zb?zb.offsetHeight:0;
-  document.querySelectorAll('#master .mpanel:not(#carriers) .registryTableWrap,#master #carriers .carrSide').forEach(w=>{if(!w.offsetParent)return;let top=w.getBoundingClientRect().top,h=Math.floor((window.innerHeight-top-bh-6)/rz);w.style.maxHeight=Math.max(200,h)+'px'})}
-function fitWeee(){let v=document.getElementById('weee');if(!v||!v.offsetParent)return;let rz=pzOf(),rzT=(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--vz'))||1)*rz,zb=document.getElementById('zoomBar'),bh=zb?zb.offsetHeight:0,hh=Math.floor((window.innerHeight-v.getBoundingClientRect().top-bh)/rz);
+  document.querySelectorAll('#master .mpanel:not(#carriers) .registryTableWrap,#master #carriers .carrSide').forEach(w=>{if(!w.offsetParent)return;let top=w.getBoundingClientRect().top,h=Math.floor((window.innerHeight-top-bh-24)/rz);w.style.maxHeight=Math.max(200,h)+'px'})}
+function fitWeee(){let v=document.getElementById('weee');if(!v||!v.offsetParent)return;let rz=pzOf(),rzT=(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--vz'))||1)*rz,zb=document.getElementById('zoomBar'),bh=zb?zb.offsetHeight:0,hh=Math.floor((window.innerHeight-v.getBoundingClientRect().top-bh-24)/rz);
   if(hh>=260)v.style.height=hh+'px';else v.style.removeProperty('height');
   const H=e=>e?e.getBoundingClientRect().height/rz:0;      // ακριβές (δεκαδικό) ύψος σε τοπικά px (όχι στρογγυλεμένο offsetHeight)
   let sc=document.getElementById('weeeBody'),st=document.getElementById('weeeStick'),o1=H(st);v.style.setProperty('--o1',(sc&&!v.classList.contains('weeeNoStick')?0:o1).toFixed(2)+'px');
@@ -4367,7 +4367,7 @@ function fitWeee(){let v=document.getElementById('weee');if(!v||!v.offsetParent)
   v.querySelectorAll('tr.tFill').forEach(f=>{if(f.parentNode)f.style.display='none'});      // κενή γραμμή συμπλήρωσης στον τελευταίο πίνακα: γεμίζει το κενό ως το κάτω άκρο της ενότητας
   {let ls=secs[secs.length-1],lt=ls&&ls.style.minHeight?ls.querySelector('.stockTable'):null,tb=lt&&lt.tBodies[0],hr=tb&&tb.rows[0];
    if(hr&&hr.cells.length>2){let f=tb.querySelector('tr.tFill');if(!f){f=document.createElement('tr');f.className='tFill';f.setAttribute('aria-hidden','true')}if(tb.lastElementChild!==f)tb.appendChild(f);      /* B157: όχι appendChild όταν είναι ήδη τελευταία — δημιουργούσε αέναο κύκλο ανανέωσης (MutationObserver → fitProdWraps → appendChild) */
-    let n=lt.tHead.rows[lt.tHead.rows.length-1].cells.length;if(f.cells.length!==n){f.innerHTML='';for(let i=0;i<n;i++)f.appendChild(document.createElement('td'))}
+    let n=lt.tHead.rows[lt.tHead.rows.length-1].cells.length;if(f.cells.length!==n){f.replaceChildren();for(let i=0;i<n;i++)f.appendChild(document.createElement('td'))}
     let rh=Math.max(20,Math.round(hr.getBoundingClientRect().height/rz)||34);f.style.setProperty('--tfRow',rh+'px');f.style.display='none';
     let gap=Math.floor((ls.getBoundingClientRect().bottom-lt.getBoundingClientRect().bottom)/rz);
     f.style.display='none'}}      /* B77: ο πίνακας τελειώνει στην τελευταία γραμμή με δεδομένα· καμία κενή γραμμή/πλέγμα από κάτω */
@@ -4375,8 +4375,8 @@ function fitWeee(){let v=document.getElementById('weee');if(!v||!v.offsetParent)
   if(!v._ro&&window.ResizeObserver){v._ro=new ResizeObserver(()=>fitWeee());v._ro.observe(v);if(sc)v._ro.observe(sc);if(st)v._ro.observe(st);v.querySelectorAll('.weeeSecHd,.stockTable').forEach(h=>v._ro.observe(h))}
   else if(v._ro){v.querySelectorAll('.weeeSecHd,.stockTable').forEach(h=>{if(!h._wo){h._wo=1;v._ro.observe(h)}})}}
 function fitProdWraps(){fitRegistry();let rz=(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--vz'))||1)*pzOf(),zb=document.getElementById('zoomBar'),bh=zb?zb.offsetHeight:0;fitWeee();document.querySelectorAll('.prodTableWrap,.shipHistWrap,.sectionTableWrap').forEach(w=>{if(!w.offsetParent||w.closest('#weee'))return;let z=w.closest('.content>.view')?rz:1,top=w.getBoundingClientRect().top+window.scrollY,hist=w.classList.contains('shipHistWrap');
-  if(w.classList.contains('sectionTableWrap')){let hh=Math.floor((window.innerHeight-top-bh)/z);if(hh>=220)w.style.maxHeight=hh+'px';else w.style.removeProperty('max-height');return}   /* πίνακες Αποθήκης ΑΗΗΕ: το οριζόντιο scroll μένει ορατό κάτω από τον πίνακα */let tb=w.querySelector('table'),need=(tb&&tb.tFoot&&tb.tFoot.rows.length)?Math.ceil((tb.tHead?tb.tHead.offsetHeight:0)+tb.tFoot.offsetHeight+38):0;      /* ΑΛΛΑΓΗ ΚΗ-2: το πλαίσιο δεν γίνεται μικρότερο από κεφαλίδα + ΟΛΟ το κάτω μπλοκ (σε πολύ μικρό παράθυρο/μεγάλο ποσοστό κάνει scroll η σελίδα, το μπλοκ δεν κόβεται) */
-  let h=Math.floor(Math.max(hist?320:(need?0:220),need,(window.innerHeight-top-bh)/z));w.style.maxHeight=h+'px';if(w.querySelector('table[data-datefill]'))w.style.height=h+'px'})}
+  if(w.classList.contains('sectionTableWrap')){let hh=Math.floor((window.innerHeight-top-bh-24)/z);if(hh>=220)w.style.maxHeight=hh+'px';else w.style.removeProperty('max-height');return}   /* πίνακες Αποθήκης ΑΗΗΕ: το οριζόντιο scroll μένει ορατό κάτω από τον πίνακα */let tb=w.querySelector('table'),need=(tb&&tb.tFoot&&tb.tFoot.rows.length)?Math.ceil((tb.tHead?tb.tHead.offsetHeight:0)+tb.tFoot.offsetHeight+38):0;      /* ΑΛΛΑΓΗ ΚΗ-2: το πλαίσιο δεν γίνεται μικρότερο από κεφαλίδα + ΟΛΟ το κάτω μπλοκ (σε πολύ μικρό παράθυρο/μεγάλο ποσοστό κάνει scroll η σελίδα, το μπλοκ δεν κόβεται) */
+  let h=Math.floor(Math.max(hist?320:(need?0:220),need,(window.innerHeight-top-bh-24)/z));w.style.maxHeight=h+'px';if(w.querySelector('table[data-datefill]'))w.style.height=h+'px'})}
 (function(){let t;const run=()=>{clearTimeout(t);t=setTimeout(fitProdWraps,40)};window.addEventListener('resize',run);window.addEventListener('tableLayoutChanged',run);   /* B21b: και όταν αλλάζει η διάταξη (π.χ. ύψος της μπάρας καρτελών) — πριν το κάλυπτε κατά λάθος ο ατέρμονος κύκλος του «Μέγεθος» */
 new MutationObserver(ms=>{for(const m of ms){      /* B157: αλλαγές class ενδιαφέρουν μόνο όταν εμφανίζεται/κρύβεται κάτι ή αλλάζει ενεργή καρτέλα */
     if(m.type!=='attributes'){run();return}
@@ -4909,7 +4909,7 @@ async function deltioSetAttendance(empId,patch){
 async function deltioUnits(empId,action,unitId,fromUnits){
   clearApiCache();return api('/production/attendance/units',{method:'POST',body:JSON.stringify({work_date:deltioState.date,employee_id:empId,action,unit_id:unitId,...(fromUnits?{from_unit_ids:fromUnits}:{})})});
 }
-function fitDeltio(){let w=$('deltioDepts');if(!w||!w.offsetParent)return;let rz=1,zb=document.getElementById('zoomBar'),bh=zb?zb.offsetHeight:0,top=w.getBoundingClientRect().top;w.style.height=Math.max(260,Math.floor((window.innerHeight-top-bh)/rz)-6)+'px'}
+function fitDeltio(){let w=$('deltioDepts');if(!w||!w.offsetParent)return;let rz=1,zb=document.getElementById('zoomBar'),bh=zb?zb.offsetHeight:0,top=w.getBoundingClientRect().top;w.style.height=Math.max(260,Math.floor((window.innerHeight-top-bh)/rz)-24)+'px'}
 window.addEventListener('resize',()=>setTimeout(fitDeltio,50));
 function deltioHM(min){return min==null?'—':Math.floor(min/60)+'ω '+String(min%60).padStart(2,'0')+'λ'}
 function deltioWeeeName(d){return weeeDescModeFor('deltio')==='her'&&d.her_description?d.her_description:(d.official_description||d.weee_code||'')}
@@ -11188,7 +11188,7 @@ const SF=(function(){
     let cells=[...ref.cells].filter(c=>!c.classList.contains('pinColHide')),sig=cells.map(c=>c.className.replace(/\b(pinColHide|pinRowHideCell|prodEditableCell|negKgCell)\b/g,'').trim()).join('|');
     if(!f){f=document.createElement('tr');f.className='tFill';f.setAttribute('aria-hidden','true');tb.appendChild(f)}
     else if(f!==tb.lastElementChild)tb.appendChild(f);
-    if(f._sig!==sig){f.innerHTML='';cells.forEach(c=>{let td=document.createElement('td');td.className=c.className.replace(/\b(pinColHide|pinRowHideCell|prodEditableCell|negKgCell)\b/g,'').trim();f.appendChild(td)});f._sig=sig}
+    if(f._sig!==sig||f.cells.length!==cells.length){f.replaceChildren();cells.forEach(c=>{let td=document.createElement('td');td.className=c.className.replace(/\b(pinColHide|pinRowHideCell|prodEditableCell|negKgCell)\b/g,'').trim();f.appendChild(td)});f._sig=sig}
     let rh=Math.max(20,Math.round(ref.getBoundingClientRect().height/vzOf(ref))||34);
     f.style.setProperty('--tfRow',rh+'px');
     f.style.display='';
@@ -14112,7 +14112,7 @@ body[data-theme="dark"] .sortingKpiCard .sortingKpiIcon{background:#1d2633!impor
   function fitPres(){
     const w=document.getElementById('presWrap');if(!w||!w.offsetParent)return;
     const zb=document.getElementById('zoomBar'),bh=zb&&zb.offsetParent?zb.offsetHeight:0,z=(window.pzOf?pzOf():1);
-    const h=Math.max(220,Math.floor((window.innerHeight-w.getBoundingClientRect().top-bh-8)/z));
+    const h=Math.max(220,Math.floor((window.innerHeight-w.getBoundingClientRect().top-bh-24)/z));
     if(w.style.maxHeight!==h+'px')w.style.maxHeight=h+'px';
   }
   let tm=0;const later=()=>{if(!tm)tm=setTimeout(run,120)};
@@ -14619,7 +14619,7 @@ html[data-mode] .content :is(#master,#receipts,#weee,#production,#ready,#loading
     p.classList.add('recPaneOn');
     const zb=document.getElementById('zoomBar'),bh=zb?zb.offsetHeight:0,rz=(window.pzOf?pzOf():1)||1;
     const top=p.getBoundingClientRect().top+(window.scrollY||0);
-    const h=Math.floor((window.innerHeight-top-bh)/rz);
+    const h=Math.floor((window.innerHeight-top-bh-24)/rz);
     if(h>=160){p.style.height=h+'px';if(window.scrollY)window.scrollTo(0,0)}else{p.classList.remove('recPaneOn');p.style.removeProperty('height')}}
   function req(){if(!raf)raf=requestAnimationFrame(fit)}
   window.fitRecPane=fit;
@@ -15403,39 +15403,61 @@ html body #app #metrics .card.homeKpi:nth-child(2){border-color:#D9A27C #D9A27C 
 html body #app #metrics .card.homeKpi:nth-child(3){border-color:#C2B77E #C2B77E #AFAA8A #C2B77E!important}
 html body #app #dashboard .pbtn{background-color:#fff!important;background-image:linear-gradient(#FFFFFF,#F4F1EA)!important;border-color:#F0D9AE #F0D9AE #C9BFA8 #F0D9AE!important}
 </style>
-<style id="b83Css">
-/* B83: Απογραφή / Μητρώα — η κάθετη μπάρα κύλισης του πίνακα βγαίνει ΕΞΩ από το πλαίσιο, δεξιά, στην άκρη του παραθύρου (όπως στην Αποθήκη ΑΗΗΕ)· ο πίνακας κυλά όπως πριν */
-html body :is(#invTableWrap,#invTableWrapS,#master .registryTableWrap,#recAnalysis .raL .prodTableWrap):not(.carrCtrWrap):not(.b83Native)::-webkit-scrollbar:vertical{width:0;height:0}
-.b83Bar{position:fixed;z-index:40;width:12px;background:transparent;user-select:none;touch-action:none}
-.b83Bar.off{display:none}
-.b83Bar>i{position:absolute;left:3px;right:1px;border-radius:6px;background:#BDBDBD;cursor:default}
-.b83Bar>i:hover,.b83Bar.drag>i{background:#A8A8A8}
+<style id="b174Css">
+/* B174: μπάρες κύλισης πινάκων σελίδας ΕΞΩ από το πλαίσιο (στο κενό των 24px): κάθετη δεξιά ως τον πάτο της σελίδας, οριζόντια κάτω από τον πίνακα, από άκρη σε άκρη */
+html body .main>.content .b174H::-webkit-scrollbar,html body .b174H::-webkit-scrollbar{width:0!important;height:0!important}
+.main>.content #weee #weeeBody{margin-right:0!important;padding-right:0!important}
+.b174Bar{position:fixed;z-index:40;background:transparent;user-select:none;touch-action:none}
+.b174Bar.off{display:none}
+.b174Bar>i{position:absolute;border-radius:5px;background:#BDBDBD;cursor:default}
+.b174Bar>i:hover,.b174Bar.drag>i{background:#A8A8A8}
+.b174Bar.v{width:10px}.b174Bar.v>i{left:0;right:0}
+.b174Bar.h{height:10px}.b174Bar.h>i{top:0;bottom:0}
 </style>
-<script id="b83Js">
-/* B83: μπάρα κύλισης δεξιά από τον πίνακα (στην άκρη του παραθύρου), συγχρονισμένη με το scroll του πίνακα */
+<script id="b174Js">
 (function(){
-  const SEL='#invTableWrap,#invTableWrapS,#master .registryTableWrap:not(.carrCtrWrap),#recAnalysis .raL .prodTableWrap';
+  const SEL='.main>.content :is(.prodTableWrap,.tablewrap,.registryTableWrap,.sectionTableWrap),#weeeBody,#deltioDepts,#recScrollPane,#master #carriers .carrSide';
+  const SKIP='.floatPanel,#floatingEditor,#sortingDetail,#receiptForm,.perWin,.repPop,.modal';
   const map=new Map();let q=0;
-  function mk(w){const b=document.createElement('div');b.className='b83Bar off';b.innerHTML='<i></i>';document.body.appendChild(b);const t=b.firstChild,st={b,t};map.set(w,st);
-    w.addEventListener('scroll',()=>req(),{passive:true});
-    b.addEventListener('wheel',e=>{w.scrollBy(0,e.deltaY);e.preventDefault()},{passive:false});
-    t.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();t.setPointerCapture(e.pointerId);b.classList.add('drag');const y0=e.clientY,s0=w.scrollTop,tr=b.getBoundingClientRect().height,th=t.getBoundingClientRect().height,max=w.scrollHeight-w.clientHeight;
-      const mv=ev=>{const d=ev.clientY-y0,span=Math.max(1,tr-th);w.scrollTop=s0+d*max/span};
-      const up=()=>{b.classList.remove('drag');t.removeEventListener('pointermove',mv);t.removeEventListener('pointerup',up);t.removeEventListener('pointercancel',up)};
+  const css=(e,k,v)=>{if(e.style[k]!==v)e.style[k]=v};
+  function bar(w,axis){const b=document.createElement('div');b.className='b174Bar '+axis+' off';b.innerHTML='<i></i>';document.body.appendChild(b);const t=b.firstChild,V=axis==='v';
+    const P=V?'scrollTop':'scrollLeft',SZ=V?'height':'width',max=()=>V?w.scrollHeight-w.clientHeight:w.scrollWidth-w.clientWidth,pt=e=>V?e.clientY:e.clientX;
+    b.addEventListener('wheel',e=>{w[P]+=V?e.deltaY:(e.deltaX||e.deltaY);e.preventDefault()},{passive:false});
+    t.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();t.setPointerCapture(e.pointerId);b.classList.add('drag');const p0=pt(e),s0=w[P],span=Math.max(1,b.getBoundingClientRect()[SZ]-t.getBoundingClientRect()[SZ]),m=max();
+      const mv=ev=>{w[P]=s0+(pt(ev)-p0)*m/span};const up=()=>{b.classList.remove('drag');t.removeEventListener('pointermove',mv);t.removeEventListener('pointerup',up);t.removeEventListener('pointercancel',up)};
       t.addEventListener('pointermove',mv);t.addEventListener('pointerup',up);t.addEventListener('pointercancel',up)});
-    b.addEventListener('pointerdown',e=>{if(e.target!==b)return;const r=t.getBoundingClientRect();w.scrollBy(0,(e.clientY<r.top?-1:1)*w.clientHeight*.9)});
-    return st}
-  function sync(){q=0;const seen=new Set();
-    document.querySelectorAll(SEL).forEach(w=>{seen.add(w);const st=map.get(w)||mk(w),r=w.getBoundingClientRect(),vis=!!w.offsetParent&&r.height>40,over=w.scrollHeight>w.clientHeight+1;
-      const right=document.documentElement.clientWidth,tight=vis&&(r.right>right-12+1||(()=>{const u=document.elementsFromPoint(right-6,Math.round(r.top+Math.min(r.height/2,60))).find(e=>!e.classList.contains('b83Bar'));return !!u&&!w.contains(u)&&!!u.closest('table,.card,.prodTableWrap,.tablewrap,.registryTableWrap')})());   /* δεν υπάρχει περιθώριο 12px δεξιά του πίνακα: η εξωτερική μπάρα θα κάλυπτε την τελευταία στήλη → δείχνει η κανονική μπάρα του πίνακα */
-      if(w.classList.contains('b83Native')!==tight)w.classList.toggle('b83Native',tight);
-      if(!vis||!over||tight){if(!st.b.classList.contains('off'))st.b.classList.add('off');return}
-      if(st.b.classList.contains('off'))st.b.classList.remove('off');const sv=(k,v)=>{if(st.b.style[k]!==v)st.b.style[k]=v};sv('left',(right-12)+'px');sv('top',Math.round(r.top)+'px');sv('height',Math.round(r.height)+'px');
-      const H=r.height,ratio=w.clientHeight/w.scrollHeight,th=Math.max(44,Math.round(H*ratio)),max=w.scrollHeight-w.clientHeight,pos=max>0?w.scrollTop/max*(H-th):0;
-      {const a=th+'px',b2=Math.round(pos)+'px';if(st.t.style.height!==a)st.t.style.height=a;if(st.t.style.top!==b2)st.t.style.top=b2}});
-    map.forEach((st,w)=>{if(!seen.has(w)&&!document.contains(w)){st.b.remove();map.delete(w)}})}
-  const req=()=>{if(!q)q=requestAnimationFrame(sync)};
-  window.addEventListener('resize',req);window.addEventListener('scroll',req,true);window.addEventListener('tableLayoutChanged',req);setInterval(()=>{if(!document.hidden)req()},800);req();
+    b.addEventListener('pointerdown',e=>{if(e.target!==b)return;const r=t.getBoundingClientRect(),before=pt(e)<(V?r.top:r.left);w[P]+=(before?-.9:.9)*(V?w.clientHeight:w.clientWidth)});
+    return b}
+  const mk=w=>{const st={v:bar(w,'v'),h:bar(w,'h')};w.addEventListener('scroll',req,{passive:true});map.set(w,st);return st};
+  const off=b=>{if(!b.classList.contains('off'))b.classList.add('off')};
+  function put(b,x,y,len,pos,size,total,view){b.classList.remove('off');const V=b.classList.contains('v'),t=b.firstChild;
+    css(b,'left',Math.round(x)+'px');css(b,'top',Math.round(y)+'px');css(b,V?'height':'width',Math.round(len)+'px');
+    const th=Math.max(44,Math.round(len*view/total)),m=total-view,p=m>0?pos/m*(len-th):0;css(t,V?'height':'width',Math.min(th,Math.round(len))+'px');css(t,V?'top':'left',Math.max(0,Math.round(p))+'px')}
+  /* ελεύθερος χώρος ως το διπλανό / επόμενο στοιχείο: αν είναι στενός, η μπάρα κολλά πιο κοντά στον πίνακα */
+  const near=(w,r,side)=>{for(let n=w;n&&!n.classList.contains('view')&&!n.classList.contains('content');n=n.parentElement)for(let e=n.nextElementSibling;e;e=e.nextElementSibling){if(!e.offsetParent)continue;const q=e.getBoundingClientRect();if(q.width<3||q.height<3)continue;
+      if(side==='x'?(q.left>=r.right-1&&q.left<r.right+22&&q.top<r.bottom&&q.bottom>r.top):(q.top>=r.bottom-1&&q.top<r.bottom+22&&q.left<r.right&&q.right>r.left))return true}return false};
+  function sync(){q=0;const seen=new Set(),zb=document.getElementById('zoomBar'),W=document.documentElement.clientWidth,floor=innerHeight-(zb?zb.offsetHeight:0);
+    document.querySelectorAll(SEL).forEach(w=>{if(w.closest(SKIP))return;seen.add(w);const vis=!!w.offsetParent&&w.clientHeight>40;
+      let st=map.get(w);if(!vis){if(st){off(st.v);off(st.h)}return}
+      const cs=getComputedStyle(w),r=w.getBoundingClientRect(),sc=v=>v==='auto'||v==='scroll';
+      const tight=r.right>W-11;   /* ο πίνακας βγαίνει πέρα από το παράθυρο: μένει η κανονική μπάρα του */
+      const own=!tight&&(sc(cs.overflowY)||sc(cs.overflowX));
+      if(w.classList.contains('b174H')!==own){w.classList.toggle('b174H',own);window.dispatchEvent(new Event('tableLayoutChanged'))}
+      const nv=own&&sc(cs.overflowY)&&w.scrollHeight>w.clientHeight+1,nh=own&&sc(cs.overflowX)&&w.scrollWidth>w.clientWidth+1;
+      if(!nv&&!nh){if(st){off(st.v);off(st.h)}return}
+      st=st||mk(w);
+      const view=w.closest('.content>.view'),tf=view&&view.querySelector('.tfBar'),ceil=tf&&tf.offsetParent&&!w.contains(tf)?tf.getBoundingClientRect().bottom:0;
+      const top=Math.max(r.top,ceil);
+      if(nv){const bottom=floor-r.bottom<=32?floor-2:Math.min(r.bottom,floor-2),x=r.right+(near(w,r,'x')?2:7);
+        if(bottom-top>30)put(st.v,Math.min(x,W-10),top,bottom-top,w.scrollTop,0,w.scrollHeight,w.clientHeight);else off(st.v)}else off(st.v);
+      if(nh){const y=Math.min(r.bottom+(near(w,r,'y')?1:7),floor-10),left=Math.max(r.left,0),len=Math.min(r.right,W)-left;
+        if(r.bottom<=floor-10&&y>=r.bottom&&y>top+20&&len>60)put(st.h,left,y,len,w.scrollLeft,0,w.scrollWidth,w.clientWidth);else off(st.h)}else off(st.h);
+    });
+    map.forEach((st,w)=>{if(!seen.has(w)){off(st.v);off(st.h);if(!document.contains(w)){st.v.remove();st.h.remove();map.delete(w)}}})}
+  function req(){if(!q)q=requestAnimationFrame(sync)}
+  window.addEventListener('resize',req);window.addEventListener('scroll',req,true);window.addEventListener('tableLayoutChanged',req);
+  new MutationObserver(ms=>{if(ms.some(m=>!(m.target.closest&&m.target.closest('.b174Bar'))))req()}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+  setInterval(()=>{if(!document.hidden)req()},600);req();
 })();
 </script>
 <style id="b89Css">
