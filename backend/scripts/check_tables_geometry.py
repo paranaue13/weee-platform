@@ -198,7 +198,7 @@ READY_TABS = ['AXIOPOIISIMA', 'EIDIKIS_DIACHEIRISIS', 'PLAKETES', 'APORRIPSI', '
 def run_zoom(base):
     total = 0
     cfgs = [('inventory', 'Απογραφή', None)]
-    cfgs += [('production', 'Παραγωγή/' + t, f"(()=>{{let b=document.querySelector('.productionTab[data-prodtab={t}]');if(b)b.click()}})()") for t in ('weee', 'people', 'deltio')]
+    cfgs += [('production', 'Παραγωγή/' + t, f"(()=>{{let b=document.querySelector('.productionTab[data-prodtab={t}]');if(b)b.click()}})()") for t in ('weee', 'deltio')]
     cfgs += [('ready', 'Υλικά/' + t, f"(()=>{{let b=[...document.querySelectorAll('#ready .readyGroupTab')].find(x=>x.dataset.readygroup==='{t}');if(b)b.click()}})()") for t in READY_TABS]
     cfgs += [('loading', 'Φορτώσεις/ιστορικό', "(()=>{let b=document.querySelector('[data-lsub=hist]');if(b)b.click()})()")]
     with sync_playwright() as p:
