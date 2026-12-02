@@ -16151,6 +16151,10 @@ html body #sortingDetail .sfTable thead th{top:calc((var(--sfTop,0px) + var(--sf
 <style id="b171Css">
 /* B171: επιλογή περιόδου = «‹ περίοδος ›» + φακός, πάντα στη δεξιά άκρη της πάνω μπάρας (όλες οι σελίδες με περίοδο) */
 .prodSegment.perHidden,#shipHistRangeBtn,.perOff{display:none!important}
+html body #app .view .tfBar.tfBar{justify-content:flex-end!important}
+html body #app #weee .tfBar .topRight>.prodPeriodNav,html body #app #weee .tfBar .topRight>.prodPeriodNav+.perLens{order:9}
+html body #app .view .tfBar.tfBar>.topRight.tfR.tfR:has(.prodPeriodNav){justify-content:flex-end!important;margin-left:auto!important}
+html body #app .tfBar>.topRight:has(.prodPeriodNav)>.productionPeriod,html body #app .tfBar>.topRight:has(.prodPeriodNav)>div:last-child{justify-content:flex-end}
 html body #app .tfBar>.tfL{margin-right:auto!important}
 html body #app .tfBar>.tfR.tfFirst{margin-left:0!important}
 html body #app .tfBar>#recDayNav,html body #app .tfBar>#recDayNav+.perLens,html body #app .tfBar>#invYearNav,html body #app .tfBar>.topRight:has(.prodPeriodNav){order:9}
@@ -16256,6 +16260,10 @@ html body .perWin .perOpt.sel{background:var(--accent,#3f5f8f);border-color:var(
     document.addEventListener('mousedown',outside,true);document.addEventListener('keydown',onKey,true);window.addEventListener('resize',place);
   }
   window.PeriodPop={open,close,isOpen:()=>!!win};
+  /* όσοι επιλογείς συνδέθηκαν αργότερα (π.χ. Δελτίο Παραγωγής) ανοίγουν κι αυτοί το κοινό παράθυρο */
+  document.querySelectorAll('.periodPickerBtn').forEach(btn=>{const c=btn._ppCfg;if(!c)return;
+    btn.onclick=e=>{e.stopPropagation();const p=c.getPeriod();window.PeriodPop.open(btn,{mode:p==='year'?'year':p==='quarter'?'quarter':'month',date:c.getCursor(),onPick:d=>{const q=c.getPeriod();
+      if(q==='year')c.jumpYear(d.getFullYear());else if(q==='quarter')c.jumpQuarter(d.getFullYear(),Math.floor(d.getMonth()/3)+1);else c.jumpMonth(d.getFullYear(),d.getMonth()+1)}})}});
   document.addEventListener('click',e=>{if(win&&e.target.closest&&e.target.closest('.nav button,.tfL button'))close()},true);
   /* ---- διάταξη ---- */
   function layout(){
