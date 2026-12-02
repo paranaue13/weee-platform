@@ -2709,7 +2709,7 @@ body[data-theme="dark"] #weee .stockTable tbody tr.weeeCatTot td{background:#223
 <div id="productionWeeePanel"><div class="prodTableWrap"><table class="prodTable" data-datefill><thead id="prodWeeeHead"></thead><tbody id="prodWeeeBody"></tbody><tfoot id="prodWeeeFoot"></tfoot></table></div></div>
 <div id="productionDeltioPanel" class="hidden">
 <input type="hidden" id="deltioDate"><div id="deltioDayStrip" role="group" aria-label="Ημέρες μήνα"></div>
-<div class="productionKpis" id="deltioKpis"></div>
+<div class="dkK" id="deltioKpis"></div>
 <div class="dkBar"><h2 class="dkDate" id="dkDate"></h2><div class="ac"><button type="button" class="btn" id="dkNew">+ Εντολή παραγωγής</button><button type="button" class="btn alt" id="dkClose">Κλείσιμο βάρδιας</button><label class="dlOnly"><span class="toggleSwitch"><input type="checkbox" id="deltioOnly"><span class="slider"></span></span>Μόνο ενεργά</label></div></div>
 <div class="deltioLayout">
 <div class="deltioDepts" id="deltioDepts"></div>
@@ -4945,19 +4945,21 @@ function dkPrep(){
 function dkBadge(m){let h=`<i class="dkBg ${m._done?'dn':'ip'}">${m._done?'✓ Ολοκληρώθηκε':'● Σε εξέλιξη'}</i>`;
   if(!m._done&&m.item_id)h+=`<button type="button" class="dkRem" data-dkrem="${m.item_id}">Υπόλοιπο</button>`;
   if(m.closed&&m.left>0)h+=`<i class="dkBg rm">υπόλοιπο ${deltioKg(m.left)} kg → αύριο</i>`;return h}
-function dkLine(m){let sent=m.sent!=null?m.sent:m.kg;
-  return `<div class="dl">${dkBadge(m)}<span>${esc(dkCatName(m.category_id))} · ${esc(dkMedTitle(m))} · δόθηκαν <b>${deltioKg(sent)} kg</b>${m.closed?` · υπόλοιπο <b>${deltioKg(m.left||0)} kg</b> · καθαρά <b>${deltioKg(sent-(m.left||0))} kg</b>`:''}${m.employee_id?'':' · κίνηση τμήματος'}</span></div>`}
+function dkLine(m){let sent=m.sent!=null?m.sent:m.kg;/* σειρά όπως στο σχέδιο: μέσο · υλικό · δόθηκαν */
+  return `<div class="dl">${dkBadge(m)}<span>${esc(dkMedTitle(m))} · ${esc(dkCatName(m.category_id))} · δόθηκαν <b>${deltioKg(sent)} kg</b>${m.closed?` · υπόλοιπο <b>${deltioKg(m.left||0)} kg</b> · καθαρά <b>${deltioKg(sent-(m.left||0))} kg</b>`:''}</span></div>`}
 function dkChip(id,list){if(!list.length)return '';let kg=list.reduce((a,m)=>a+Number(m.kg||0),0),last=list[list.length-1],all=list.every(m=>m._done),open=!!deltioState.ex[id];
   return `<span class="dkChip${all?' ok':''}" data-dkex="${id}" title="Λεπτομέρεια">${open?'▾':'▸'} ${deltioKg(kg)} kg · ${esc(dkCatName(last.category_id))}${list.length>1?' +'+(list.length-1):''}${all?' ✓':''}</span>`}
 function dkDetRow(id,list){return deltioState.ex[id]&&list.length?`<tr class="dkDet"><td colspan="3"><div class="dd">${list.map(dkLine).join('')}</div></td></tr>`:''}
 function dkDevHtml(m){let tm=m.carry_from?'από '+m.carry_from:m.time;
   return `<div class="dcDev"><div class="dt"><b>${esc(dkCatName(m.category_id))}</b><span class="dk">${deltioKg(m.kg)} kg</span></div><div class="dm"><span class="dcPill ${m._done?'dcPillG':'dcPillA'}">${esc(dkMedTitle(m))}</span><span class="tm">${esc(tm||'')}</span><span class="em">${m.employee_id?esc(dkEmpName(m.employee_id)):'Όλο το τμήμα'}</span></div><div class="dm">${dkBadge(m)}</div></div>`}
 function dkRenderTot(){let b=$('deltioKpis');if(!b)return;let t=deltioState.tot||{kg:0,mv:0,dn:0,wk:0,rm:0},d=(deltioState.date||'').split('-');
-  const IC={scale:'<path d="M12 3v18"/><path d="M5 21h14"/><path d="M5 7h14"/><path d="M5 7l-3 7a3 3 0 0 0 6 0z"/><path d="M19 7l-3 7a3 3 0 0 0 6 0z"/>',sq:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>',ok:'<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',person:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'};
-  const card=(cls,ic,l,v)=>`<div class="sortingKpiCard ${cls}"><span class="sortingKpiIcon"><svg viewBox="0 0 24 24">${IC[ic]}</svg></span><span class="sortingKpiText"><small>${l}</small><b>${v}</b></span></div>`;
-  b.innerHTML=card('k2','scale','Συνολική παραγωγή',deltioKg(t.kg)+' kg')+(t.rm?card('k3','scale','Υπόλοιπο για αύριο',deltioKg(t.rm)+' kg'):'')+card('k1','sq','Κινήσεις',t.mv)+card('k4','ok','Ολοκληρωμένες',t.dn)+card('k3','clock','Σε εξέλιξη',t.mv-t.dn)+card('k5','person','Εργαζόμενοι σε τμήματα',t.wk);
-  let dt=new Date(Number(d[0]||0),Number(d[1]||1)-1,Number(d[2]||1),12),h=$('dkDate');if(h&&d[0]){let x=dt.toLocaleDateString('el-GR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});h.textContent=x.charAt(0).toUpperCase()+x.slice(1)}
-  $('dkNew').onclick=()=>dkOpen('new');$('dkClose').onclick=()=>dkOpen('close')}
+  const IC={a:'<path d="M4 6h16v4H4zM6 10v9h12v-9M10 14h4"/>',b:'<path d="M4 10l8-4 8 4-8 4zM4 10v5l8 4 8-4v-5"/>',c:'<path d="M4 18V8l5 3V8l5 3V6h6v12z"/>',f:'<path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/>',g:'<path d="M4 9h16v10H4zM9 9V6h6v3M4 13h16"/>',k:'<path d="M4 4h16v16H4zM8 12l3 3 5-6"/>'},KC=['#FBE7C2','#F4D9C6','#E9E2C4'];
+  let it=[['Συνολική παραγωγή',deltioKg(t.kg)+' kg','c'],['Κινήσεις',t.mv,'b'],['Ολοκληρωμένες',t.dn,'k'],['Σε εξέλιξη',t.mv-t.dn,'f'],['Εργαζόμενοι σε τμήματα',t.wk,'a']];if(t.rm)it.splice(1,0,['Υπόλοιπο για αύριο',deltioKg(t.rm)+' kg','g']);
+  b.innerHTML=it.map((x,i)=>`<div class="kc" style="background:${KC[i%3]}"><span><svg viewBox="0 0 24 24">${IC[x[2]]}</svg></span><div><div class="l">${x[0]}</div><div class="v">${x[1]}</div></div></div>`).join('');
+  let dt=new Date(Number(d[0]||0),Number(d[1]||1)-1,Number(d[2]||1),12),h=$('dkDate');if(h&&d[0]){let x=dt.toLocaleDateString('el-GR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});h.textContent=x.charAt(0).toUpperCase()+x.slice(1).replace(',','')}
+  $('dkNew').onclick=()=>dkOpen('new');$('dkClose').onclick=()=>dkOpen('close');
+  let pop=document.querySelector('#productionDeltioPanel .pvPop');
+  if(pop&&!pop.querySelector('.dkPvHd')){pop.insertAdjacentHTML('afterbegin','<div class="dkPvHd"><button type="button" class="btn alt dkBk">‹ Πίσω</button><b>Προβολή</b></div>');pop.querySelector('.dkPvHd .dkBk').onclick=e=>{e.stopPropagation();pop.classList.add('hidden')}}}
 // ---- παράθυρα ----
 function dkShut(){let o=$('dkOv');if(o)o.remove();deltioState.dp=null;document.removeEventListener('keydown',dkKey)}
 function dkKey(e){if(e.key==='Escape')dkShut()}
@@ -4975,7 +4977,10 @@ async function dkOpen(kind,one){
 }
 async function dkHist(){try{let d=new Date(deltioState.date+'T00:00:00'),s=new Date(d.getTime()-30*864e5),iso=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
   let es=await api(`/production/work-entries?start=${iso(s)}&end=${iso(d)}`),h={};es.filter(e=>e.active!==false&&e.transfer_id).forEach(e=>{let u=h[e.org_unit_id]=h[e.org_unit_id]||{};u[e.weee_category_id]=(u[e.weee_category_id]||0)+1});return h}catch(e){return {}}}
-function dkShell(title,sub,body,foot){let o=$('dkOv');if(!o)return;o.innerHTML=`<div class="dkPn" onmousedown="event.stopPropagation()"><div class="dkHd"><button type="button" class="btn alt dkBk" id="dkBack">‹ Πίσω</button><h4>${title}</h4><span class="sub">${sub||''}</span></div><div class="dkBody">${body}</div><div class="dkFt">${foot}</div></div>`;$('dkBack').onclick=dkShut}
+function dkShell(title,sub,body,foot){let o=$('dkOv');if(!o)return;o.innerHTML=`<div class="dkPn" onmousedown="event.stopPropagation()"><div class="dkHd"><button type="button" class="btn alt dkBk" id="dkBack">‹ Πίσω</button><h4>${title}</h4><span class="sub">${sub||''}</span></div><div class="dkBody">${body}</div><div class="dkFt">${foot}</div></div>`;$('dkBack').onclick=dkShut;dkPlace()}
+function dkPlace(){let p=document.querySelector('#dkOv .dkPn'),c=document.querySelector('.main>.content'),tf=document.querySelector('#production .tfBar'),zb=$('zoomBar');if(!p||!c||!tf)return;let r=c.getBoundingClientRect(),top=tf.getBoundingClientRect().bottom+16,bot=innerHeight-(zb?zb.offsetHeight:0)-12;
+  p.style.left=(r.left+40)+'px';p.style.width=Math.max(320,r.width-80)+'px';p.style.top=top+'px';p.style.maxHeight=Math.max(260,bot-top)+'px'}
+window.addEventListener('resize',()=>{if($('dkOv'))dkPlace()});
 function dkUnits(){let all=(prodState.units||[]).filter(u=>u.active!==false),mg=new Set(all.filter(u=>u.profile==='MANAGEMENT').map(u=>u.id));return all.filter(u=>!mg.has(u.id)&&u.profile!=='SUPPORT').sort((a,b)=>(a.sort_order||0)-(b.sort_order||0)||a.name_el.localeCompare(b.name_el,'el'))}
 function dkKgOf(dp){return Number(String(dp.kg).replace(',','.'))}
 function dkOk(dp){let k=dkKgOf(dp);return !!(dp.unit&&dp.sel&&k>0&&k<=dp.sel.kg+0.0005)}
@@ -5002,7 +5007,7 @@ function dkPaintNew(){let dp=deltioState.dp;if(!dp||dp.kind!=='new')return;
   ov.querySelectorAll('[data-dkt]').forEach(b=>b.onclick=()=>{dp.type=b.dataset.dkt;dp.sel=null;dp.kg='';dp.err='';dkPaintNew()});
   ov.querySelectorAll('[data-dks]').forEach(b=>b.onclick=()=>{let x=(dp.stk||[]).find(y=>y.id===b.dataset.dks);if(!x)return;dp.sel=x;dp.type=x.tcode;dp.kg=String(x.kg);dp.err='';dkPaintNew()});
   ov.querySelectorAll('[data-dke]').forEach(b=>b.onclick=()=>{dp.emp=b.dataset.dke||null;dp.err='';dkPaintNew()});
-  let ki=$('dkKg');if(ki){ki.oninput=()=>{dp.kg=ki.value;dp.err='';dkStNew()};ki.onkeydown=e=>{if(e.key==='Enter')dkSubmit()};if(keep){ki.focus();ki.setSelectionRange(ki.value.length,ki.value.length)}}
+  let ki=$('dkKg');if(ki){ki.oninput=()=>{dp.kg=ki.value;dp.err='';dkStNew()};ki.onkeydown=e=>{if(e.key==='Enter')dkSubmit()};if(keep)ki.focus()}
   $('dkGo').onclick=dkSubmit;$('dkCan').onclick=dkShut}
 function dkStNew(){let dp=deltioState.dp;if(!dp||dp.kind!=='new')return;let ok=dkOk(dp),g=$('dkGo'),s=$('dkSt'),bx=$('dkKgBox');if(g)g.classList.toggle('off',!(ok&&!dp.busy));if(bx)bx.classList.toggle('bad',!!dp.sel&&dp.kg!==''&&!ok);
   let un=dkUnits().find(u=>u.id===dp.unit);if(s)s.textContent=ok?`${dp.sel.tname}${dp.sel.mid?' '+dp.sel.code:''} · ${deltioKg(dkKgOf(dp))} kg → ${un?dkUN(un.name_el):''} · ${dp.emp?dkEmpName(dp.emp):'Όλο το τμήμα'}`:'Συμπλήρωσε τμήμα, μέσο και βάρος.'}
@@ -5038,67 +5043,75 @@ async function dkSubmitClose(){let dp=deltioState.dp;if(!dp||dp.kind!=='close'||
   dp.busy=true;dp.err='';dkUpdClose();
   try{await api('/production/android/close',{method:'POST',body:JSON.stringify({day:deltioState.date,items:mv.map(m=>({item_id:m.item_id,gross:Number(String(dp.v[m.item_id]==null?'0':dp.v[m.item_id]).replace(',','.'))||null}))})});dkShut();clearApiCache();await loadDeltio()}
   catch(e){let d2=deltioState.dp;if(d2){d2.busy=false;d2.err=e.message||String(e);dkPaintClose()}}}
+function dkHrs(min){if(min==null)return '—';let h=Math.floor(min/60),m=min%60;return h+'ω'+(m?' '+String(m).padStart(2,'0')+'λ':'')}
+function dkSum(l){return l.reduce((a,m)=>a+Number(m.kg||0),0)}
+function dkMed(m){return dkMedTitle(m)}
+function dkDetLines(list){return `<div class="dd">${list.length?list.map(dkLine).join(''):'<span class="dkNone">Δεν έχει καμία κίνηση ακόμα.</span>'}</div>`}
+function dkMatCell(list){if(!list.length)return '—';return esc(dkCatName(list[list.length-1].category_id))+(list.length>1?` <b class="mo">+${list.length-1}</b>`:'')}
+function dkDevRow(m){let who=m.employee_id?dkEmpName(m.employee_id):'Όλο το τμήμα',canX=!!(m.transfer_id||(m.entry_id&&m.source!=='ANDROID_BULK'));
+  return `<div class="mr"><span>${dkBadge(m)}${esc(dkMed(m))} · ${esc(dkCatName(m.category_id))} · ${esc(who)}${m.carry_from?` <small>από ${esc(m.carry_from)}</small>`:''}</span><span><b>${deltioKg(m.kg)} kg</b>${canX?`<button type="button" class="dkX" data-dkx="${m.entry_id}" title="Αναίρεση κίνησης">×</button>`:''}</span></div>`}
+async function dkRemove(entryId){let m=(deltioState.mv||[]).find(x=>x.entry_id===entryId);if(!m)return;
+  if(!await uiConfirm(m.transfer_id?'Αναίρεση της κίνησης; Το υλικό επιστρέφει στην Αποθήκη ΑΗΗΕ.':'Διαγραφή της καταχώρησης παραγωγής;'))return;
+  try{await api(m.transfer_id?'/production/transfers/'+m.transfer_id+'/cancel':'/production/work-entries/'+m.entry_id,{method:m.transfer_id?'POST':'DELETE'})}catch(e){alert(e.message||e)}
+  clearApiCache();await loadDeltio()}
 function renderDeltio(){
   let emps=(prodState.employees||[]).filter(e=>e.active!==false).slice().sort((a,b)=>a.full_name.localeCompare(b.full_name,'el'));
   let allUnits=(prodState.units||[]).filter(u=>u.active!==false);
   let mgmt=new Set(allUnits.filter(u=>u.profile==='MANAGEMENT').map(u=>u.id));
   let units=allUnits.filter(u=>!mgmt.has(u.id)).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0)||a.name_el.localeCompare(b.name_el,'el'));
   let unitName=id=>allUnits.find(u=>u.id===id)?.name_el||'';
-  let prodU=units.filter(u=>u.profile!=='SUPPORT'),suppU=units.filter(u=>u.profile==='SUPPORT'),suppIds=new Set(suppU.map(u=>u.id));
-  let open=deltioState.open,only=!!deltioState.onlyActive;
+  let prodU=units.filter(u=>u.profile!=='SUPPORT'),suppU=units.filter(u=>u.profile==='SUPPORT'),suppIds=new Set(suppU.map(u=>u.id)),shown=new Set(units.map(u=>u.id));
+  let open=deltioState.open,only=!!deltioState.onlyActive,ex=deltioState.ex;
   let cards=[],tot={kg:0,mv:0,dn:0,rm:0,emp:new Set()};
+  let panel=(e,key,ids,isSupport)=>{let mine=e.org_unit_ids||[],from=mine.filter(x=>ids.has(x));
+    let tRow=u=>`<div class="dpR"><span>${esc(u.name_el)}</span><button type="button" class="mv" data-k="move" data-emp="${e.id}" data-from="${from.join(',')}" data-to="${u.id}">Μεταφορά</button><button type="button" data-k="add" data-emp="${e.id}" data-from="${from.join(',')}" data-to="${u.id}">Εργασία</button></div>`;
+    let tProd=prodU.filter(u=>!mine.includes(u.id)),tSupp=suppU.filter(u=>!mine.includes(u.id)),canRm=isSupport?mine.length>from.length:mine.length>1;
+    return `<div class="dcPanel"><div class="dpBox"><div class="dpT">${esc(e.full_name)} · διάλεξε τμήμα</div>${tProd.map(tRow).join('')}${tSupp.length?`<div class="dpG">ΘΕΣΕΙΣ ΥΠΟΣΤΗΡΙΞΗΣ</div>${tSupp.map(tRow).join('')}`:''}${canRm?`<button type="button" class="rm" data-k="remove" data-emp="${e.id}" data-from="${from.join(',')}">Αφαίρεση από αυτό το τμήμα</button>`:''}</div></div>`};
   let card=(key,title,cardUnitIds,isSupport)=>{
     let ids=new Set(cardUnitIds);
     let placed=emps.filter(e=>(e.org_unit_ids||[]).some(x=>ids.has(x)));
     let devs=isSupport?[]:(deltioState.mv||[]).filter(m=>ids.has(m.unit_id));
     if(only&&!isSupport&&!devs.length)return;   // «Μόνο ενεργά»: κρύβονται τα τμήματα παραγωγής χωρίς καταχώρηση υλικού· η κάρτα «Θέσεις υποστήριξης» φαίνεται ΠΑΝΤΑ
     let rows=placed.map(e=>{
-      let a=deltioAttByEmp(e.id)||{},st=a.status||'ABSENT',mine=e.org_unit_ids||[],own=isSupport?[]:devs.filter(m=>m.employee_id===e.id),xid='e:'+key+':'+e.id;
+      let a=deltioAttByEmp(e.id)||{},st=a.status||'ABSENT',mine=e.org_unit_ids||[],own=devs.filter(m=>m.employee_id===e.id),xid='e:'+key+':'+e.id;
       let from=mine.filter(x=>ids.has(x));
       let others=mine.filter(x=>!ids.has(x)&&!mgmt.has(x)).map(unitName).filter(Boolean);
       let pos=a.position_text||(isSupport?from.map(unitName).join(', '):'');
-      let isOpen=open&&open.emp===e.id&&open.card===key;
+      let note=[isSupport?'':pos,others.length?'και '+others.join(', '):''].filter(Boolean).join(' · ');
+      let isOpen=!!(open&&open.emp===e.id&&open.card===key),det=!!ex[xid];
       let stTxt=st==='LEFT'?'Έφυγε':st==='ABSENT'?'Απών':'';
-      let r=`<tr class="${isOpen?'sel':''} ${st==='ABSENT'?'dcAbs':''}"><td><span class="dcGrip" draggable="true" data-emp="${e.id}" data-card="${key}" data-from="${from.join(',')}" title="Σύρε σε άλλη κάρτα: Μεταφορά · με Ctrl: Εργασία">⋮⋮</span>${esc(e.full_name)}${pos?`<small>${esc(pos)}</small>`:''}${others.length?`<small>και ${esc(others.join(', '))}</small>`:''}${dkChip(xid,own)}</td><td class="r">${stTxt?`<small>${stTxt}</small>`:''}${deltioHM(a.net_minutes)}</td><td class="dcAr"><button type="button" class="dcArrow" data-emp="${e.id}" data-card="${key}">${isOpen?'▾':'→'}</button></td></tr>`;
-      if(isOpen){
-        let tRow=u=>`<div class="dpR"><span>${esc(u.name_el)}</span><button type="button" class="mv" data-k="move" data-emp="${e.id}" data-from="${from.join(',')}" data-to="${u.id}">Μεταφορά</button><button type="button" data-k="add" data-emp="${e.id}" data-from="${from.join(',')}" data-to="${u.id}">Εργασία</button></div>`;
-        let tProd=prodU.filter(u=>!mine.includes(u.id)),tSupp=suppU.filter(u=>!mine.includes(u.id));
-        let canRm=isSupport?mine.length>from.length:mine.length>1;
-        r+=`<tr class="dcPanel"><td colspan="3"><div class="dpBox"><div class="dpT">${esc(e.full_name)} · διάλεξε τμήμα</div>${tProd.map(tRow).join('')}${tSupp.length?`<div class="dpG">ΘΕΣΕΙΣ ΥΠΟΣΤΗΡΙΞΗΣ</div>${tSupp.map(u=>`<div class="dpR dpI">${tRow(u).replace('<div class="dpR">','').replace(/<\/div>$/,'')}</div>`).join('')}`:''}${canRm?`<button type="button" class="rm" data-k="remove" data-emp="${e.id}" data-from="${from.join(',')}">Αφαίρεση από αυτό το τμήμα</button>`:''}</div></td></tr>`;
-      }
-      return r+dkDetRow(xid,own);
+      let r=`<div class="kr emp dcGrip${st==='ABSENT'?' dcAbs':''}${det?' sel':''}" draggable="true" data-emp="${e.id}" data-card="${key}" data-from="${from.join(',')}" data-dkex="${xid}" title="Πάτα για λεπτομέρεια · σύρε σε άλλο τμήμα: Μεταφορά · με Ctrl: Εργασία"><span class="nm">${det?'▾':'▸'} ${esc(e.full_name)}${note?` <small>· ${esc(note)}</small>`:''}</span><span class="hr">${deltioHM(a.net_minutes)==='—'?'—':dkHrs(a.net_minutes)}${stTxt?` <small>${stTxt}</small>`:''}</span><span class="mt">${isSupport?esc(pos||'—'):dkMatCell(own)}</span><b>${own.length?deltioKg(dkSum(own))+' kg':'—'}</b></div>`;
+      if(det)r+=`<div class="dkDet">${isSupport?'':dkDetLines(own)}<button type="button" class="dcArrow" data-emp="${e.id}" data-card="${key}">${isOpen?'▾':'→'} Αλλαγή τμήματος</button>${isOpen?panel(e,key,ids,isSupport):''}</div>`;
+      return r;
     }).join('');
+    let all='',ghost='',dm=devs.filter(m=>!m.employee_id);
     if(!isSupport){
       // Κίνηση ΟΛΟΚΛΗΡΟΥ του τμήματος: μία γραμμή «Όλο το τμήμα · N εργαζόμενοι» (όχι σε κάθε εργαζόμενο)
-      let dm=devs.filter(m=>!m.employee_id),tid='t:'+key;
-      if(dm.length)rows=`<tr class="dkAll"><td colspan="2"><b>Όλο το τμήμα</b> <small style="display:inline">· ${placed.length} εργαζόμενοι</small>${dkChip(tid,dm)}</td><td class="dcAr"></td></tr>`+dkDetRow(tid,dm)+rows;
+      let tid='t:'+key,mins=placed.reduce((t,e)=>t+Number((deltioAttByEmp(e.id)||{}).net_minutes||0),0);
+      if(dm.length)all=`<div class="kr all" data-dkex="${tid}"><span class="nm"><b>${ex[tid]?'▾':'▸'} Όλο το τμήμα</b> <small>· ${placed.length} εργαζόμενοι</small></span><span class="hr">${dkHrs(mins)}</span><span class="mt">${dkMatCell(dm)}</span><b>${deltioKg(dkSum(dm))} kg</b></div>`+(ex[tid]?`<div class="dkDet">${dkDetLines(dm)}</div>`:'');
       // Εργαζόμενος που άλλαξε τμήμα: η παραγωγή του μένει εδώ (αχνή γραμμή «τώρα στο Τμήμα Χ»)
       let seenE=new Set(placed.map(e=>e.id)),gh=[];devs.forEach(m=>{if(m.employee_id&&!seenE.has(m.employee_id)&&!gh.includes(m.employee_id))gh.push(m.employee_id)});
       gh.forEach(eid=>{let e=(prodState.employees||[]).find(x=>x.id===eid);if(!e)return;let own=devs.filter(m=>m.employee_id===eid),gid='g:'+key+':'+eid,mu=(e.org_unit_ids||[]).filter(x=>!mgmt.has(x)).map(unitName).filter(Boolean);
-        rows+=`<tr class="dkGh"><td colspan="2">${esc(e.full_name)} <small style="display:inline">· ${mu.length?'τώρα στο Τμήμα '+esc(mu.join(', ')):'τώρα χωρίς τμήμα'}</small>${dkChip(gid,own)}</td><td class="dcAr"></td></tr>`+dkDetRow(gid,own)})
+        ghost+=`<div class="kr gh" data-dkex="${gid}"><span class="nm">${ex[gid]?'▾':'▸'} ${esc(e.full_name)} <small>· ${mu.length?'τώρα στο '+esc(mu.map(dkUN).join(', ')):'τώρα χωρίς τμήμα'}</small></span><span class="hr">—</span><span class="mt">${dkMatCell(own)}</span><b>${deltioKg(dkSum(own))} kg</b></div>`+(ex[gid]?`<div class="dkDet">${dkDetLines(own)}</div>`:'')});
     }
-    let devHtml='';
-    // B27 (α): χύμα που στάλθηκαν απευθείας από την ταξινόμηση (εγγραφές παραγωγής χωρίς μεταφορά) — φαίνονται στο τμήμα τους
-    let bulk=[];
-    let bulkHtml=bulk.map(x=>{let c=(prodState.cats||[]).find(k=>k.id===x.weee_category_id),nm=c?(c.display_name||c.official_description||c.code||''):'',m=/εντολή ([^·]+)/.exec(x.notes||''),tm=(()=>{let w=String(x.created_at||x.work_date||'');if(!w)return '';if(!/[zZ]$|[+-]\d\d:?\d\d$/.test(w))w+='Z';return new Date(w).toLocaleTimeString('el-GR',{hour:'2-digit',minute:'2-digit'})})();
-      return `<div class="dcDev"><div class="dt"><b>${esc(nm)}</b><span class="dk">${deltioKg(x.weight_kg)} kg</span></div><div class="dm"><span class="dcPill dcPillG">Χύμα${m?' · εντολή '+esc(m[1].trim()):''}</span><span class="tm">${esc(tm)}</span></div></div>`}).join('');
-    // B27 (β): Τμήμα Ταξινόμησης — φορτία που ταξινομήθηκαν την ημέρα· κλικ = άνοιγμα ταξινόμησης
+    // Τμήμα Ταξινόμησης — φορτία που ταξινομήθηκαν την ημέρα· κλικ = άνοιγμα ταξινόμησης
     let sortHtml='';
     if(!isSupport&&cardUnitIds.some(id=>((allUnits.find(u=>u.id===id)||{}).code)==='SORTING_DEPT')){
-      let L=deltioState.sortedLoads||[],tot=L.reduce((t,x)=>t+Number(x.kg||0),0);
-      sortHtml=`<div class="dcLbl dv">ΦΟΡΤΙΑ ΠΟΥ ΤΑΞΙΝΟΜΗΘΗΚΑΝ</div><div class="dcBox">${L.length?L.map(x=>`<div class="dcDev b27Ld" data-load="${x.load_id}" role="button" tabindex="0" title="Άνοιγμα ταξινόμησης"><div class="dt"><b>${esc(x.supplier||'—')}</b><span class="dk">${deltioKg(x.kg)} kg</span></div><div class="dm"><span class="dcPill dcPillA">Εντολή ${esc(x.order_number||'')}</span><span class="tm">${esc(x.time||'')}</span></div></div>`).join('')+`<div class="dcDevTot"><span>Σύνολο</span><span>${deltioKg(tot)} kg</span></div>`:'<div class="dcDevEmpty">Δεν ταξινομήθηκε φορτίο.</div>'}</div>`;
+      let L=deltioState.sortedLoads||[],st=L.reduce((t,x)=>t+Number(x.kg||0),0);
+      sortHtml=`<div class="dcLbl dv">ΦΟΡΤΙΑ ΠΟΥ ΤΑΞΙΝΟΜΗΘΗΚΑΝ</div><div class="dcBox">${L.length?L.map(x=>`<div class="dcDev b27Ld" data-load="${x.load_id}" role="button" tabindex="0" title="Άνοιγμα ταξινόμησης"><div class="dt"><b>${esc(x.supplier||'—')}</b><span class="dk">${deltioKg(x.kg)} kg</span></div><div class="dm"><span class="dcPill dcPillA">Εντολή ${esc(x.order_number||'')}</span><span class="tm">${esc(x.time||'')}</span></div></div>`).join('')+`<div class="dcDevTot"><span>Σύνολο</span><span>${deltioKg(st)} kg</span></div>`:'<div class="dcDevEmpty">Δεν ταξινομήθηκε φορτίο.</div>'}</div>`;
     }
-    if(!isSupport){
-      let total=devs.reduce((t,m)=>t+Number(m.kg||0),0);
-      devHtml=sortHtml+`<div class="dcLbl dv">ΣΥΣΚΕΥΕΣ ΠΟΥ ΜΠΗΚΑΝ ΣΤΟ ΤΜΗΜΑ</div><div class="dcBox">${devs.length?devs.map(dkDevHtml).join('')+`<div class="dcDevTot"><span>ΣΥΝΟΛΟ ΠΑΡΑΓΩΓΗΣ</span><span>${deltioKg(total)} kg</span></div>`:'<div class="dcDevEmpty">Δεν έχει μπει υλικό ακόμα.</div><div class="dcDevTot"><span>ΣΥΝΟΛΟ ΠΑΡΑΓΩΓΗΣ</span><span></span></div>'}</div>`;
-      tot.kg+=total;tot.mv+=devs.length;devs.forEach(m=>{if(m._done)tot.dn++;if(m.closed&&m.left>0)tot.rm+=Number(m.left)});placed.forEach(e=>tot.emp.add(e.id));
-    }
-    cards.push(`<div class="dcard deltioDeptCard" data-unit="${key}"><h3>${esc(title)}</h3><div class="dcLbl">ΕΡΓΑΖΟΜΕΝΟΙ</div><div class="dcBox"><table class="dcT"><thead><tr><th>Όνομα · θέση</th><th class="r">Καθαρές ώρες</th><th class="dcAr"></th></tr></thead><tbody>${rows||'<tr><td colspan="3" class="dcDevEmpty">Κανένας εργαζόμενος στο τμήμα.</td></tr>'}</tbody></table></div>${devHtml}</div>`);
+    let total=dkSum(devs);
+    if(!isSupport){tot.kg+=total;tot.mv+=devs.length;devs.forEach(m=>{if(m._done)tot.dn++;if(m.closed&&m.left>0)tot.rm+=Number(m.left)});placed.forEach(e=>tot.emp.add(e.id))}
+    cards.push(`<div class="dcard dk2" data-unit="${key}"><h3>${esc(title)}</h3><div class="kp"><div><b>${placed.length}</b><span>ΕΡΓΑΖΟΜΕΝΟΙ</span></div>${isSupport?'':`<div><b>${deltioKg(total)} kg</b><span>ΣΥΝΟΛΟ ΠΑΡΑΓΩΓΗΣ</span></div>`}</div>
+<div class="tb"><div class="kr hh"><span>ΕΡΓΑΖΟΜΕΝΟΣ</span><span>ΩΡΕΣ</span><span>${isSupport?'ΘΕΣΗ':'ΥΛΙΚΟ'}</span><b>KG</b></div>${all}${rows||'<div class="dkEmpty">Σύρε εδώ εργαζόμενο.</div>'}${ghost}${isSupport?'':`<div class="kr ft"><span>Συγκεντρωτικά τμήματος</span><span></span><span></span><b>${deltioKg(dkSum(dm))} kg</b></div>`}</div>${sortHtml}${isSupport?'':`<div class="lb">ΣΥΣΚΕΥΕΣ ΠΟΥ ΜΠΗΚΑΝ ΣΤΟ ΤΜΗΜΑ</div><div class="dvl">${devs.length?devs.map(dkDevRow).join(''):'<div class="dkNone">Δεν έχει μπει υλικό ακόμα.</div>'}</div>`}</div>`);
   };
   prodU.forEach(u=>card(u.id,u.name_el,[u.id],false));
   if(suppU.length)card('support','Θέσεις υποστήριξης',[...suppIds],true);
+  // Διαθέσιμοι: ενεργοί εργαζόμενοι του μητρώου που δεν είναι σε τμήμα παραγωγής ή θέση υποστήριξης
+  let free=emps.filter(e=>!(e.org_unit_ids||[]).some(x=>shown.has(x)));
+  let pool=`<div class="dpPool" data-unit="pool"><b>Διαθέσιμοι · χωρίς τμήμα</b><div class="chp">${free.length?free.map(e=>`<span class="chip dcGrip" draggable="true" data-emp="${e.id}" data-card="pool" data-from="" title="Σύρε σε τμήμα">⠿ ${esc(e.full_name)}</span>`).join(''):'<span class="dkNone">Όλοι έχουν τμήμα.</span>'}</div></div>`;
   let dw=$('deltioDepts'),sl=dw.scrollLeft,st=dw.scrollTop;
-  dw.innerHTML=cards.join('');dw.scrollLeft=sl;dw.scrollTop=st;
+  dw.innerHTML=pool+cards.join('');dw.scrollLeft=sl;dw.scrollTop=st;
   deltioState.tot={kg:tot.kg,mv:tot.mv,dn:tot.dn,rm:tot.rm,wk:tot.emp.size};dkRenderTot();wireDeltio();fitDeltio();
 }
 async function openDeltioIntervals(empId){
@@ -5116,25 +5129,27 @@ function wireDeltio(){
   // Σύρσιμο: αφήνω σε άλλη κάρτα = Μεταφορά· με Ctrl πατημένο = Εργασία (ταυτόχρονη παρουσία)· η κάρτα που περνώ τονίζεται· στα άκρα η σειρά κυλά μόνη της
   let dragSt=null,dragRaf=0,dragX=null;
   const scrollLoop=()=>{let w=$('deltioDepts');if(!w||dragSt===null)return;let r=w.getBoundingClientRect();if(dragX!==null){if(dragX<r.left+70)w.scrollLeft-=22;else if(dragX>r.right-70)w.scrollLeft+=22}dragRaf=requestAnimationFrame(scrollLoop)};
-  const endDrag=()=>{deltioState.dragging=false;dragSt=null;dragX=null;cancelAnimationFrame(dragRaf);document.querySelectorAll('.dcard.dcOver').forEach(c=>c.classList.remove('dcOver'))};
+  const endDrag=()=>{deltioState.dragging=false;dragSt=null;dragX=null;cancelAnimationFrame(dragRaf);document.querySelectorAll('#deltioDepts .dcOver').forEach(c=>c.classList.remove('dcOver'))};
   document.querySelectorAll('.dcGrip').forEach(g=>{
     g.ondragstart=ev=>{deltioState.dragging=true;dragSt={emp:g.dataset.emp,card:g.dataset.card,from:(g.dataset.from||'').split(',').filter(Boolean)};try{ev.dataTransfer.setData('text/plain',g.dataset.emp);ev.dataTransfer.effectAllowed='copyMove'}catch(e){};dragRaf=requestAnimationFrame(scrollLoop)};
     g.ondragend=endDrag;
   });
   let wrap=$('deltioDepts');
-  wrap.ondragover=ev=>{if(!dragSt)return;ev.preventDefault();dragX=ev.clientX;let c=ev.target.closest&&ev.target.closest('.dcard');document.querySelectorAll('.dcard.dcOver').forEach(x=>{if(x!==c)x.classList.remove('dcOver')});if(c&&c.dataset.unit!==dragSt.card)c.classList.add('dcOver');try{ev.dataTransfer.dropEffect=ev.ctrlKey?'copy':'move'}catch(e){}};
-  wrap.ondragleave=ev=>{if(!wrap.contains(ev.relatedTarget))document.querySelectorAll('.dcard.dcOver').forEach(c=>c.classList.remove('dcOver'))};
+  wrap.ondragover=ev=>{if(!dragSt)return;ev.preventDefault();dragX=ev.clientX;let c=ev.target.closest&&ev.target.closest('[data-unit]');document.querySelectorAll('#deltioDepts .dcOver').forEach(x=>{if(x!==c)x.classList.remove('dcOver')});if(c&&c.dataset.unit!==dragSt.card)c.classList.add('dcOver');try{ev.dataTransfer.dropEffect=ev.ctrlKey?'copy':'move'}catch(e){}};
+  wrap.ondragleave=ev=>{if(!wrap.contains(ev.relatedTarget))document.querySelectorAll('#deltioDepts .dcOver').forEach(c=>c.classList.remove('dcOver'))};
   wrap.ondrop=ev=>{
-    if(!dragSt)return;ev.preventDefault();let c=ev.target.closest&&ev.target.closest('.dcard'),st=dragSt,kind=ev.ctrlKey?'add':'move';endDrag();
+    if(!dragSt)return;ev.preventDefault();let c=ev.target.closest&&ev.target.closest('[data-unit]'),st=dragSt,kind=ev.ctrlKey?'add':'move';endDrag();
     if(!c||c.dataset.unit===st.card)return;
     if(c.dataset.unit==='support'){deltioState.open={emp:st.emp,card:st.card};renderDeltio();return}   // οι θέσεις υποστήριξης είναι πολλές: ανοίγει το πάνελ για να διαλέξεις θέση
-    deltioUnitAction(st.emp,st.from,kind,c.dataset.unit);
+    if(c.dataset.unit==='pool'){if(st.from.length)deltioUnitAction(st.emp,st.from,'remove');return}   // πίσω στους «Διαθέσιμους»
+    deltioUnitAction(st.emp,st.from,st.from.length?kind:'add',c.dataset.unit);
   };
   document.querySelectorAll('.dcArrow').forEach(btn=>{
     btn.onclick=()=>{let o=deltioState.open;deltioState.open=(o&&o.emp===btn.dataset.emp&&o.card===btn.dataset.card)?null:{emp:btn.dataset.emp,card:btn.dataset.card};renderDeltio()};
   });
   document.querySelectorAll('.dkRem').forEach(b=>b.onclick=()=>dkOpen('close',b.dataset.dkrem));
-  document.querySelectorAll('.dkChip').forEach(c=>c.onclick=()=>{let id=c.dataset.dkex;deltioState.ex[id]=!deltioState.ex[id];renderDeltio()});
+  document.querySelectorAll('#deltioDepts [data-dkex]').forEach(c=>c.onclick=()=>{let id=c.dataset.dkex;deltioState.ex[id]=!deltioState.ex[id];if(!deltioState.ex[id])deltioState.open=null;renderDeltio()});
+  document.querySelectorAll('#deltioDepts .dkX').forEach(b=>b.onclick=()=>dkRemove(b.dataset.dkx));
   document.querySelectorAll('.dcPanel button').forEach(x=>x.onclick=()=>deltioUnitAction(x.dataset.emp,(x.dataset.from||'').split(',').filter(Boolean),x.dataset.k,x.dataset.to));
 }
 if($('deltioDate'))$('deltioDate').onchange=loadDeltio;
@@ -16269,6 +16284,7 @@ html body .perWin .perOpt.sel{background:var(--accent,#3f5f8f);border-color:var(
     if(win&&anchor===nav){close();return}close();
     const inf=nav!==btn?info(nav):{types:{},rb:null,cur:null};
     let list=['day','month','quarter','year'].filter(t=>inf.types[t]);if(inf.rb)list.push('range');
+    if(nav.closest&&nav.closest('#deltioPeriodBox'))list=['month','quarter','year'];
     const type=inf.cur&&list.includes(inf.cur)?inf.cur:(cfg.mode||'month');if(!list.includes(type))list=[type];
     let date=new Date(cfg.date||new Date());if(isNaN(date))date=new Date();
     st={nav:nav!==btn?nav:null,cfg,list,type,date,from:'',to:''};
@@ -16376,4 +16392,51 @@ html body #app #master table thead tr:not(.medBulkRow)>th{height:46px!important;
   sched();
 })();
 </script>
+<style id="b178Css">
+/* B178: Δελτίο Παραγωγής όπως στο σχέδιο (camvas/WEEE_Platform_epilogi_periodou_fakos.html) */
+html body #deltioDayStrip{gap:5px;margin:0 0 6px}
+html body #app #deltioDayStrip .receiptCalendarDay{height:52px}
+#deltioKpis{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 8px}
+#deltioKpis .kc{flex:1 1 0;min-width:170px;height:60px;box-sizing:border-box;border:1px solid #E6D2A8;border-radius:10px;display:flex;align-items:center;gap:12px;padding:0 12px;color:#14222B}
+#deltioKpis .kc>span{width:34px;height:34px;background:#fff;border-radius:8px;display:flex;align-items:center;justify-content:center;flex:none}
+#deltioKpis .kc svg{width:20px;height:20px;stroke:#5A4A2A;fill:none;stroke-width:1.5}
+#deltioKpis .kc>div{line-height:17px;min-width:0}#deltioKpis .kc .l{font-size:12px;color:#8A7757;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#deltioKpis .kc .v{font-size:13.5px;font-weight:700}
+html body #production .dkBar{margin:0 0 10px}html body #production .dkBar .dkDate{margin-left:16px;font-size:20px;font-weight:700}
+html body #production .dkBar .ac .btn{height:38px;min-height:38px}
+html body #deltioDepts{display:flex;flex-flow:row wrap;align-content:flex-start;align-items:flex-start;gap:16px;overflow-x:hidden;overflow-y:auto;padding:0 0 4px;box-sizing:border-box}
+.dpPool{flex:0 0 100%;box-sizing:border-box;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--surface,#fff);border:1px solid var(--line,#E4DFD2);border-left:3px solid #9AA3AD;border-radius:10px;padding:8px 14px}
+.dpPool>b{font-size:13px}.dpPool .chp{display:flex;flex-wrap:wrap;gap:6px;flex:1;min-height:32px;align-items:center}
+.dpPool .chip{height:32px;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line,#E4DFD2);border-radius:16px;padding:0 12px;font-size:13px;background:var(--surface,#fff);cursor:grab}
+html body #deltioDepts>.dcard.dk2{flex:1 1 calc(50% - 8px);max-width:calc(50% - 8px);min-width:460px;width:auto;box-sizing:border-box;max-height:none;overflow:visible;background:var(--surface,#fff);border:1px solid var(--line,#E4DFD2);border-top:3px solid var(--b3-pri,#144A52);border-radius:10px;padding:14px}
+.dk2 h3{margin:0;font-size:16px;font-weight:800}
+.dk2 .kp{display:flex;gap:10px;margin:10px 0 12px}.dk2 .kp>div{flex:1;background:var(--surface-2,#F3EBD9);border-radius:8px;padding:8px 10px}.dk2 .kp b{display:block;font-size:19px;line-height:22px}.dk2 .kp span{font-size:10px;font-weight:700;color:#6b7378;letter-spacing:.03em}
+.dk2 .tb{border:1px solid var(--line,#E4DFD2);border-radius:8px;overflow:hidden}
+.dk2 .kr{display:grid;grid-template-columns:minmax(0,1.1fr) 70px minmax(0,1.3fr) 80px;gap:10px;align-items:center;min-height:36px;border-bottom:1px solid var(--line,#EEE9DC);font-size:13px;padding:0 10px;box-sizing:border-box}
+.dk2 .tb>.kr:last-child{border-bottom:0}.dk2 .kr>b{text-align:right}
+.dk2 .kr.hh{min-height:26px;background:var(--surface-2,#F3EBD9);font-size:10px;font-weight:700}
+.dk2 .kr.emp,.dk2 .kr.all,.dk2 .kr.gh{cursor:pointer}.dk2 .kr.emp:hover,.dk2 .kr.all:hover,.dk2 .kr.gh:hover{background:var(--hover,#ECEEEF)}
+.dk2 .kr.all{background:color-mix(in srgb,var(--surface-2,#F3EBD9) 55%,var(--surface,#fff))}.dk2 .kr.gh{opacity:.7}.dk2 .kr.dcAbs{opacity:.55}
+.dk2 .kr.ft{background:var(--surface-2,#F3EBD9);font-weight:700;min-height:34px}
+.dk2 .kr .nm,.dk2 .kr .mt{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dk2 .kr small{color:#6b7378;font-size:11px}
+.dk2 .dkDet{background:color-mix(in srgb,var(--surface-2,#F3EBD9) 30%,var(--surface,#fff));padding:6px 14px 8px 34px;border-bottom:1px solid var(--line,#EEE9DC);font-size:12.5px}
+.dk2 .dkDet .dl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:28px}
+.dk2 .dkDet .dcArrow{margin-top:4px;border:1px solid var(--line,#D9D2C2);background:var(--surface,#fff);color:inherit;border-radius:8px;padding:3px 10px;font-size:11.5px;cursor:pointer}
+.dk2 .dkDet .dcPanel{margin-top:6px}
+.dk2 .dkEmpty,.dk2 .dkNone,.dpPool .dkNone{font-size:12px;color:#8A939B}.dk2 .dkEmpty{padding:10px}
+.dk2 .lb{font-size:10px;font-weight:700;color:#6b7378;letter-spacing:.03em;margin:12px 0 6px}
+.dk2 .dvl{font-size:12.5px}.dk2 .dvl .mr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:2px 0}.dk2 .dvl .mr>span:first-child{flex:1;min-width:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.dk2 .dvl .mr>span:last-child{white-space:nowrap}
+.dk2 .dvl .dkX{border:0;background:transparent;color:#9AA3AD;cursor:pointer;font-size:15px;margin-left:6px;padding:0 4px;min-height:0;box-shadow:none}.dk2 .dvl .dkX:hover{color:#A52A22}
+html body .dkOv .dkAv>b{width:auto;min-width:110px;flex:none;white-space:nowrap}
+html body #app #deltioDepts .dk2 .kr.dcGrip{letter-spacing:normal;color:inherit;font-size:13px;margin:0;line-height:normal;user-select:none}
+html body #app #deltioDepts .dpPool .chip.dcGrip{letter-spacing:normal;color:inherit;font-size:13px;margin:0;line-height:normal;user-select:none}
+html body #app #deltioDayStrip .receiptCalendarDay:not(.selected):not(.today){border:1px solid var(--line,#DDD6C8)!important}
+html body #app #deltioDepts .dk2 .kr.dcGrip :is(.nm,.hr,.mt),html body #app #deltioDepts .dpPool .chip.dcGrip{font-weight:400}
+html body #deltioDepts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(460px,calc(50% - 8px))),1fr));align-content:start;align-items:start}
+html body #deltioDepts>.dpPool{grid-column:1/-1}
+html body #deltioDepts>.dcard.dk2{max-width:none;min-width:0;width:auto}
+html body #deltioKpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+#deltioDepts .dcOver{outline:2px dashed var(--b3-pri,#144A52);outline-offset:-2px}
+.dkOv{display:block;padding:0}html body .dkOv .dkPn{position:fixed;max-width:none}
+#productionDeltioPanel .pvPop .dkPvHd{display:flex;align-items:center;gap:12px;padding:0 0 8px;margin-bottom:6px;border-bottom:2px solid #DA6F01}#productionDeltioPanel .pvPop .dkPvHd b{font-size:15px}
+</style>
 </body></html>

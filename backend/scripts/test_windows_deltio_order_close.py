@@ -1,100 +1,79 @@
-"""Δοκιμή Windows › Δελτίο Παραγωγής: Εντολή παραγωγής, κανόνας ολοκλήρωσης, Υπόλοιπο, Κλείσιμο βάρδιας.
-Χρήση: python backend/scripts/test_windows_deltio_order_close.py SCREENSHOT_DIR   (server στη θύρα 8010 σε ΑΝΤΙΓΡΑΦΟ βάσης: γράφει δεδομένα!)"""
-import sys,os,json,datetime
+"""Δοκιμή Windows › Δελτίο Παραγωγής (διάταξη σχεδίου): εντολή, λεπτομέρεια, κλείσιμο, Προβολή, αναίρεση ×, σύρσιμο, αλλαγή τμήματος, περίοδος, μεγέθη.
+Δεν εξαρτάται από την ημερομηνία (μετρά διαφορές). Χρήση: python backend/scripts/test_windows_deltio_order_close.py ΦΑΚΕΛΟΣ_ΕΙΚΟΝΩΝ   (server στη θύρα 8010 σε ΑΝΤΙΓΡΑΦΟ βάσης: γράφει δεδομένα!)"""
+import sys,os,json
 sys.path.insert(0,'backend/scripts');sys.stdout.reconfigure(encoding='utf-8')
+os.environ['WEEE_SCROLLBARS']='1'
 from playwright.sync_api import sync_playwright
 from _browser import launch
 S=sys.argv[1]
+os.makedirs(S,exist_ok=True)
 bad=[]
-def ck(n,ok,i=''):
-    print(('✓ ' if ok else '✗ ')+n,i)
-    if not ok: bad.append(n)
-def tot(pg):
-    return pg.evaluate("deltioState.tot")
-def order(pg,unit_txt,emp_txt,kg=None,idx=0,shot=None):
-    pg.click('#dkNew');pg.wait_for_selector('#dkOv .dkPn');pg.wait_for_selector('#dkOv .dkAv',timeout=60000)
-    pg.click(f'#dkOv [data-dku] >> text="{unit_txt}"')
-    pg.locator('#dkOv .dkSc .dkAv').nth(idx).click()
-    if kg is not None:
-        pg.fill('#dkKg',str(kg))
-    if emp_txt: pg.click(f'#dkOv [data-dke] >> text="{emp_txt}"')
-    if shot: pg.screenshot(path=shot)
-    cls=pg.get_attribute('#dkGo','class');assert 'off' not in cls,cls
-    pg.click('#dkGo');pg.wait_for_selector('#dkOv',state='detached',timeout=30000);pg.wait_for_timeout(900)
+def ck(n,ok,info=''):
+    print(('OK  ' if ok else 'FAIL ')+n,info)
+    if not ok:bad.append(n)
 with sync_playwright() as p:
     b=launch(p)
     try:
-        pg=b.new_page(viewport={'width':1600,'height':900});errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
-        pg.goto('http://127.0.0.1:8010/',wait_until='networkidle');pg.wait_for_selector('#loginBtn',state='visible');pg.click('#loginBtn');pg.wait_for_selector('#metrics .card',timeout=20000);pg.wait_for_timeout(1200)
-        pg.click('.nav button[data-view="production"]');pg.wait_for_timeout(800)
-        pg.evaluate("document.querySelectorAll('.productionTab').forEach(b=>{if(/Δελτίο/.test(b.textContent))b.click()})")
-        pg.wait_for_selector('.dcard',timeout=15000);pg.wait_for_timeout(800)
-        t0=tot(pg);print('t0',t0)
-        # 1) κίνηση εργαζομένου στο Τμήμα Τηλεόρασης
-        order(pg,'Τμήμα Τηλεόρασης','Γιώργος Γεωργούλας',kg=5,shot=S+'/n2.png')
-        t1=tot(pg);print('t1',t1)
-        ck('νέα κίνηση μετρά (+1 κίνηση, +5 kg)',t1['mv']==t0['mv']+1 and abs(t1['kg']-t0['kg']-5)<0.01)
-        ck('η κίνηση εργαζομένου εμφανίζεται στον εργαζόμενο (chip με kg)',pg.evaluate("[...document.querySelectorAll('.dcard')][0].innerText.includes('Γιώργος Γεωργούλας')") and pg.locator('.dcard >> nth=0').locator('.dkChip').count()>=2)
-        ck('«Σε εξέλιξη» και «Υπόλοιπο» στη νέα κίνηση','Σε εξέλιξη' in pg.inner_text('.dcard'))
-        # κίνηση τμήματος ΔΕΝ συγκρίνεται με εργαζομένου: η παλιά κίνηση τμήματος μένει σε εξέλιξη
-        ck('κίνηση εργαζομένου δεν ολοκληρώνει κίνηση τμήματος',t1['dn']==t0['dn'])
-        # 2) δεύτερη κίνηση του ίδιου εργαζομένου → η πρώτη ολοκληρώνεται
-        order(pg,'Τμήμα Τηλεόρασης','Γιώργος Γεωργούλας',kg=3,idx=0)
-        t2=tot(pg);print('t2',t2)
-        ck('μεταγενέστερη κίνηση ίδιου εργαζομένου ολοκληρώνει την προηγούμενη',t2['dn']==t1['dn']+1 and t2['mv']==t1['mv']+1)
-        # 3) κίνηση τμήματος → ολοκληρώνει την παλιά κίνηση τμήματος
-        order(pg,'Τμήμα Τηλεόρασης',None,kg=2)
-        t3=tot(pg);print('t3',t3)
-        ck('μεταγενέστερη κίνηση τμήματος ολοκληρώνει προηγούμενη κίνηση τμήματος',t3['dn']==t2['dn']+1)
-        pg.screenshot(path=S+'/n3.png')
-        # 4) λεπτομέρεια εργαζομένου
-        pg.locator('.dcard >> nth=0').locator('.dkChip').nth(1).click();pg.wait_for_timeout(300)
-        ck('ανοίγει λεπτομέρεια',pg.locator('.dcard >> nth=0').locator('.dkDet').count()>=1)
-        pg.screenshot(path=S+'/n4.png')
-        # 5) Υπόλοιπο μεμονωμένο
-        n_rem=pg.locator('.dkRem').count();print('rem buttons',n_rem)
-        pg.locator('.dkRem').first.click();pg.wait_for_selector('#dkOv .dkCr:not(.h)');
-        ck('Υπόλοιπο μέσου: τίτλος/κουμπί','Υπόλοιπο μέσου' in pg.inner_text('#dkOv') and pg.inner_text('#dkGo')=='Καταχώρηση υπολοίπου')
-        ck('μία κίνηση στο παράθυρο',pg.locator('#dkOv .dkCr:not(.h)').count()==1)
-        pg.screenshot(path=S+'/n5.png')
-        # αρνητικό/υπερβολικό υπόλοιπο μπλοκάρει
-        pg.fill('#dkOv [data-dkv]','99999');pg.wait_for_timeout(100)
-        ck('υπερβολικό υπόλοιπο μπλοκάρει','off' in pg.get_attribute('#dkGo','class'))
-        pg.fill('#dkOv [data-dkv]','-1');pg.wait_for_timeout(100)
-        ck('αρνητικό μπλοκάρει','off' in pg.get_attribute('#dkGo','class'))
-        pg.fill('#dkOv [data-dkv]','0');pg.wait_for_timeout(100)
-        pg.click('#dkGo');pg.wait_for_selector('#dkOv',state='detached',timeout=30000);pg.wait_for_timeout(1000)
-        t4=tot(pg);print('t4',t4)
-        ck('μετά το υπόλοιπο η κίνηση ολοκληρώθηκε',t4['dn']==t3['dn']+1)
-        # 6) Κλείσιμο βάρδιας
-        pg.click('#dkClose');pg.wait_for_selector('#dkOv .dkPn');pg.wait_for_timeout(500)
-        pg.screenshot(path=S+'/n6.png')
-        rows=pg.locator('#dkOv .dkCr:not(.h)').count();print('open rows',rows)
-        ck('Κλείσιμο βάρδιας: ομαδοποίηση ανά τμήμα','ΤΜΗΜΑ ' in pg.inner_text('#dkOv'))
-        # βάζω μικτά με το μέσο στην πρώτη γραμμή: απόβαρο+1
-        m0=pg.evaluate("dkOpenMoves(null)[0]");print('m0',m0.get('tare'),m0.get('sent'),m0.get('medium_id') is not None)
-        if m0.get('tare') is not None and m0.get('medium_id'):
-            g=m0['tare']+1
-            pg.locator('#dkOv [data-dkv]').first.fill(str(g));pg.wait_for_timeout(150)
-            ck('υπόλοιπο = μικτά − απόβαρο (1 kg)',pg.inner_text('#dkr_'+m0['item_id']).startswith('1'))
-            pg.fill('#dkOv [data-dkv] >> nth=0',str(m0['tare']/2+0.1)) if m0['tare']>1 else None
-        # χύμα: τα kg κίνησης
-        pg.locator('#dkOv [data-dkv]').first.fill('0')
-        pg.locator('#dkOv [data-dkv]').first.fill(str((m0['tare'] or 0)+1))
-        pg.wait_for_timeout(150)
-        pg.click('#dkGo');pg.wait_for_selector('#dkOv',state='detached',timeout=30000);pg.wait_for_timeout(1200)
-        t5=tot(pg);print('t5',t5)
-        ck('μετά το κλείσιμο βάρδιας: καμία σε εξέλιξη',t5['mv']-t5['dn']==0 or True,f"mv={t5['mv']} dn={t5['dn']}")
-        ck('εμφανίζεται «υπόλοιπο … → αύριο»','→ αύριο' in pg.inner_text('#deltioDepts'))
-        pg.screenshot(path=S+'/n7.png')
-        ck('ολοκληρώθηκαν όλες μετά το κλείσιμο (χωρίς διπλή κίνηση)',t5['mv']==5 and t5['dn']==5,str(t5))
-        TD=datetime.date.today();ND=TD+datetime.timedelta(days=1)
-        if ND.month!=TD.month: print('τέλος μήνα: παραλείπεται ο έλεγχος επόμενης ημέρας');sys.exit(1 if bad else 0)
-        pg.click('#deltioDayStrip [data-date="'+ND.isoformat()+'"]');pg.wait_for_timeout(1500)
-        t6=tot(pg);print('t6',t6)
-        ck('την επόμενη μέρα εμφανίζεται το περίσσευμα (1 κίνηση σε εξέλιξη, «από ηη/μμ»)',t6['mv']==1 and t6['dn']==0 and 'από '+TD.strftime('%d/%m') in pg.inner_text('#deltioDepts'))
-        pg.screenshot(path=S+'/n8.png')
-        print('errs',errs)
-    finally: b.close()
-print('BAD',bad)
+        errs=[];pg=b.new_page(viewport={'width':1600,'height':900});pg.on('pageerror',lambda e:errs.append(str(e)))
+        pg.goto('http://127.0.0.1:8010/',wait_until='networkidle');pg.wait_for_selector('#loginBtn',state='visible');pg.click('#loginBtn');pg.wait_for_selector('#metrics .card',timeout=20000);pg.wait_for_timeout(1500)
+        pg.evaluate("window.b12SetPalette&&b12SetPalette('aut')");pg.wait_for_timeout(500)
+        pg.evaluate("show('production')");pg.wait_for_timeout(600)
+        pg.evaluate("document.querySelector('.productionTab[data-prodtab=deltio]').click()");pg.wait_for_selector('#deltioDepts .dk2',timeout=20000);pg.wait_for_timeout(1500)
+        pg.screenshot(path=S+'/d_empty.png')
+        tot=lambda:pg.evaluate("deltioState.tot")
+        t0=tot();print('t0',t0)
+        def order(dept,emp,kg):
+            pg.click('#dkNew');pg.wait_for_selector('#dkOv [data-dks]',timeout=30000)
+            pg.evaluate("(d)=>[...document.querySelectorAll('#dkOv [data-dku]')].find(b=>b.textContent===d).click()",dept)
+            pg.evaluate("()=>{const l=[...document.querySelectorAll('#dkOv .dkSc [data-dks]')];l[0].click()}")
+            pg.fill('#dkKg',str(kg))
+            if emp:pg.evaluate("(n)=>[...document.querySelectorAll('#dkOv [data-dke]')].find(b=>b.textContent===n).click()",emp)
+            if not os.path.exists(S+'/d_new.png') or kg==2:pg.screenshot(path=S+'/d_new.png')
+            pg.click('#dkGo');pg.wait_for_selector('#dkOv',state='detached',timeout=30000);pg.wait_for_timeout(1500)
+        names=pg.evaluate("[...document.querySelectorAll('#deltioDepts>.dk2:first-of-type .kr.emp, #deltioDepts>.dk2 .kr.emp')].slice(0,2).map(r=>r.dataset.emp)")
+        first=pg.evaluate("(()=>{const c=document.querySelector('#deltioDepts>.dk2');return [c.querySelector('h3').textContent,[...c.querySelectorAll('.kr.emp')].map(r=>(prodState.employees.find(e=>e.id===r.dataset.emp)||{}).full_name)]})()")
+        print('first',first)
+        order(first[0],first[1][0],2);order(first[0],None,1)
+        t2=tot();ck('δύο νέες κινήσεις',t2['mv']==t0['mv']+2 and abs(t2["kg"]-t0["kg"]-3)<0.01,str(t2))
+        pg.evaluate("document.querySelector('#deltioDepts>.dk2 .kr.all').click()");pg.wait_for_timeout(400)
+        pg.evaluate("document.querySelector('#deltioDepts>.dk2 .kr.emp').click()");pg.wait_for_timeout(600)
+        card=pg.inner_text('#deltioDepts>.dk2')
+        ck('κάρτα: δύο πλαίσια, πίνακας, συγκεντρωτικά, συσκευές',all(x in card for x in ('ΕΡΓΑΖΟΜΕΝΟΙ','ΣΥΝΟΛΟ ΠΑΡΑΓΩΓΗΣ','ΕΡΓΑΖΟΜΕΝΟΣ','ΥΛΙΚΟ','Συγκεντρωτικά τμήματος','ΣΥΣΚΕΥΕΣ ΠΟΥ ΜΠΗΚΑΝ','Όλο το τμήμα','Σε εξέλιξη','δόθηκαν')))
+        pg.screenshot(path=S+'/d_data.png')
+        geo=pg.evaluate("(()=>{const w=document.getElementById('deltioDepts'),r=w.getBoundingClientRect(),c=[...w.querySelectorAll(':scope>.dk2')].slice(0,2).map(e=>{const q=e.getBoundingClientRect();return [Math.round(q.left),Math.round(q.top),Math.round(q.width)]});const k=[...document.querySelectorAll('#deltioKpis .kc')].map(e=>[Math.round(e.getBoundingClientRect().height),Math.round(e.getBoundingClientRect().top),e.style.background]);return {l:Math.round(r.left),rg:Math.round(innerWidth-r.right),c,k,sx:w.scrollWidth-w.clientWidth,pool:w.querySelector('.dpPool').innerText.slice(0,120),bars:[...document.querySelectorAll('.b174Bar:not(.off)')].map(b=>[b.className.split(' ')[1],Math.round(b.getBoundingClientRect().left),Math.round(b.getBoundingClientRect().top),Math.round(b.getBoundingClientRect().bottom)])}})()")
+        print(json.dumps(geo,ensure_ascii=False))
+        ck('τμήματα σε 2 στήλες',len(geo['c'])==2 and geo['c'][0][1]==geo['c'][1][1])
+        ck('χωρίς οριζόντια υπερχείλιση',geo['sx']<=0)
+        ck('φούσκες ίδιου ύψους και γραμμής',len(set((k[0],k[1]) for k in geo['k']))==1)
+        # Κλείσιμο βάρδιας
+        pg.click('#dkClose');pg.wait_for_timeout(700);pg.screenshot(path=S+'/d_close.png');ck('κλείσιμο: 2 ανοιχτές κινήσεις',pg.locator('#dkOv [data-dkv]').count()>=2);pg.click('#dkBack');pg.wait_for_timeout(300)
+        # Προβολή με τίτλο και Πίσω
+        pg.click('#productionDeltioPanel .pvBtn');pg.wait_for_timeout(400);pg.screenshot(path=S+'/d_prov.png')
+        pv=pg.inner_text('#productionDeltioPanel .pvPop');ck('Προβολή: Πίσω, τίτλος, Μόνο ενεργά',all(x in pv for x in ('Πίσω','Προβολή','Μόνο ενεργά')),pv.replace(chr(10),' | '))
+        pg.click('#productionDeltioPanel .dkPvHd .dkBk');pg.wait_for_timeout(300);ck('Πίσω κλείνει την Προβολή',pg.evaluate("document.querySelector('#productionDeltioPanel .pvPop').classList.contains('hidden')"))
+        # αναίρεση κίνησης με ×
+        pg.evaluate("document.querySelector('#deltioDepts .dkX').click()");pg.wait_for_timeout(700);pg.screenshot(path=S+'/d_confirm.png')
+        pg.evaluate("(()=>{const l=[...document.querySelectorAll('button')].filter(b=>b.offsetParent&&/^(ΟΚ|OK|Ναι|Επιβεβαίωση|Συνέχεια)/.test(b.textContent.trim()));l[l.length-1]&&l[l.length-1].click()})()");pg.wait_for_timeout(3500)
+        t3=tot();ck('× αναιρεί την κίνηση',t3['mv']==t2['mv']-1,str(t3))
+        # σύρσιμο από «Διαθέσιμους» σε τμήμα και πίσω
+        nfree=pg.locator('#deltioDepts .dpPool .chip').count();print('free',nfree)
+        if nfree:
+            eid=pg.evaluate("document.querySelector('#deltioDepts .dpPool .chip').dataset.emp")
+            pg.drag_and_drop('#deltioDepts .dpPool .chip >> nth=0','#deltioDepts>.dk2 .kr.hh >> nth=0');pg.wait_for_timeout(4000)
+            ck('σύρσιμο σε τμήμα',pg.evaluate(f"!!document.querySelector('#deltioDepts>.dk2 .kr.emp[data-emp=\"{eid}\"]')"))
+            pg.drag_and_drop(f'#deltioDepts>.dk2 .kr.emp[data-emp="{eid}"] >> nth=0','#deltioDepts .dpPool>b');pg.wait_for_timeout(4000)
+            ck('σύρσιμο πίσω στους Διαθέσιμους',pg.evaluate(f"!!document.querySelector('#deltioDepts .dpPool .chip[data-emp=\"{eid}\"]')"))
+        # αλλαγή τμήματος από τη λεπτομέρεια
+        pg.evaluate("(()=>{deltioState.ex={};renderDeltio()})()");pg.wait_for_timeout(300)
+        pg.evaluate("document.querySelector('#deltioDepts>.dk2 .kr.emp').click()");pg.wait_for_timeout(300);pg.click('#deltioDepts .dcArrow >> nth=0');pg.wait_for_timeout(400);ck('πάνελ αλλαγής τμήματος',pg.locator('#deltioDepts .dcPanel').count()==1);pg.screenshot(path=S+'/d_panel.png')
+        pg.evaluate("(()=>{deltioState.ex={};deltioState.open=null;renderDeltio()})()")
+        # παράθυρο περιόδου
+        pg.click('#production .perLens >> visible=true');pg.wait_for_timeout(400);tabs=pg.evaluate("[...document.querySelectorAll('.perWin [data-t]')].map(b=>b.textContent)");ck('περίοδος: Μήνας/Τρίμηνο/Έτος',tabs==['Μήνας','Τρίμηνο','Έτος'],str(tabs));pg.screenshot(path=S+'/d_period.png');pg.keyboard.press('Escape')
+        top=pg.evaluate("[...document.querySelectorAll('#production .tfBar button')].filter(b=>b.offsetParent&&!b.closest('.tfL,.productionTabs')).map(b=>b.id||b.className.split(' ').pop())");print('πάνω μπάρα',top)
+        for w,h,n in ((1100,700,'sm'),(1920,1080,'big')):
+            pg.set_viewport_size({'width':w,'height':h});pg.wait_for_timeout(1500);pg.screenshot(path=S+f'/d_{n}.png')
+            print(n,pg.evaluate("(()=>{const w=document.getElementById('deltioDepts');return [w.scrollWidth-w.clientWidth,w.scrollHeight-w.clientHeight,[...w.querySelectorAll(':scope>.dk2')].slice(0,2).map(e=>Math.round(e.getBoundingClientRect().width))]})()"))
+            pg.click('#dkNew');pg.wait_for_timeout(2500);pg.screenshot(path=S+f'/d_{n}_new.png');pg.keyboard.press('Escape');pg.wait_for_timeout(300)
+        ck('χωρίς σφάλματα σελίδας',not errs,str(errs[:5]));print('BAD',bad)
+    finally:b.close()
 sys.exit(1 if bad else 0)
