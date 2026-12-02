@@ -11096,7 +11096,7 @@ const SF=(function(){
         for(let k=0;k<c.colSpan;k++)occ[col+k]=ri+(c.rowSpan||1);
         if(ci===0){
           let notFirst=col>0;
-          if(notFirst&&!c._stNF){c._stNF=true;c.style.setProperty('left','auto','important');if(!c.classList.contains('rmG'))c.style.setProperty('box-shadow','none','important');c.style.setProperty('z-index','4','important')}   /* η πρώτη υποστήλη ομάδας (rmG) κρατά την αριστερή γραμμή του περιγράμματος της ομάδας */
+          if(notFirst&&(!c._stNF||c.style.getPropertyValue('left')!=='auto')){c._stNF=true;c.style.setProperty('left','auto','important');if(!c.classList.contains('rmG'))c.style.setProperty('box-shadow','none','important');c.style.setProperty('z-index','4','important')}   /* η πρώτη υποστήλη ομάδας (rmG) κρατά την αριστερή γραμμή του περιγράμματος της ομάδας */
           else if(!notFirst&&c._stNF){c._stNF=false;c.style.removeProperty('left');c.style.removeProperty('box-shadow');c.style.removeProperty('z-index')}
         }
         col+=c.colSpan;
