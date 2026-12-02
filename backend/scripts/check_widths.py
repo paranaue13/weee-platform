@@ -14,6 +14,7 @@ CHECK = """(sel)=>{
  const bad=[],R=e=>e.getBoundingClientRect(),vis=e=>{if(!e.offsetParent)return false;const q=R(e);return q.width>30&&q.height>10};
  const nm=e=>(e.id?'#'+e.id:'')+(e.className&&typeof e.className==='string'?'.'+e.className.trim().split(/ +/).slice(0,2).join('.'):'')||e.tagName;
  const sib=e=>{const p=e.parentElement;if(!p)return false;const d=getComputedStyle(p).display;if(!/grid|flex/.test(d))return false;const q=R(e);return [...p.children].some(o=>o!==e&&vis(o)&&Math.abs(R(o).top-q.top)<q.height*0.6)};
+ const par=e=>{let p=e.parentElement;while(p&&getComputedStyle(p).display==='contents')p=p.parentElement;return p};   // γονέας με display:contents (π.χ. #recScrollPane όταν δεν κάνει scroll) δεν έχει δικό του πλαίσιο· μετράει ο πρώτος πραγματικός
  const WRAP='.prodTableWrap,.tablewrap,.sfWrap,.registryTableWrap,.sortingCatWrap';
  root.querySelectorAll('table').forEach(t=>{
   if(!vis(t)||t.closest('.hidden,[hidden]'))return;
@@ -25,14 +26,14 @@ CHECK = """(sel)=>{
   if(!sc&&!hostSc&&t.offsetWidth>w.clientWidth+3&&!/auto|scroll/.test(getComputedStyle(w).overflowX))bad.push('πίνακας '+nm(t)+': βγαίνει έξω από το πλαίσιό του κομμένος δεξιά (πίνακας '+Math.round(t.offsetWidth)+'px, πλαίσιο '+Math.round(w.clientWidth)+'px)');
   if(!sc&&w.clientWidth-t.offsetWidth>3)bad.push('πίνακας '+nm(t)+' στο '+nm(w)+': δεν πιάνει όλο το πλάτος (πίνακας '+Math.round(t.offsetWidth)+'px, πλαίσιο '+Math.round(w.clientWidth)+'px)');
   const rail=[...(w.parentElement?w.parentElement.children:[])].some(o=>o!==w&&o.offsetParent&&R(o).width>0&&R(o).width<=20&&Math.abs(R(o).top-wr.top)<5);   // στενή λωρίδα ενδείξεων (π.χ. αρνητικά) δίπλα στον πίνακα
-  const p=w.parentElement;if(!p||p===root.parentElement||sib(w)||rail)return;
+  const p=par(w);if(!p||p===root.parentElement||sib(w)||rail)return;
   const pr=R(p),cs=getComputedStyle(p),L=wr.left-pr.left-parseFloat(cs.paddingLeft||0)-parseFloat(cs.borderLeftWidth||0),Rr=pr.right-wr.right-parseFloat(cs.paddingRight||0)-parseFloat(cs.borderRightWidth||0);
   if(Math.abs(L-Rr)>3&&!sc)bad.push('πίνακας '+nm(t)+': ανόμοια περιθώρια αριστερά/δεξιά ('+Math.round(L)+'px / '+Math.round(Rr)+'px) μέσα στο '+nm(p));
   if(wr.right>pr.right+1||wr.left<pr.left-1)bad.push('πίνακας '+nm(t)+': βγαίνει έξω από το '+nm(p));
  });
  root.querySelectorAll('.card').forEach(c=>{
   if(!vis(c)||c.closest('.hidden')||c.matches('.tfBar'))return;   // B18: η κοινή μπάρα καρτελών απλώνει σκόπιμα ως τις άκρες
-  const p=c.parentElement;if(!p||sib(c))return;const pr=R(p),cr=R(c),cs=getComputedStyle(p);
+  const p=par(c);if(!p||sib(c))return;const pr=R(p),cr=R(c),cs=getComputedStyle(p);
   if(c.scrollWidth>c.clientWidth+2&&getComputedStyle(c).overflowX==='visible'&&c.scrollWidth>cr.width+2)bad.push('κάρτα '+nm(c)+': περιεχόμενο κομμένο δεξιά');
   const L=cr.left-pr.left-parseFloat(cs.paddingLeft||0)-parseFloat(cs.borderLeftWidth||0),Rr=pr.right-cr.right-parseFloat(cs.paddingRight||0)-parseFloat(cs.borderRightWidth||0);
   if(Math.abs(L-Rr)>3&&Math.abs(L)+Math.abs(Rr)>0&&cr.width<pr.width-6)bad.push('κάρτα '+nm(c)+': ανόμοια περιθώρια αριστερά/δεξιά ('+Math.round(L)+'px / '+Math.round(Rr)+'px) μέσα στο '+nm(p));

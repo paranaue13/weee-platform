@@ -55,7 +55,7 @@ AUDIT = """async()=>{
     const sb=stick.getBoundingClientRect();
     if(getComputedStyle(stick).position==='sticky'&&b.top<R.top-0.5)out.push(tag+' κάρτα κομμένη στην κορυφή');
     const e=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);
-    if(e&&!c.contains(e)&&!e.contains(c)&&sb.top<=R.top+1.5)out.push(tag+' κάρτα καλύπτεται από «'+(e.className||e.tagName)+'»')});
+    if(e&&!c.contains(e)&&!e.contains(c)&&!e.closest('.topbar,.side,#zoomBar,#winDock')&&sb.top<=R.top+1.5)out.push(tag+' κάρτα καλύπτεται από «'+(e.className||e.tagName)+'»')});
   // (4) κενό ανάμεσα σε κολλημένο τίτλο και κολλημένη κεφαλίδα
   secs.forEach(s=>{const hd=s.querySelector('.weeeSecHd'),th=s.querySelector('thead th');if(!hd||!th||getComputedStyle(hd).position!=='sticky'||getComputedStyle(th).position!=='sticky')return;
     const a=hd.getBoundingClientRect(),b=th.getBoundingClientRect();

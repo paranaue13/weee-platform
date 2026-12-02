@@ -1833,7 +1833,7 @@ body[data-theme="dark"]{--pin:#E8906F;--col-sep:rgba(255,255,255,.09)}
 .medForm .btn.danger[disabled]{opacity:.4;cursor:not-allowed}
 /* Μητρώα → Μεταφορείς: λίστα αριστερά, κάρτα (στοιχεία + containers) δεξιά */
 #carriers .carrMd{display:grid;grid-template-columns:minmax(380px,34%) minmax(0,1fr);gap:14px;margin-top:12px;align-items:start}
-#carriers .carrSide{border:1px solid var(--line);border-radius:var(--r-box);overflow:hidden;background:var(--surface)}
+#carriers .carrSide{border:1px solid var(--line);border-radius:var(--r-box);overflow:auto;background:var(--surface)}
 #carriers .carrTbl{width:100%;border-collapse:collapse;table-layout:fixed}
 #carriers .carrTbl th,#carriers .carrTbl td{white-space:normal;text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:middle}
 #carriers .carrTbl th{background:var(--surface-2);color:var(--fg-3,#74777f);font-weight:600}
@@ -2813,7 +2813,7 @@ body[data-theme="dark"] #weee .stockTable tbody tr.weeeCatTot td{background:#223
 <section id="master" class="view hidden"><div class="card masterSticky"><h3>Μητρώα</h3><div class="tabs"><button class="tab mtab active" data-mtab="suppliers">Προμηθευτές</button><button class="tab mtab" data-mtab="clients">Πελάτες</button><button class="tab mtab" data-mtab="carriers">Μεταφορείς</button><button class="tab mtab" data-mtab="partners">Συνεργάτες</button><button class="tab mtab" data-mtab="mediaM">Μέσα συλλογής</button><button class="tab mtab" data-mtab="weeeNamesM">ΑΗΗΕ</button><button class="tab mtab" data-mtab="materialsM">Υλικά</button><button class="tab mtab" data-mtab="departmentsM">Τμήματα</button><button class="tab mtab" data-mtab="employeesM">Εργαζόμενοι</button></div></div>
 <div id="suppliers" class="mpanel card"><h3>Προμηθευτές</h3><div class="masterTools"><input class="masterSearch" id="supplierSearch" placeholder="Αναζήτηση προμηθευτή, ΑΦΜ, ονομασίας…"><button class="btn" id="supplierCreate">+ Δημιουργία</button><span class="muted"><span id="supplierCheckedCount">0</span> επιλεγμένα</span><button class="btn alt" id="supplierMergeBtn" disabled>Συγχώνευση</button></div><div class="registryTableWrap"><table class="registryTable"><thead><tr><th><input type="checkbox" id="supplierCheckAll"></th><th>Επωνυμία</th><th>Διακριτικός τίτλος</th><th>ΑΦΜ</th><th>Τηλέφωνο</th><th>Κατάσταση</th></tr></thead><tbody id="supplierRows"></tbody></table></div></div>
 <div id="clients" class="mpanel card hidden"><h3>Πελάτες</h3><div class="masterTools"><input class="masterSearch" id="clientSearch" placeholder="Αναζήτηση πελάτη, ΑΦΜ, ονομασίας…"><button class="btn" id="clientCreate">+ Δημιουργία</button><span class="muted"><span id="clientCheckedCount">0</span> επιλεγμένα</span><button class="btn alt" id="clientMergeBtn" disabled>Συγχώνευση</button></div><div class="registryTableWrap"><table class="registryTable"><thead><tr><th><input type="checkbox" id="clientCheckAll"></th><th>Επωνυμία</th><th>Διακριτικός τίτλος</th><th>ΑΦΜ</th><th>Τηλέφωνο</th><th>Κατάσταση</th></tr></thead><tbody id="clientRows"></tbody></table></div></div>
-<div id="carriers" class="mpanel card hidden"><h3>Μεταφορείς</h3><div class="masterTools"><input class="masterSearch" id="carrierSearch" placeholder="Αναζήτηση μεταφορέα, ΑΦΜ, ονομασίας…"><button class="btn" id="carrierCreate">+ Δημιουργία</button><span class="muted"><span id="carrierCheckedCount">0</span> επιλεγμένα</span><button class="btn alt" id="carrierMergeBtn" disabled>Συγχώνευση</button></div><div class="carrMd"><div class="carrSide"><table class="carrTbl"><colgroup><col style="width:36px"><col><col style="width:68px"><col style="width:112px"></colgroup><thead><tr><th class="carrCkC"><input type="checkbox" id="carrierCheckAll" title="Επιλογή όλων"></th><th>Μεταφορέας<label for="carrierCheckAll" class="carrAllTxt">Επιλογή όλων</label></th><th class="carrN">Cont.</th><th>Κατάσταση</th></tr></thead><tbody id="carrierList"></tbody></table></div><div class="carrCard" id="carrierCard"></div></div></div>
+<div id="carriers" class="mpanel card hidden"><h3>Μεταφορείς</h3><div class="masterTools"><input class="masterSearch" id="carrierSearch" placeholder="Αναζήτηση μεταφορέα, ΑΦΜ, ονομασίας…"><button class="btn" id="carrierCreate">+ Δημιουργία</button><span class="muted"><span id="carrierCheckedCount">0</span> επιλεγμένα</span><button class="btn alt" id="carrierMergeBtn" disabled>Συγχώνευση</button></div><div class="carrMd"><div class="carrSide registryTableWrap"><table class="carrTbl"><colgroup><col style="width:36px"><col><col style="width:68px"><col style="width:112px"></colgroup><thead><tr><th class="carrCkC"><input type="checkbox" id="carrierCheckAll" title="Επιλογή όλων"></th><th>Μεταφορέας<label for="carrierCheckAll" class="carrAllTxt">Επιλογή όλων</label></th><th class="carrN">Cont.</th><th>Κατάσταση</th></tr></thead><tbody id="carrierList"></tbody></table></div><div class="carrCard" id="carrierCard"></div></div></div>
 <div id="partners" class="mpanel card hidden"><h3>Συνεργάτες</h3><div class="masterTools"><input class="masterSearch" id="partnerSearch" placeholder="Αναζήτηση συνεργάτη, ΑΦΜ, ονομασίας…"><button class="btn" id="partnerCreate">+ Δημιουργία</button><span class="muted"><span id="partnerCheckedCount">0</span> επιλεγμένα</span><button class="btn alt" id="partnerMergeBtn" disabled>Συγχώνευση</button></div><div class="registryTableWrap"><table class="registryTable"><thead><tr><th><input type="checkbox" id="partnerCheckAll"></th><th>Επωνυμία</th><th>Διακριτικός τίτλος</th><th>ΑΦΜ</th><th>Τηλέφωνο</th><th>Κατάσταση</th></tr></thead><tbody id="partnerRows"></tbody></table></div></div>
 <div id="mediaM" class="mpanel card hidden"><h3>Μέσα συλλογής</h3><div class="masterTools"><input class="masterSearch" id="mediumSearch" placeholder="Αναζήτηση μέσου…"><button class="btn alt" data-history="collection_medium">Ιστορικό αλλαγών</button></div><div class="mediaMd"><div class="mediaSide" id="medTypeButtons"></div><div class="mediaDet" id="mediumDet"></div></div></div>
 <div id="weeeNamesM" class="mpanel card hidden"><h3>ΑΗΗΕ</h3><div class="masterTools"><input class="masterSearch" id="weeeSearch" placeholder="Αναζήτηση κωδικού, περιγραφής HER ή ΕΚΑ…"><button class="btn" id="weeeCreate">+ Δημιουργία</button><span class="muted"><span id="weeeCheckedCount">0</span> επιλεγμένα</span><button class="btn alt" id="weeeBulkEditBtn" disabled>Επεξεργασία</button><button class="btn alt" data-history="weee_category">Ιστορικό αλλαγών</button></div><div class="registryTableWrap"><table class="registryTable weeeRegistryTable"><thead><tr><th><input type="checkbox" id="weeeCheckAll"></th><th>Κωδικός / Επίσημη περιγραφή</th><th>Περιγραφή HER</th><th>Μέσο βάρος</th><th>Δικές μας υποκατηγορίες</th><th>Επεξεργάσιμο</th><th>Κατάσταση</th></tr></thead><tbody id="weeeNameRows"></tbody></table></div></div>
@@ -4354,7 +4354,7 @@ function stickyStackFooter(tfootId){
 // Κάθε .prodTableWrap γεμίζει ακριβώς τον διαθέσιμο χώρο μέχρι το κάτω μέρος του παραθύρου (χωρίς κενό και χωρίς δεύτερο scroll)
 // Πίνακες Μητρώων (εκτός Μεταφορέων που έχουν ένα scroll σελίδας): το πλαίσιο παίρνει όλο το διαθέσιμο ύψος, ώστε η οριζόντια μπάρα scroll να φαίνεται πάντα μέσα στο παράθυρο
 function fitRegistry(){let rz=(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--vz'))||1)*pzOf(),zb=document.getElementById('zoomBar'),bh=zb?zb.offsetHeight:0;
-  document.querySelectorAll('#master .mpanel:not(#carriers) .registryTableWrap').forEach(w=>{if(!w.offsetParent)return;let top=w.getBoundingClientRect().top,h=Math.floor((window.innerHeight-top-bh-6)/rz);w.style.maxHeight=Math.max(200,h)+'px'})}
+  document.querySelectorAll('#master .mpanel:not(#carriers) .registryTableWrap,#master #carriers .carrSide').forEach(w=>{if(!w.offsetParent)return;let top=w.getBoundingClientRect().top,h=Math.floor((window.innerHeight-top-bh-6)/rz);w.style.maxHeight=Math.max(200,h)+'px'})}
 function fitWeee(){let v=document.getElementById('weee');if(!v||!v.offsetParent)return;let rz=pzOf(),rzT=(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--vz'))||1)*rz,zb=document.getElementById('zoomBar'),bh=zb?zb.offsetHeight:0,hh=Math.floor((window.innerHeight-v.getBoundingClientRect().top-bh)/rz);
   if(hh>=260)v.style.height=hh+'px';else v.style.removeProperty('height');
   const H=e=>e?e.getBoundingClientRect().height/rz:0;      // ακριβές (δεκαδικό) ύψος σε τοπικά px (όχι στρογγυλεμένο offsetHeight)
@@ -5756,7 +5756,7 @@ $('invYearNext').onclick=()=>{invYear++;loadInventoryCount()};
 // ===== Απογραφή › Αποθέματα (ΑΗΗΕ / Υλικά): διορθωμένα αποθέματα 31-12 =====
 // Κάθε υποκαρτέλα έχει ΔΙΚΟ ΤΗΣ έτος. Το διορθωμένο 2025 γίνεται αρχικό απόθεμα 1/1/2026 (server: /inventory/year-corrections).
 let invTab='analysis',invSub='weee',invSSubOn=false,invSYear={weee:new Date().getFullYear(),mat:new Date().getFullYear()},invSRows=[],invSSeq=0,invSMsgT=0;
-const INV_MAT_TABS=[['AXIOPOIISIMA','Αξιοποιήσιμα Υλικά'],['EIDIKIS_DIACHEIRISIS','Υλικά Ειδικής Διαχείρισης'],['PLAKETES','Πλακέτες'],['APORRIPSI','Υλικά προς Απόρριψη'],['PRESS','Πρέσα'],['COMMERCIAL','Εμπορικά']];
+const invMatTabs=()=>LM_TABS.filter(t=>t[0]!=='ALL'&&t[0]!=='NOMAT').map(t=>[t[0],t[1]]);   // καρτέλες Υλικών από τον πίνακα material_tabs (μέσω LM_TABS), όχι γραμμένες εδώ
 const invSFmt=n=>Number(n).toLocaleString('el-GR',{maximumFractionDigits:3});
 // εμφάνιση κελιού: 0 = κενό, αρνητικό = κόκκινο «pill» όπως στην υπόλοιπη εφαρμογή (μόνο εμφάνιση)
 function invSNum(n){n=Math.round(Number(n)*1000)/1000;if(!n||!isFinite(n))return '';let s=invSFmt(n);return n<0?`<span class="negKgCell">${s}</span>`:s}
@@ -5777,7 +5777,7 @@ async function invSCollectMat1(y){
   let sv={p:readyState.period,c:readyState.cursor,r:readyState.customRange,g:readyState.activeGroup,so:readyStockOnly},out=[];
   readyState.period='year';readyState.cursor=new Date(y,0,1);readyState.customRange=null;readyStockOnly=false;window.__invCollect=true;
   try{
-    for(const [code,name] of INV_MAT_TABS){
+    for(const [code,name] of invMatTabs()){
       readyState.activeGroup=code;readyState.snap=null;
       try{code==='PRESS'?await loadReadyPress():code==='COMMERCIAL'?await loadReadyComm():await loadReadyMaterials()}catch(e){console.error('inv snap',code,e)}
       out.push({code,name,cols:(readyState.snap&&readyState.snap.cols)||[]});
@@ -15396,7 +15396,7 @@ html body #app #dashboard .pbtn{background-color:#fff!important;background-image
 </style>
 <style id="b83Css">
 /* B83: Απογραφή / Μητρώα — η κάθετη μπάρα κύλισης του πίνακα βγαίνει ΕΞΩ από το πλαίσιο, δεξιά, στην άκρη του παραθύρου (όπως στην Αποθήκη ΑΗΗΕ)· ο πίνακας κυλά όπως πριν */
-html body :is(#invTableWrap,#invTableWrapS,#master .registryTableWrap,#recAnalysis .raL .prodTableWrap):not(.carrCtrWrap)::-webkit-scrollbar:vertical{width:0;height:0}
+html body :is(#invTableWrap,#invTableWrapS,#master .registryTableWrap,#recAnalysis .raL .prodTableWrap):not(.carrCtrWrap):not(.b83Native)::-webkit-scrollbar:vertical{width:0;height:0}
 .b83Bar{position:fixed;z-index:40;width:12px;background:transparent;user-select:none;touch-action:none}
 .b83Bar.off{display:none}
 .b83Bar>i{position:absolute;left:3px;right:1px;border-radius:6px;background:#BDBDBD;cursor:default}
@@ -15418,8 +15418,9 @@ html body :is(#invTableWrap,#invTableWrapS,#master .registryTableWrap,#recAnalys
     return st}
   function sync(){q=0;const seen=new Set();
     document.querySelectorAll(SEL).forEach(w=>{seen.add(w);const st=map.get(w)||mk(w),r=w.getBoundingClientRect(),vis=!!w.offsetParent&&r.height>40,over=w.scrollHeight>w.clientHeight+1;
-      if(!vis||!over){if(!st.b.classList.contains('off'))st.b.classList.add('off');return}
-      const right=document.documentElement.clientWidth;
+      const right=document.documentElement.clientWidth,tight=vis&&(r.right>right-12+1||(()=>{const u=document.elementsFromPoint(right-6,Math.round(r.top+Math.min(r.height/2,60))).find(e=>!e.classList.contains('b83Bar'));return !!u&&!w.contains(u)&&!!u.closest('table,.card,.prodTableWrap,.tablewrap,.registryTableWrap')})());   /* δεν υπάρχει περιθώριο 12px δεξιά του πίνακα: η εξωτερική μπάρα θα κάλυπτε την τελευταία στήλη → δείχνει η κανονική μπάρα του πίνακα */
+      if(w.classList.contains('b83Native')!==tight)w.classList.toggle('b83Native',tight);
+      if(!vis||!over||tight){if(!st.b.classList.contains('off'))st.b.classList.add('off');return}
       if(st.b.classList.contains('off'))st.b.classList.remove('off');const sv=(k,v)=>{if(st.b.style[k]!==v)st.b.style[k]=v};sv('left',(right-12)+'px');sv('top',Math.round(r.top)+'px');sv('height',Math.round(r.height)+'px');
       const H=r.height,ratio=w.clientHeight/w.scrollHeight,th=Math.max(44,Math.round(H*ratio)),max=w.scrollHeight-w.clientHeight,pos=max>0?w.scrollTop/max*(H-th):0;
       {const a=th+'px',b2=Math.round(pos)+'px';if(st.t.style.height!==a)st.t.style.height=a;if(st.t.style.top!==b2)st.t.style.top=b2}});

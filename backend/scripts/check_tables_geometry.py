@@ -85,7 +85,7 @@ JS_FILL = """()=>{const out=[];
   // sticky γραμμές συνόλων: όχι border-collapse:collapse
   if(t.tFoot&&[...t.tFoot.rows].some(r=>[...r.cells].some(c=>getComputedStyle(c).position==='sticky'))&&getComputedStyle(t).borderCollapse==='collapse')out.push(name+': sticky γραμμές συνόλων με border-collapse:collapse');
   if(t.hasAttribute('data-datefill')){
-    const zb=document.getElementById('zoomBar'),exp=Math.max(wr.top+220,innerHeight-(zb?zb.offsetHeight:0));
+    const zb=document.getElementById('zoomBar'),need=(t.tFoot&&t.tFoot.rows.length)?Math.ceil((t.tHead?t.tHead.offsetHeight:0)+t.tFoot.offsetHeight+38):0,exp=Math.max(wr.top+220,wr.top+need,innerHeight-(zb?zb.offsetHeight:0));   /* ΚΗ-2: το πλαίσιο δεν μικραίνει κάτω από κεφαλίδα + ΟΛΟ το κάτω μπλοκ (η σελίδα κάνει scroll) */
     if(Math.abs(wr.bottom-exp)>3)out.push(name+': το πλαίσιο του πίνακα δεν φτάνει στο κάτω άκρο του διαθέσιμου χώρου ('+Math.round(wr.bottom)+'px αντί '+Math.round(exp)+'px)');
   }
  }

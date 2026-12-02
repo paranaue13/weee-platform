@@ -29,6 +29,7 @@ ALLOWED = [
     ('static/desktop_v11.html', 'writeGroup', 'ειδικός κανόνας Πλακετών'),
     ('static/desktop_v11.html', "b.dataset.readygroup==='PRESS'", 'κουμπιά που δεν δέχονται σύρσιμο (Πρέσα/Πλακέτες/Αποθήκη/Εμπορικά)'),
     ('static/desktop_v11.html', 'readyRenderTabs', 'δίχτυ ασφαλείας ενεργής καρτέλας'),
+    ('static/desktop_v11.html', "group:t.code==='PLAKETES'", 'ειδικός κανόνας Πλακετών: ομάδα Ειδικής Διαχείρισης στην Απογραφή'),
 ]
 SKIP_FILE_PARTS = ('BROKEN',)
 
