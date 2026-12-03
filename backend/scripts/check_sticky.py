@@ -40,7 +40,7 @@ JS_SCAN = r"""([label,rootSel])=>{
   for(const t of tabs){
     const nm=desc(t);
     if(t.tHead&&t.tHead.rows.length){
-      const cells=[...t.tHead.rows[0].cells].filter(c=>c.offsetParent!==null);
+      const cells=[...(t.tHead.rows[0]?t.tHead.rows[0].cells:[])].filter(c=>c.offsetParent!==null);
       if(!cells.length)continue;
       const probes=tabs.length>1?[0.3,0.6,1]:[1];
       for(const f of probes){
@@ -91,7 +91,7 @@ JS_SCAN = r"""([label,rootSel])=>{
   const stk=[...el.querySelectorAll('th,td,'+HEAD_SEL)].filter(x=>nearest(x)===el&&getComputedStyle(x).position==='sticky').slice(0,400);
   const transp=stk.find(x=>{const bg=getComputedStyle(x).backgroundColor;return bg==='rgba(0, 0, 0, 0)'||bg==='transparent'});
   if(transp){rec.head=false;rec.notes.push('sticky στοιχείο με διαφανές φόντο ('+desc(transp)+')')}
-  if(rec.head===null&&tabs.length&&tabs.every(t=>!t.tHead||[...t.tHead.rows[0].cells].every(c=>getComputedStyle(c).position==='sticky')))rec.head=tabs.some(t=>t.tHead)?true:null;   // πολλοί πίνακες στο ίδιο scroll: κάθε κεφαλίδα είναι sticky μέσα στον πίνακά της
+  if(rec.head===null&&tabs.length&&tabs.every(t=>!t.tHead||[...(t.tHead.rows[0]?t.tHead.rows[0].cells:[])].every(c=>getComputedStyle(c).position==='sticky')))rec.head=tabs.some(t=>t.tHead)?true:null;   // πολλοί πίνακες στο ίδιο scroll: κάθε κεφαλίδα είναι sticky μέσα στον πίνακά της
   window.scrollTo(0,wy);
   out.push(rec);
  }
