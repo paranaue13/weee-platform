@@ -14166,7 +14166,6 @@ body[data-theme="dark"] .sortingKpiCard .sortingKpiIcon{background:#1d2633!impor
 #production .dkBar label.dlOnly{display:flex!important;white-space:nowrap;font-size:13px}
 #deltioDayStrip{display:grid;grid-template-columns:repeat(var(--dlN,31),minmax(22px,1fr));gap:3px;margin:0 0 10px;overflow-x:auto;padding:0 0 2px}
 #deltioDayStrip .receiptCalendarDay{aspect-ratio:auto;height:40px;min-width:0;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:13px;line-height:1;position:relative}
-#deltioDayStrip .receiptCalendarDay.has::after{content:"";position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:#2a9d8f;box-shadow:0 0 0 1.5px #fff}
 </style>
 <script id="b8DlJs">
 (function(){
@@ -14182,7 +14181,7 @@ body[data-theme="dark"] .sortingKpiCard .sortingKpiIcon{background:#1d2633!impor
     if(busy[ym]||(marks[ym]&&!force))return;busy[ym]=1;
     const [y,m]=ym.split('-').map(Number),st=ym+'-01',en=iso(new Date(y,m,0));
     try{const [att,ent]=await Promise.all([api(`/production/attendance/range?start=${st}&end=${en}`).catch(()=>[]),api(`/production/work-entries?start=${st}&end=${en}`).catch(()=>[])]);
-      const set=new Set();(att||[]).forEach(a=>set.add(String(a.work_date||'').slice(0,10)));(ent||[]).filter(e=>e.active!==false).forEach(e=>set.add(String(e.work_date||'').slice(0,10)));
+      const set=new Set(),prod=new Set();(att||[]).forEach(a=>set.add(String(a.work_date||'').slice(0,10)));(ent||[]).filter(e=>e.active!==false).forEach(e=>{const d=String(e.work_date||'').slice(0,10);set.add(d);prod.add(d)});set.prod=prod;
       marks[ym]=set}finally{busy[ym]=0}
     paint();
   }
@@ -14193,7 +14192,7 @@ body[data-theme="dark"] .sortingKpiCard .sortingKpiIcon{background:#1d2633!impor
     const t=$('deltioPeriodTitle');if(t)t.textContent=cur.toLocaleDateString('el-GR',{month:'long',year:'numeric'});
     st.style.setProperty('--dlN',n);
     let h='';for(let i=1;i<=n;i++){const dt=new Date(y,m,i),s=iso(dt);
-      h+=`<button type="button" class="receiptCalendarDay${mk.has(s)?' has':''}${s===td?' today':''}${s===sel?' selected':''}" data-date="${s}" title="${dt.toLocaleDateString('el-GR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}${mk.has(s)?' · υπάρχει δελτίο':''}">${i}<small>${WD[dt.getDay()]}</small></button>`}
+      h+=`<button type="button" class="receiptCalendarDay${mk.has(s)?' has':''}${mk.prod&&mk.prod.has(s)?' stg-done':''}${s===td?' today':''}${s===sel?' selected':''}" data-date="${s}" title="${dt.toLocaleDateString('el-GR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}${mk.has(s)?' · υπάρχει δελτίο':''}">${i}<small>${WD[dt.getDay()]}</small></button>`}
     st.innerHTML=h;
     if(!marks[ym])loadMarks(ym);
   }
@@ -16183,7 +16182,7 @@ html body #sortingDetail .sfTable thead th{top:calc((var(--sfTop,0px) + var(--sf
 .prodSegment.perHidden,#shipHistRangeBtn,.perOff{display:none!important}
 html body #app .view .tfBar.tfBar{justify-content:flex-end!important}
 html body #app #weee .tfBar .topRight>.prodPeriodNav,html body #app #weee .tfBar .topRight>.prodPeriodNav+.perLens{order:9}
-html body #app .view .tfBar.tfBar>.topRight.tfR.tfR:has(.prodPeriodNav){justify-content:flex-end!important;margin-left:auto!important}
+html body #app .view .tfBar.tfBar>.topRight.tfR.tfR:has(.prodPeriodNav){justify-content:flex-end!important;margin-left:0!important}
 html body #app .tfBar>.topRight:has(.prodPeriodNav)>.productionPeriod,html body #app .tfBar>.topRight:has(.prodPeriodNav)>div:last-child{justify-content:flex-end}
 html body #app .tfBar>.tfL{margin-right:auto!important}
 html body #app .tfBar>.tfR.tfFirst{margin-left:0!important}
@@ -16193,8 +16192,8 @@ html body #app .perLens{flex:0 0 40px!important;width:40px!important;min-width:4
 .perLens svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
 .perLens.on{background:var(--accent,#3f5f8f);border-color:var(--accent,#3f5f8f);color:#fff}
 .prodPeriodNav.hidden+.perLens,#recDayNav.hidden+.perLens{display:none}
-#shipHistPer{display:inline-flex;align-items:center;gap:8px}#shipHistPer.hidden{display:none}
-html body #app #receipts .receiptSearchRow{display:flex;align-items:center;gap:8px}html body #app #receipts .receiptSearchRow>#receiptSearch{flex:1 1 auto;min-width:0}html body #app #receipts .receiptSearchRow>.btn{flex:none}
+#shipHistPer{display:inline-flex;align-items:center;gap:10px}#shipHistPer.hidden{display:none}
+html body #app #receipts .receiptSearchRow{display:flex;align-items:center;gap:10px}html body #app #receipts .receiptSearchRow>#receiptSearch{flex:1 1 auto;min-width:0}html body #app #receipts .receiptSearchRow>.btn{flex:none}
 .perWin{position:fixed;z-index:100002;width:520px;max-width:calc(100vw - 16px);max-height:calc(100vh - 24px);display:flex;flex-direction:column;background:var(--surface,#fff);color:var(--fg,#1a1b20);border:1px solid var(--line,#d9e0ee);border-radius:10px;box-shadow:0 12px 36px rgba(0,0,0,.28);overflow:hidden}
 .perWin .perHd{flex:none;height:48px;border-bottom:2px solid #DA6F01;display:flex;align-items:center;justify-content:space-between;padding:0 12px 0 20px}
 .perWin .perHd b{font-size:17px;font-weight:500}
@@ -16325,7 +16324,7 @@ html body .perWin .perOpt.sel{background:var(--accent,#3f5f8f);border-color:var(
 </script>
 <style id="b172Css">
 /* B172: Υλικά — «+ Εξαγωγή υλικών» αριστερά της «Προβολής», και τα δύο στη δεξιά άκρη */
-#readyActRow{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+#readyActRow{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-bottom:12px;flex-wrap:wrap}
 #readyActRow>#readyStockOnlyWrap{margin-right:auto}
 #ready:not(.isWh) #readyActRow .pvRow:has(#whInvToggle),#ready:not(.isWh) #whDemoDelete{display:none!important}
 /* B172: Παραγωγή ανά ΑΗΗΕ — αναζήτηση αριστερά, «Προβολή» στη δεξιά άκρη */
@@ -16433,5 +16432,16 @@ html body #deltioKpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(
 #deltioDepts .dcOver{outline:2px dashed var(--b3-pri,#144A52);outline-offset:-2px}
 .dkOv{display:block;padding:0}html body .dkOv .dkPn{position:fixed;max-width:none}
 #productionDeltioPanel .pvPop .dkPvHd{display:flex;align-items:center;gap:12px;padding:0 0 8px;margin-bottom:6px;border-bottom:2px solid #DA6F01}#productionDeltioPanel .pvPop .dkPvHd b{font-size:15px}
+</style>
+<style id="b179Css">
+/* B179: ίδιο κενό 10px ανάμεσα στα κουμπιά· στην πάνω μπάρα όλα τα δεξιά μαζί (η «Αναφορά» κολλητά στην περίοδο) */
+html body #app .view .tfBar.tfBar{column-gap:10px!important}
+html body #app .view .tfBar.tfBar>.tfR.tfR{margin-left:0!important;margin-right:0!important}
+html body #app .view .tfBar.tfBar>div.tfR.tfR:not(.prodPeriodNav){padding-left:0!important}
+html body #app .view .tfBar.tfBar :is(div.tfR:not(.prodPeriodNav),.pageActions,.receiptActionButtons,.ovPeriod,#ldActions,#shipHistPer,#deltioPeriodBox,#productionPeriodBox){column-gap:10px!important}
+/* τα άδεια περιτυλίγματα των κρυμμένων επιλογέων περιόδου δεν πιάνουν δεύτερο κενό */
+html body #app .view .tfBar .tfR div:not([id]):not(.ovPeriod):has(>.prodSegment.perHidden):not(:has(>.prodPeriodNav)){display:none!important}
+html body #app .view .uniSubRow{column-gap:10px!important}
+html body .dkMb{margin:0 10px 10px 0}
 </style>
 </body></html>
