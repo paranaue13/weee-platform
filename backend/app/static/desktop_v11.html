@@ -6959,8 +6959,8 @@ function winClamp(p){if(!p||p.classList.contains('popupMax')||p.classList.contai
     let s=items.map(x=>[x.k,x.t,x.s,x.min?1:0,top&&top.k===x.k?1:0].join('|')).join('¦')+'§'+P.map(x=>[x.kind,x.rid,x.loadId,x.t,x.s].join('|')).join('¦')+'§'+(grouped?1:0);
     let cnt=items.length+(grouped?[...new Set(P.map(x=>x.kind))].length:P.length);
     if(s===sig&&d.children.length===cnt)return;sig=s;
-    let h=items.map(x=>`<button type="button" class="wChip${top&&top.k===x.k?' a':''}${x.min?' m':''}" data-k="${x.k}" title="${esc(x.t+(x.s?' · '+x.s:''))}"><b>${esc(x.t)}</b><small>${esc(x.s)||'&nbsp;'}</small></button>`).join('');
-    if(!grouped)h+=P.map((x,i)=>`<button type="button" class="wChip p" data-p="${i}" title="${esc(x.t+(x.s?' · '+x.s:''))}"><b>${esc(x.t)}</b><small>${esc(x.s)||'&nbsp;'}</small></button>`).join('');
+    let h=items.map(x=>`<button type="button" class="wChip${top&&top.k===x.k?' a':''}${x.min?' m':''}" data-k="${x.k}" title="${esc(x.t+(x.s?' · '+x.s:''))}"><b>${esc(x.t)}</b>${x.s?'<small>'+esc(x.s)+'</small>':''}</button>`).join('');
+    if(!grouped)h+=P.map((x,i)=>`<button type="button" class="wChip p" data-p="${i}" title="${esc(x.t+(x.s?' · '+x.s:''))}"><b>${esc(x.t)}</b>${x.s?'<small>'+esc(x.s)+'</small>':''}</button>`).join('');
     else h+=[['sort','Ταξινομήσεις'],['rec','Παραλαβές']].map(([k,l])=>{let n=P.filter(x=>x.kind===k).length;return n?`<button type="button" class="wChip gp" data-g="${k}"><b>${l}</b><small>${n} παράθυρα</small><i>${n}</i></button>`:''}).join('');
     d.innerHTML=h;
   }
@@ -15053,7 +15053,7 @@ html body #receiptForm .recFoot>.floatPanelActions{margin:0!important;padding:0!
     /* B164: αριθμός αριστερά · όνομα στη μέση (κόβεται με «…») · κιλά πάντα ορατά δεξιά, πριν το βελάκι */
     const setInfo=rest=>{rest=rest||'';info.title=rest;const m=/^(.*?)(?:\s·\s)?([\d.,]+\s?kg)$/.exec(rest);info.textContent='';if(!rest)return;
       const n=document.createElement('span');n.className='n';n.textContent=m?m[1]:rest;info.appendChild(n);if(m){const k=document.createElement('span');k.className='k';k.textContent=m[2];info.appendChild(k)}};
-    const fitNum=()=>{const c=G.get.call(inp);if(info.childNodes.length&&c){inp.style.flex='0 0 auto';inp.style.width='calc('+(String(c).length+1)+'ch + 18px)'}else{inp.style.flex='';inp.style.width=''}};
+    const fitNum=()=>{const c=G.get.call(inp);if(info.childNodes.length&&c){inp.style.setProperty('flex','0 0 auto','important');inp.style.setProperty('width','calc('+(String(c).length+1)+'ch + 14px)','important')}else{inp.style.removeProperty('flex');inp.style.removeProperty('width')}};
     const own=Object.getOwnPropertyDescriptor(inp,'value');const G=own&&own.get?own:D;   // αν το πεδίο έχει ήδη δικό του value (π.χ. B8), το σεβόμαστε
     Object.defineProperty(inp,'value',{configurable:true,get(){return G.get.call(this)},set(v){const [c,rest]=splitLbl(v);inp.dataset.full=v==null?'':String(v);G.set.call(this,c);setInfo(rest);fitNum()}});
     inp.value=G.get.call(inp);   // ό,τι υπάρχει ήδη
@@ -16443,5 +16443,30 @@ html body #app .view .tfBar.tfBar :is(div.tfR:not(.prodPeriodNav),.pageActions,.
 html body #app .view .tfBar .tfR div:not([id]):not(.ovPeriod):has(>.prodSegment.perHidden):not(:has(>.prodPeriodNav)){display:none!important}
 html body #app .view .uniSubRow{column-gap:10px!important}
 html body .dkMb{margin:0 10px 10px 0}
+</style>
+<style id="b180Css">
+/* B180 · Νέα Παραλαβή: ο αριθμός του κάδου παίρνει μόνο όσο χώρο χρειάζεται, το υπόλοιπο ανήκει στο όνομα μεταφορέα (το «…» μόνο όταν πραγματικά δεν χωράει) */
+html body #receiptForm .comboAction>:is(#incomingCtrText,#outgoingCtrText)[style*="width"]{flex:0 0 auto!important}
+html body #receiptForm .b24CtrInfo{gap:6px;padding:0 4px 0 0}
+html body #receiptForm .b24CtrInfo>.n{font-size:12.5px}
+html body #receiptForm .comboAction>.comboDrop:is([data-combo-target="incomingCtrText"],[data-combo-target="outgoingCtrText"]){width:26px!important;min-width:26px!important;flex:0 0 26px!important}
+/* B180 · ελαχιστοποιημένα παράθυρα: κείμενο στη μέση, 3D όψη (σκιά + πιο σκούρα κάτω ακμή), επιλεγμένο πετρόλ */
+html body #winDock .wChip{justify-content:center!important;border-bottom-width:3px!important;border-bottom-color:#B4BFD3!important;background-image:linear-gradient(rgba(255,255,255,.55),rgba(20,34,43,.04))!important;box-shadow:0 2px 4px rgba(20,34,43,.18),inset 0 1px 0 rgba(255,255,255,.8)!important}
+html body #winDock .wChip.m{border-style:solid!important}
+html body #winDock .wChip.a{background-color:#144A52!important;background-image:linear-gradient(#1D6068,#144A52)!important;border-color:#0F3A41!important;border-bottom-color:#0B2C32!important;color:#fff!important;box-shadow:0 2px 4px rgba(20,34,43,.3),inset 0 1px 0 rgba(255,255,255,.18)!important}
+html body #winDock .wChip.a b{color:#fff!important}
+html body #winDock .wChip.a small{color:rgba(255,255,255,.8)!important}
+/* B180 · κάρτες: η σκιά ΜΟΝΟ έξω από το όριο, περίγραμμα καθαρό 1px σε όλη την περίμετρο (χωρίς εσωτερική σκιά / παχιά κάτω ακμή) */
+html body #receipts #receiptStats .uK2{border-bottom:1px solid transparent!important;padding-bottom:8px!important;box-shadow:0 3px 4px rgba(20,34,43,.22)!important}
+html body #production #productionKpis .sortingKpiCard:not(.b19Sel){box-shadow:0 3px 4px rgba(20,34,43,.22)!important}
+html body #app #metrics .card.homeKpi,html body #app #dashboard .pbtn{border-width:1px!important;box-shadow:0 3px 4px rgba(20,34,43,.22)!important}
+html body #app #metrics .card.homeKpi:nth-child(1){border-color:#F3B85E!important}
+html body #app #metrics .card.homeKpi:nth-child(2){border-color:#D9A27C!important}
+html body #app #metrics .card.homeKpi:nth-child(3){border-color:#C2B77E!important}
+html body #app #dashboard .pbtn{border-color:#F0D9AE!important}
+html[data-pal="aut"] body #receipts .ovCards .sortingKpiCard:not(.ovCardSel){border-width:1px!important;padding-bottom:8.5px!important;box-shadow:0 3px 4px rgba(20,34,43,.22)!important}
+html[data-pal="aut"] body #receipts .ovCards .sortingKpiCard.k1:not(.ovCardSel),html[data-pal="aut"] body #receipts .ovCards .sortingKpiCard.k4:not(.ovCardSel){border-color:#F3B85E!important}
+html[data-pal="aut"] body #receipts .ovCards .sortingKpiCard.k2:not(.ovCardSel){border-color:#D9A27C!important}
+html[data-pal="aut"] body #receipts .ovCards .sortingKpiCard.k3:not(.ovCardSel){border-color:#C2B77E!important}
 </style>
 </body></html>
