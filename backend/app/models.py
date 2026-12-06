@@ -847,6 +847,10 @@ class LoadingOrder(Base, TimestampMixin):
     cancelled_at: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)
     cancel_reason: Mapped[str|None] = mapped_column(Text, nullable=True)
     cancelled_by: Mapped[str|None] = mapped_column(String(36), nullable=True)
+    # Δελτίο Αποστολής (B181): στάδιο DRAFT/LOADING/DONE, «Αναγραφή τεμαχίων» και αν έχει ολοκληρωθεί έστω μία φορά
+    stage: Mapped[str|None] = mapped_column(String(10), nullable=True)
+    write_pieces: Mapped[bool] = mapped_column(Boolean, default=False)
+    was_done: Mapped[bool] = mapped_column(Boolean, default=False)
 
 class LoadingPlanItem(Base):
     """Σχεδιασμένο μέσο συλλογής σε πρόχειρο της Προετοιμασίας. ΔΕΝ είναι δέσμευση: το lot μένει διαθέσιμο."""
@@ -854,6 +858,7 @@ class LoadingPlanItem(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
     loading_order_id: Mapped[str] = mapped_column(String(36), ForeignKey("loading_orders.id", ondelete="CASCADE"), index=True)
     ready_material_lot_id: Mapped[str] = mapped_column(String(36), ForeignKey("ready_material_lots.id"), index=True)
+    loaded: Mapped[bool] = mapped_column(Boolean, default=False)      # σημάδι «Φορτώθηκε» (από Android ή Windows)
     __table_args__ = (UniqueConstraint("loading_order_id","ready_material_lot_id",name="uq_loading_plan_item"),)
 
 class LoadingBulkItem(Base):
@@ -867,6 +872,7 @@ class LoadingBulkItem(Base):
     weight_kg: Mapped[Decimal] = mapped_column(Numeric(14,3), default=0)
     shortage_kg: Mapped[Decimal] = mapped_column(Numeric(14,3), default=0)      # υπέρβαση αποθέματος (kg) που επιβεβαιώθηκε στην οριστικοποίηση
     shortage_reason: Mapped[str|None] = mapped_column(Text, nullable=True)       # υποχρεωτικός λόγος υπέρβασης
+    loaded: Mapped[bool] = mapped_column(Boolean, default=False)      # σημάδι «Φορτώθηκε»
     __table_args__ = (UniqueConstraint("loading_order_id","material_label",name="uq_loading_bulk_item"),)
 
 class LoadingReservation(Base):

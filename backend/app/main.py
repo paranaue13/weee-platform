@@ -123,8 +123,11 @@ async def lifespan(app: FastAPI):
                 if _c not in _sh: conn.execute(text(f"ALTER TABLE shipment_history_entries ADD COLUMN {_c} {_t}"))
         if "loading_orders" in tables:
             _lo={c["name"] for c in inspect(engine).get_columns("loading_orders")}
-            for _c,_t in (("customer_address","VARCHAR(300)"),("cancelled_at","DATETIME"),("cancel_reason","TEXT"),("cancelled_by","VARCHAR(36)")):
+            for _c,_t in (("customer_address","VARCHAR(300)"),("cancelled_at","DATETIME"),("cancel_reason","TEXT"),("cancelled_by","VARCHAR(36)"),("stage","VARCHAR(10)"),("write_pieces","BOOLEAN NOT NULL DEFAULT 0"),("was_done","BOOLEAN NOT NULL DEFAULT 0")):
                 if _c not in _lo: conn.execute(text(f"ALTER TABLE loading_orders ADD COLUMN {_c} {_t}"))
+        for _tb in ("loading_plan_items","loading_bulk_items"):
+            if _tb in tables:
+                if "loaded" not in {c["name"] for c in inspect(engine).get_columns(_tb)}: conn.execute(text(f"ALTER TABLE {_tb} ADD COLUMN loaded BOOLEAN NOT NULL DEFAULT 0"))
         if "organizations" in tables:
             orgs_cols={c["name"] for c in inspect(engine).get_columns("organizations")}
             if "supplier_kind" not in orgs_cols: conn.execute(text("ALTER TABLE organizations ADD COLUMN supplier_kind VARCHAR(20)"))
@@ -6049,11 +6052,28 @@ def _loading_totals(db:Session,o:LoadingOrder):
     if o.status=='COMPLETED': loaded+=sum((b.weight_kg for b in db.scalars(select(models.LoadingBulkItem).where(models.LoadingBulkItem.loading_order_id==o.id)).all()),Decimal('0'))
     return reserved,loaded
 
+def _stage(o:LoadingOrder)->str:
+    """Στάδιο Δελτίου Αποστολής: DRAFT (Πρόχειρο) / LOADING (Φόρτωση, ορατό στο Android) / DONE (Ολοκληρωμένο)."""
+    if o.status=='COMPLETED': return 'DONE'
+    return o.stage if o.stage in ('DRAFT','LOADING') else 'DRAFT'
+def _prep_marks(db:Session,o:LoadingOrder)->dict:
+    """Κιλά σχεδίου και κιλά με σημάδι «Φορτώθηκε» (μόνο για ανοιχτά πρόχειρα προετοιμασίας)."""
+    if o.prep_mode!='PREP' or o.status!='OPEN': return {'plan_kg':None,'marked_kg':None,'plan_pcs':None,'marked_pcs':None}
+    plan=Decimal('0'); marked=Decimal('0'); pp=0; mp=0
+    for it in db.scalars(select(models.LoadingPlanItem).where(models.LoadingPlanItem.loading_order_id==o.id)).all():
+        l=db.get(ReadyMaterialLot,it.ready_material_lot_id)
+        if not l: continue
+        plan+=l.net_weight; pp+=1
+        if it.loaded: marked+=l.net_weight; mp+=1
+    for b in db.scalars(select(models.LoadingBulkItem).where(models.LoadingBulkItem.loading_order_id==o.id)).all():
+        plan+=b.weight_kg
+        if b.loaded: marked+=b.weight_kg
+    return {'plan_kg':plan,'marked_kg':marked,'plan_pcs':pp,'marked_pcs':mp}
 def _loading_out(db:Session,o:LoadingOrder):
     reserved,loaded=_loading_totals(db,o)
     return schemas.LoadingOrderOut(id=o.id,loading_number=o.loading_number,customer_id=o.customer_id,carrier_id=o.carrier_id,vehicle_registration=o.vehicle_registration,
         max_allowed_weight=o.max_allowed_weight,selection_mode=o.selection_mode,status=o.status,reserved_weight=reserved,loaded_weight=loaded,
-        remaining_capacity=o.max_allowed_weight-loaded,dispatch_reason=o.dispatch_reason,dispatch_document_number=o.dispatch_document_number,weighbridge_number=o.weighbridge_number,driver_name=o.driver_name,eka_code=o.eka_code,reptool_code=o.reptool_code,delivery_date=o.delivery_date,prep_mode=o.prep_mode,first_recipient=o.first_recipient,mgmt_operation=o.mgmt_operation,tracking_document=o.tracking_document,destination_country=o.destination_country,container_number=o.container_number,gr_notification_no=o.gr_notification_no,bill_of_lading=o.bill_of_lading)
+        remaining_capacity=o.max_allowed_weight-loaded,dispatch_reason=o.dispatch_reason,dispatch_document_number=o.dispatch_document_number,weighbridge_number=o.weighbridge_number,driver_name=o.driver_name,eka_code=o.eka_code,reptool_code=o.reptool_code,delivery_date=o.delivery_date,prep_mode=o.prep_mode,first_recipient=o.first_recipient,mgmt_operation=o.mgmt_operation,tracking_document=o.tracking_document,destination_country=o.destination_country,container_number=o.container_number,gr_notification_no=o.gr_notification_no,bill_of_lading=o.bill_of_lading,notes=o.notes,stage=_stage(o),write_pieces=bool(o.write_pieces),was_done=bool(o.was_done),cancel_reason=o.cancel_reason,**_prep_marks(db,o))
 
 @app.post('/loading/orders', response_model=schemas.LoadingOrderOut)
 def loading_create(data:schemas.LoadingOrderCreate, db:Session=Depends(get_db), user:User=Depends(require_permission('loading.view'))):
@@ -6241,7 +6261,8 @@ def _bulk_balances(db:Session)->dict:
 def _prep_bulk_items(db:Session,o:LoadingOrder)->list:
     return list(db.scalars(select(models.LoadingBulkItem).where(models.LoadingBulkItem.loading_order_id==o.id).order_by(models.LoadingBulkItem.material_label)).all())
 def _prep_replace_bulk(db:Session,o:LoadingOrder,items:list):
-    for it in _prep_bulk_items(db,o): db.delete(it)
+    oldb={}
+    for it in _prep_bulk_items(db,o): oldb[it.material_label]=bool(it.loaded); db.delete(it)
     db.flush()
     bal=_bulk_balances(db); merged={}
     for x in items:
@@ -6249,7 +6270,7 @@ def _prep_replace_bulk(db:Session,o:LoadingOrder,items:list):
         if lb not in bal: raise HTTPException(422,f'Άγνωστο χύμα υλικό «{lb}»')
         if x.weight_kg<=0: raise HTTPException(422,f'Τα κιλά για «{lb}» πρέπει να είναι θετικά')
         merged[lb]=merged.get(lb,Decimal('0'))+x.weight_kg
-    for lb,kg in merged.items(): db.add(models.LoadingBulkItem(loading_order_id=o.id,category_group=bal[lb]['group'],material_label=lb,weight_kg=kg))
+    for lb,kg in merged.items(): db.add(models.LoadingBulkItem(loading_order_id=o.id,category_group=bal[lb]['group'],material_label=lb,weight_kg=kg,loaded=oldb.get(lb,False)))
 def _release_bulk(db:Session,o:LoadingOrder):
     """Επιστροφή χύμα κιλών στο απόθεμα: οι εγγραφές αποστολής αυτής της φόρτωσης γίνονται ανενεργές."""
     n=0
@@ -6336,12 +6357,15 @@ def _prep_apply(db:Session,o:LoadingOrder,data:schemas.LoadingPrepIn):
     o.eka_code=(data.eka_code or '').strip() or None; o.reptool_code=(data.reptool_code or '').strip() or None
     o.dispatch_document_number=typed or None; o.delivery_date=(data.delivery_date or '').strip()[:10] or None
     o.notes=(data.notes or '').strip() or None; o.max_allowed_weight=data.max_allowed_weight
+    if data.stage in ('DRAFT','LOADING') and o.status=='OPEN': o.stage=data.stage
+    if data.write_pieces is not None: o.write_pieces=bool(data.write_pieces)
 
 def _prep_replace_items(db:Session,o:LoadingOrder,lot_ids:list):
-    for it in db.scalars(select(models.LoadingPlanItem).where(models.LoadingPlanItem.loading_order_id==o.id)).all(): db.delete(it)
+    old={}
+    for it in db.scalars(select(models.LoadingPlanItem).where(models.LoadingPlanItem.loading_order_id==o.id)).all(): old[it.ready_material_lot_id]=bool(it.loaded); db.delete(it)
     db.flush()
     for lid in dict.fromkeys(lot_ids):
-        if db.get(ReadyMaterialLot,lid): db.add(models.LoadingPlanItem(loading_order_id=o.id,ready_material_lot_id=lid))
+        if db.get(ReadyMaterialLot,lid): db.add(models.LoadingPlanItem(loading_order_id=o.id,ready_material_lot_id=lid,loaded=old.get(lid,False)))
 
 @app.post('/loading/prep',response_model=schemas.LoadingOrderOut)
 def loading_prep_create(data:schemas.LoadingPrepIn,db:Session=Depends(get_db),user:User=Depends(require_permission('loading.view'))):
@@ -6370,19 +6394,99 @@ def loading_prep_get(order_id:str,db:Session=Depends(get_db),user=Depends(requir
     if not o or o.prep_mode!='PREP': raise HTTPException(404,'Δεν βρέθηκε πρόχειρο προετοιμασίας')
     cache={}; items=[]
     mats={m.id:m for m in db.scalars(select(Material)).all()}
-    for it in db.scalars(select(models.LoadingPlanItem).where(models.LoadingPlanItem.loading_order_id==o.id)).all():
-        l=db.get(ReadyMaterialLot,it.ready_material_lot_id)
+    if o.status=='COMPLETED':      # ολοκληρωμένο: οι γραμμές προέρχονται από ό,τι φορτώθηκε πραγματικά (το σχέδιο έχει καθαρίσει)
+        src=[(a.ready_material_lot_id,True) for a in db.scalars(select(LoadingActual).where(LoadingActual.loading_order_id==o.id)).all()]
+    else:
+        src=[(it.ready_material_lot_id,bool(it.loaded)) for it in db.scalars(select(models.LoadingPlanItem).where(models.LoadingPlanItem.loading_order_id==o.id)).all()]
+    for lid,ld in src:
+        l=db.get(ReadyMaterialLot,lid)
         if not l: continue
         m=mats.get(l.material_id)
         info=_prep_lot_info(db,l,cache); info['material_id']=l.material_id; info['material']=(m.official_description or m.internal_name) if m else None
-        info['available']=(l.status=='AVAILABLE'); items.append(info)
-    return {'order':_loading_out(db,o),'items':items,'bulk':[{'material_label':b.material_label,'category_group':b.category_group,'kg':float(b.weight_kg)} for b in _prep_bulk_items(db,o)]}
+        info['available']=(l.status=='AVAILABLE' or o.status=='COMPLETED'); info['loaded']=ld; items.append(info)
+    done=o.status=='COMPLETED'
+    return {'order':_loading_out(db,o),'items':items,'bulk':[{'material_label':b.material_label,'category_group':b.category_group,'kg':float(b.weight_kg),'loaded':True if done else bool(b.loaded)} for b in _prep_bulk_items(db,o)]}
+
+class PrepLoadedIn(schemas.BaseModel):
+    lot_id:str|None=None
+    bulk_label:str|None=None
+    loaded:bool=True
+
+@app.post('/loading/prep/{order_id}/loaded')
+def loading_prep_loaded(order_id:str,data:PrepLoadedIn,db:Session=Depends(get_db),user:User=Depends(require_permission('loading.view'))):
+    """Σημάδι «Φορτώθηκε» σε γραμμή του δελτίου (από Android ή Windows). Μόνο στο στάδιο «Φόρτωση»."""
+    o=_prep_order(db,order_id)
+    if _stage(o)!='LOADING': raise HTTPException(409,'Το δελτίο δεν είναι στο στάδιο «Φόρτωση»')
+    if data.lot_id:
+        it=db.scalar(select(models.LoadingPlanItem).where(models.LoadingPlanItem.loading_order_id==o.id,models.LoadingPlanItem.ready_material_lot_id==data.lot_id))
+    else:
+        it=db.scalar(select(models.LoadingBulkItem).where(models.LoadingBulkItem.loading_order_id==o.id,models.LoadingBulkItem.material_label==(data.bulk_label or '')))
+    if not it: raise HTTPException(404,'Δεν βρέθηκε η γραμμή')
+    it.loaded=bool(data.loaded); db.commit()
+    return {'ok':True,'order':_loading_out(db,o)}
+
+class PrepAddLotIn(schemas.BaseModel):
+    lot_id:str
+
+@app.post('/loading/prep/{order_id}/add-lot')
+def loading_prep_add_lot(order_id:str,data:PrepAddLotIn,db:Session=Depends(get_db),user:User=Depends(require_permission('loading.view'))):
+    """Προσθήκη διαθέσιμου μέσου στο δελτίο όσο βρίσκεται στο στάδιο «Φόρτωση» (από Android)."""
+    o=_prep_order(db,order_id)
+    if _stage(o)!='LOADING': raise HTTPException(409,'Το δελτίο δεν είναι στο στάδιο «Φόρτωση»')
+    l=db.get(ReadyMaterialLot,data.lot_id)
+    if not l or l.status!='AVAILABLE' or _lot_free(db,l)<l.net_weight: raise HTTPException(409,'Το μέσο δεν είναι διαθέσιμο')
+    if db.scalar(select(models.LoadingPlanItem).where(models.LoadingPlanItem.loading_order_id==o.id,models.LoadingPlanItem.ready_material_lot_id==l.id)): raise HTTPException(409,'Το μέσο υπάρχει ήδη στο δελτίο')
+    db.add(models.LoadingPlanItem(loading_order_id=o.id,ready_material_lot_id=l.id,loaded=False))
+    write_audit(db,user,'loading_order',o.id,'PREP_ADD_LOT',new={'lot':l.id})
+    db.commit(); return {'ok':True,'order':_loading_out(db,o)}
+
+class PrepReopenIn(schemas.BaseModel):
+    stage:str='LOADING'
+
+@app.post('/loading/prep/{order_id}/reopen')
+def loading_prep_reopen(order_id:str,data:PrepReopenIn,db:Session=Depends(get_db),user:User=Depends(require_permission('loading.execute'))):
+    """Επαναφορά ολοκληρωμένου δελτίου σε Φόρτωση/Πρόχειρο: τα μέσα και τα χύμα κιλά γυρίζουν στην αποθήκη, οι γραμμές του Ιστορικού σβήνονται,
+    ο αριθμός Δ.Α. μένει στο δελτίο και ξαναχρησιμοποιείται στη νέα ολοκλήρωση. Δεν επιτρέπεται αν έχει σταλεί στο Galaxy."""
+    from . import da_form as DF
+    if data.stage not in ('DRAFT','LOADING'): raise HTTPException(422,'Μη έγκυρο στάδιο')
+    o=db.get(LoadingOrder,order_id)
+    if not o or o.prep_mode!='PREP' or o.status!='COMPLETED': raise HTTPException(409,'Το δελτίο δεν είναι ολοκληρωμένο')
+    if DF._galaxy_sent(db,o): raise HTTPException(409,'Το Δ.Α. έχει σταλεί στο Galaxy: δεν επιτρέπεται επαναφορά')
+    da=o.dispatch_document_number
+    try: year=int((o.delivery_date or '')[:4]) if o.delivery_date else o.created_at.year
+    except Exception: year=o.created_at.year
+    rows=DF._rows(db,year,da,cancelled=False) if da else []
+    acts=db.scalars(select(LoadingActual).where(LoadingActual.loading_order_id==o.id)).all()
+    for a in acts:
+        lot=db.get(ReadyMaterialLot,a.ready_material_lot_id)
+        if not lot: continue
+        if lot.status=='DISPATCHED': lot.status='AVAILABLE'
+        else: lot.net_weight=lot.net_weight+a.loaded_weight; lot.status='AVAILABLE'
+        db.add(ReadyMaterialMovement(lot_id=lot.id,movement_type='DISPATCH_CANCEL',weight=a.loaded_weight,user_id=user.id,reason=(o.loading_number or '')+' επαναφορά Δ.Α. '+str(da)))
+        db.add(models.LoadingPlanItem(loading_order_id=o.id,ready_material_lot_id=lot.id,loaded=True))
+    for a in acts: db.delete(a)
+    for r in db.scalars(select(LoadingReservation).where(LoadingReservation.loading_order_id==o.id)).all(): db.delete(r)
+    _release_bulk(db,o)
+    for b in _prep_bulk_items(db,o): b.loaded=True; b.shortage_kg=Decimal('0'); b.shortage_reason=None
+    for r in rows: db.delete(r)
+    o.status='OPEN'; o.stage=data.stage
+    db.flush()
+    write_audit(db,user,'loading_order',o.id,'PREP_REOPEN',old={'status':'COMPLETED','da':da},new={'status':'OPEN','stage':data.stage})
+    db.info['hist_label']=('Επαναφορά Δ.Α. '+str(da)+' σε '+('Φόρτωση' if data.stage=='LOADING' else 'Πρόχειρο'))[:290]
+    db.commit(); return {'ok':True,'order':_loading_out(db,o)}
 
 @app.post('/loading/prep/{order_id}/finalize',response_model=schemas.LoadingOrderOut)
 def loading_prep_finalize(order_id:str,data:schemas.LoadingPrepIn,db:Session=Depends(get_db),user:User=Depends(require_permission('loading.execute'))):
     """Οριστικοποίηση: δέσμευση ανά lot (έλεγχος διαθεσιμότητας και μέγιστου βάρους), στάδιο «Φορτωμένο» και ολοκλήρωση με την υπάρχουσα λογική."""
     o=_prep_order(db,order_id)
     _prep_apply(db,o,data); _prep_replace_items(db,o,data.lot_ids); _prep_replace_bulk(db,o,data.bulk_items); db.flush()
+    pitems=db.scalars(select(models.LoadingPlanItem).where(models.LoadingPlanItem.loading_order_id==o.id)).all()
+    if any(it.loaded for it in pitems) or any(b.loaded for b in _prep_bulk_items(db,o)):   # με σημάδια «Φορτώθηκε»: ολοκληρώνονται ΜΟΝΟ οι φορτωμένες γραμμές
+        for it in pitems:
+            if not it.loaded: db.delete(it)
+        for b in _prep_bulk_items(db,o):
+            if not b.loaded: db.delete(b)
+        db.flush()
     plan=[it.ready_material_lot_id for it in db.scalars(select(models.LoadingPlanItem).where(models.LoadingPlanItem.loading_order_id==o.id)).all()]
     bulk=_prep_bulk_items(db,o)
     if not plan and not bulk: raise HTTPException(422,'Το φορτίο είναι κενό')
@@ -6418,6 +6522,7 @@ def loading_prep_finalize(order_id:str,data:schemas.LoadingPrepIn,db:Session=Dep
         db.add(LoadingReservation(loading_order_id=o.id,ready_material_lot_id=l.id,reserved_weight=l.net_weight,created_by=user.id,status='LOADED'))
         db.add(LoadingActual(loading_order_id=o.id,ready_material_lot_id=l.id,loaded_weight=l.net_weight,loaded_by=user.id)); l.status='LOADING'
     for it in db.scalars(select(models.LoadingPlanItem).where(models.LoadingPlanItem.loading_order_id==o.id)).all(): db.delete(it)
+    o.stage='DONE'; o.was_done=True
     db.flush()
     try:
         return loading_complete(order_id,db,user)

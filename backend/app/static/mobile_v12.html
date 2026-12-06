@@ -1327,6 +1327,7 @@ window.appBack=()=>{
   if(!hid('rosterPick')){$('cancelRosterPick').onclick();return true}
   if(!hid('roster')){$('closeRoster').onclick();return true}
   for(let id of ['loadingCustomerPick','loadingCarrierPick'])if(!hid(id)){$(id).classList.add('hidden');$('loadingNew').classList.remove('hidden');return true}
+  if(window.ldBack&&window.ldBack())return true;
   if(!hid('loadingNew')){const go=()=>$('closeLoadingNew').onclick();if(tabDirty('loading'))askLeave(go);else go();return true}
   for(let id of ['prodDeptPick','prodEmpPick','prodMediumPick','prodMediumCatPick','prodCatPick','deltioEmpList','deltioDeptView','deltioEmpEdit','deltioDeptPick','deltioAddPick','deltioMovePick','deltioEmpCatPick'])if(!hid(id)){$(id).classList.add('hidden');showSection(currentSection);return true}
   if(currentSection==='production'){
@@ -1968,7 +1969,7 @@ body.b4Deltio #flowBar{display:none!important}
       if(window.b6CanBack&&b6CanBack())return true;if(vis('b6Cal'))return true;
       if(vis('enSheet')||document.querySelector('.obModal')||vis('dlScrim')||vis('lightbox')||vis('entry')||vis('b4Cal'))return true;
       if(typeof fl!=='undefined'&&fl.kb)return true;
-      if(['bulkWash','bulkFridge','loadingPick','all','work','rosterPick','roster','loadingCustomerPick','loadingCarrierPick','loadingNew','prodDeptPick','prodEmpPick','prodMediumPick','prodMediumCatPick','prodCatPick','deltioEmpList','deltioDeptView','deltioEmpEdit','deltioDeptPick','deltioAddPick','deltioMovePick','deltioEmpCatPick'].some(vis))return true;
+      if(['bulkWash','bulkFridge','loadingPick','all','work','rosterPick','roster','loadingCustomerPick','loadingCarrierPick','loadingNew','loadingDetail','prodDeptPick','prodEmpPick','prodMediumPick','prodMediumCatPick','prodCatPick','deltioEmpList','deltioDeptView','deltioEmpEdit','deltioDeptPick','deltioAddPick','deltioMovePick','deltioEmpCatPick'].some(vis))return true;
       if(currentSection==='production'){
         if(vis('deltioPanel'))return true;
         if(ptMode||ptSel||fl.worker)return true;
@@ -4478,6 +4479,110 @@ html body #b30Sh #b30Msg:empty{display:none}
   let busy=false;
   new MutationObserver(ms=>{if(busy)return;busy=true;try{for(const m of ms)m.addedNodes.forEach(scan)}finally{busy=false}}).observe(document.body,{childList:true,subtree:true});
   scan(document.body);
+})();
+</script>
+<style id="b181Css">
+/* B181 Δελτίο Αποστολής (Android): φάκελοι σε στάδιο «Φόρτωση», σήμανση «Φορτώθηκε» ανά γραμμή */
+#loadingDetail{padding:0 0 12px}
+.ldB{background:#fff;border:2px solid #fff;border-radius:12px;box-shadow:0 1px 4px rgba(20,34,43,.18);padding:12px;margin-bottom:10px;cursor:pointer}
+.ldB:active{border-color:#144A52}
+.ldBt{display:flex;justify-content:space-between;align-items:center;gap:8px}.ldBt b{font-size:18px;line-height:1.2}
+.ldChip{display:inline-block;border-radius:10px;font-size:11px;font-weight:700;padding:3px 9px;background:#D7EFE0;color:#1E6B3A;white-space:nowrap}
+.ldBs{font-size:12.5px;color:#6b7378;margin:4px 0 10px}
+.ldBar{height:8px;border-radius:4px;background:#D9E8DE;overflow:hidden}.ldBar i{display:block;height:100%;background:#1E6B3A}
+.ldBf{display:flex;justify-content:space-between;font-size:12.5px;margin-top:6px}
+.ldHead{background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(20,34,43,.18);padding:12px;border-left:3px solid #144A52;margin-bottom:12px}
+.ldHead .d{font-size:13px}.ldHead .c{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.ldHead .c b.n{font-size:20px;line-height:1.15;display:block}
+.ldHead .p{font-size:13px;font-weight:700;margin-top:4px}.ldHead .dn{color:#144A52;font-weight:800;font-size:14px;white-space:nowrap}
+.ldHead hr{border:0;border-top:1px solid #E6EAF2;margin:10px 0 8px}
+.ldSt{display:flex;justify-content:space-between;align-items:center;color:#1E6B3A;font-weight:800;font-size:14px}.ldSt .g{display:flex;gap:14px}
+.ldHead .ldBar{height:10px;margin:6px 0}.ldHead .ldBar i{height:10px}
+.ldSub{display:flex;justify-content:space-between;font-size:12.5px;color:#6b7378}.ldSub b{color:#14222B}
+.ldList{background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(20,34,43,.18);overflow:hidden}
+.ldList .lh{display:flex;justify-content:space-between;padding:12px;font-size:14px;border-bottom:1px solid #D9DFEA}
+.ldList .gh{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:#F3EBD8;border-bottom:1px solid #E6EAF2;font-size:14px;font-weight:700}
+.ldLn{display:flex;align-items:center;gap:12px;padding:8px 12px 8px 14px;border-bottom:1px solid #E6EAF2;border-left:6px solid transparent;min-height:58px;cursor:pointer;background:#fff}
+.ldLn.on{border-left-color:#1E6B3A;background:#F1F8F3}
+.ldLn .t{flex:1;min-width:0;font-size:14px;font-weight:600}.ldLn .t small{display:block;font-weight:400;font-size:12.5px;color:#6b7378}
+.ldLn .kg{font-size:15px;font-weight:700;white-space:nowrap}
+.ldAdd{display:block;width:100%;height:44px;margin-top:14px;border:0;border-radius:8px;background:linear-gradient(#18545D,#134650);color:#fff;font-size:14px;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.ldPlus{width:44px;height:44px;border-radius:10px;border:1px solid #C9D0DE;background:#fff;color:#144A52;font-size:24px;font-weight:700;flex:none}
+.ldMsg{font-size:13px;color:#B3261E;margin-top:8px}.ldMsg:empty{display:none}
+</style>
+<script id="b181Js">
+(function(){
+  const K=n=>Number(n||0).toLocaleString('el-GR',{maximumFractionDigits:0});
+  const E=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const sec=$('secLoading');if(!sec)return;
+  let box=document.createElement('div');box.id='loadingDetail';box.className='hidden';sec.appendChild(box);
+  let D=null,view='detail',stock=null,cat=null,busy=false;
+  const listCard=()=>sec.querySelector(':scope>.card');
+  const dm=iso=>iso&&/^\d{4}-\d{2}-\d{2}/.test(iso)?iso.slice(8,10)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4):'';
+  // ---- λίστα: οι φάκελοι σε στάδιο «Φόρτωση» εμφανίζονται ως κάρτες με πράσινη μπάρα· τα πρόχειρα δεν φαίνονται στο Android ----
+  renderLoadingOrders=function(){
+    let open=loadingOrders.filter(o=>o.status!=='COMPLETED'&&o.status!=='CANCELLED'&&(o.prep_mode!=='PREP'||o.stage==='LOADING'));
+    let cmap=Object.fromEntries(loadingCustomers.map(o=>[o.id,o])),rmap=Object.fromEntries(loadingCarriers.map(o=>[o.id,o]));
+    $('loadingOrdersList').innerHTML=open.length?open.map(o=>{
+      if(o.prep_mode==='PREP'){
+        let pl=Number(o.plan_kg||0),mk=Number(o.marked_kg||0),p=pl?Math.round(mk/pl*100):0;
+        return `<div class="ldB" data-ldopen="${E(o.id)}"><div class="ldBt"><b>${E(orgName(cmap[o.customer_id]))}</b><span class="ldChip">Φόρτωση</span></div><div class="ldBs">${E(o.vehicle_registration||'—')} · Δελτίο ${E(o.dispatch_document_number||o.loading_number)}</div><div class="ldBar"><i style="width:${p}%"></i></div><div class="ldBf"><span>${o.marked_pcs||0} / ${o.plan_pcs||0} Τεμάχια</span><b>${K(mk)} / ${K(pl)} kg</b></div></div>`}
+      return `<div class="entry listCard">${listCardHtml({num:esc(o.loading_number),name:esc(orgName(cmap[o.customer_id]))+(o.carrier_id?' · '+esc(orgName(rmap[o.carrier_id])):'')+(o.vehicle_registration?' · '+esc(o.vehicle_registration):''),extra:'Φορτωμένο '+Number(o.loaded_weight).toLocaleString('el-GR')+' / '+Number(o.max_allowed_weight).toLocaleString('el-GR')+' kg',kg:Number(o.loaded_weight).toLocaleString('el-GR')+' kg'})}<div class="ldPhRow"><button type="button" class="btn alt ldPhBtn" data-ldph="${esc(o.id)}">📷 ΦΩΤΟΓΡΑΦΙΑ</button><div class="ldPhMsg muted" data-ldmsg="${esc(o.id)}"></div></div></div>`}).join(''):'<div class="muted">Δεν υπάρχουν ανοιχτά δελτία φόρτωσης.</div>';
+  };
+  $('loadingOrdersList').addEventListener('click',e=>{let b=e.target.closest('[data-ldopen]');if(b)openDetail(b.dataset.ldopen)});
+  // ---- λεπτομέρεια δελτίου ----
+  async function openDetail(id){
+    try{D=await api('/loading/prep/'+id)}catch(err){return}
+    view='detail';let c=listCard();if(c)c.classList.add('hidden');box.classList.remove('hidden');render();window.scrollTo(0,0)}
+  function closeDetail(){box.classList.add('hidden');box.innerHTML='';D=null;let c=listCard();if(c)c.classList.remove('hidden');if(typeof loadLoadingSection==='function')loadLoadingSection()}
+  const sums=()=>{let it=D.items,bk=D.bulk,tot=it.reduce((s,i)=>s+i.kg,0)+bk.reduce((s,b)=>s+b.kg,0),dn=it.filter(i=>i.loaded).reduce((s,i)=>s+i.kg,0)+bk.filter(b=>b.loaded).reduce((s,b)=>s+b.kg,0);return {tot,dn,p:tot?Math.round(dn/tot*100):0,pcs:it.length,pd:it.filter(i=>i.loaded).length}};
+  function render(){
+    if(!D)return;
+    if(view==='cat')return renderCat();
+    if(view==='mat')return renderMat();
+    let o=D.order,s=sums(),by=new Map();
+    D.items.forEach(i=>{let k=i.material_id||i.material;if(!by.has(k))by.set(k,{name:i.material||'Υλικό',rows:[],kg:0});let g=by.get(k);g.rows.push({t:'l',i});g.kg+=i.kg});
+    D.bulk.forEach(b=>{let k='B:'+b.material_label;by.set(k,{name:b.material_label,rows:[{t:'b',b}],kg:b.kg})});
+    let cust=(typeof loadingCustomers!=='undefined'&&loadingCustomers.find(x=>x.id===o.customer_id));
+    box.innerHTML=`<div class="ldHead"><div class="d">${E(dm(o.delivery_date)||'')}</div><div class="c"><div><b class="n">${E(cust?orgName(cust):'')}</b><div class="p">${E(o.vehicle_registration||'—')}</div></div><span class="dn">ΔΕΛΤΙΟ ${E(o.dispatch_document_number||o.loading_number)}</span></div><hr><div class="ldSt"><div class="g"><div>${K(s.dn)} kg</div><div>${s.pd} / ${s.pcs} Τεμάχια</div></div><span>${s.p}%</span></div><div class="ldBar"><i style="width:${s.p}%"></i></div><div class="ldSub"><span>Απομένουν ${K(s.tot-s.dn)} kg</span><span>Σύνολο <b>${K(s.tot)} kg</b></span></div></div>`+
+      `<div class="ldList"><div class="lh"><b>Λίστα φόρτωσης</b><b>${K(s.tot)} kg</b></div>`+[...by.values()].map(g=>`<div class="gh"><span>${E(g.name)}</span><span>${K(g.kg)} kg</span></div>`+g.rows.map(r=>r.t==='l'?
+        `<div class="ldLn${r.i.loaded?' on':''}" data-lot="${E(r.i.lot_id)}"><div class="t">${E(r.i.label)}<small>${E(r.i.code||'—')}</small></div>${r.i.loaded?'<span class="ldChip">Φορτώθηκε</span>':''}<span class="kg">${K(r.i.kg)} kg</span></div>`:
+        `<div class="ldLn${r.b.loaded?' on':''}" data-bulk="${E(r.b.material_label)}"><div class="t">Χύμα<small>—</small></div>${r.b.loaded?'<span class="ldChip">Φορτώθηκε</span>':''}<span class="kg">${K(r.b.kg)} kg</span></div>`).join('')).join('')+`</div>`+
+      `<button type="button" class="ldAdd" id="ldAddBtn">+ Προσθήκη νέου υλικού</button><div class="ldPhRow" style="margin-top:12px"><button type="button" class="btn alt ldPhBtn" data-ldph="${E(o.id)}">📷 ΦΩΤΟΓΡΑΦΙΑ</button><div class="ldPhMsg muted" data-ldmsg="${E(o.id)}"></div></div><div class="ldMsg" id="ldMsg"></div>`;
+    box.querySelectorAll('.ldLn').forEach(r=>r.onclick=()=>toggle(r));
+    $('ldAddBtn').onclick=async()=>{try{if(!stock)stock=await api('/loading/prep/stock')}catch(e){$('ldMsg').textContent='Σφάλμα φόρτωσης αποθήκης';return}view='cat';render();window.scrollTo(0,0)};
+  }
+  async function toggle(r){
+    if(busy||!D)return;busy=true;
+    let lot=r.dataset.lot,bl=r.dataset.bulk,it=lot?D.items.find(x=>x.lot_id===lot):D.bulk.find(x=>x.material_label===bl);
+    if(!it){busy=false;return}
+    let nv=!it.loaded;it.loaded=nv;render();
+    try{await api('/loading/prep/'+D.order.id+'/loaded',{method:'POST',body:JSON.stringify(lot?{lot_id:lot,loaded:nv}:{bulk_label:bl,loaded:nv})})}
+    catch(err){it.loaded=!nv;render();let m=$('ldMsg');if(m)m.textContent=(err&&err.message)||'Δεν αποθηκεύτηκε'}
+    busy=false;
+  }
+  // ---- προσθήκη νέου υλικού (μόνο στο στάδιο «Φόρτωση») ----
+  const inPlan=id=>D.items.some(i=>i.lot_id===id);
+  function renderCat(){
+    let h='<div style="margin-bottom:12px"><b style="font-size:17px">Αποθήκη</b><div class="muted">Επίλεξε υλικό</div></div>';
+    let n=0;
+    (stock.categories||[]).forEach(c=>{let ms=c.materials.filter(m=>m.items.some(i=>!inPlan(i.lot_id)));if(!ms.length)return;n++;h+=`<div class="gh" style="border-radius:6px;margin-top:8px">${E(c.category)}</div>`+ms.map(m=>{let it=m.items.filter(i=>!inPlan(i.lot_id));return `<div class="ldLn" data-m="${E(m.material_id)}"><div class="t">${E(m.material)}<small>${it.length} ${it.length===1?'μέσο':'μέσα'}</small></div><span class="kg">${K(it.reduce((s,i)=>s+i.kg,0))} kg</span><span style="font-size:20px;color:#6b7378">›</span></div>`}).join('')});
+    if(!n)h+='<div class="muted">Δεν υπάρχει διαθέσιμο υλικό.</div>';
+    box.innerHTML=h;box.querySelectorAll('[data-m]').forEach(r=>r.onclick=()=>{cat=r.dataset.m;view='mat';render();window.scrollTo(0,0)});
+  }
+  function renderMat(){
+    let m=null;(stock.categories||[]).forEach(c=>c.materials.forEach(x=>{if(x.material_id===cat)m=x}));
+    let items=m?m.items.filter(i=>!inPlan(i.lot_id)):[];
+    box.innerHTML=`<div style="margin-bottom:12px"><b style="font-size:17px">${E(m?m.material:'')}</b><div class="muted">Επίλεξε μέσο για φόρτωση</div></div><div class="ldList">`+(items.map(i=>`<div class="ldLn" style="cursor:default"><div class="t">${E(i.label)}<small>${E(i.code||'—')}</small></div><span class="kg">${K(i.kg)} kg</span><button type="button" class="ldPlus" data-add="${E(i.lot_id)}">+</button></div>`).join('')||'<div class="muted" style="padding:12px">Δεν υπάρχει άλλο διαθέσιμο μέσο.</div>')+'</div><div class="ldMsg" id="ldMsg"></div>';
+    box.querySelectorAll('[data-add]').forEach(b=>b.onclick=async()=>{
+      try{await api('/loading/prep/'+D.order.id+'/add-lot',{method:'POST',body:JSON.stringify({lot_id:b.dataset.add})});D=await api('/loading/prep/'+D.order.id);stock=await api('/loading/prep/stock');view='detail';render();window.scrollTo(0,0)}
+      catch(err){$('ldMsg').textContent=(err&&err.message)||'Δεν προστέθηκε'}});
+  }
+  // ---- πίσω ----
+  window.ldBack=function(){if(box.classList.contains('hidden'))return false;if(view==='mat')view='cat';else if(view==='cat')view='detail';else{closeDetail();return true}render();window.scrollTo(0,0);return true};
+  // ---- ζωντανή ανανέωση των σημάτων από το Windows ----
+  const sig=d=>d.items.map(i=>i.lot_id+(i.loaded?1:0)).join(',')+'|'+d.bulk.map(b=>b.material_label+(b.loaded?1:0)).join(',');
+  setInterval(async()=>{if(!D||box.classList.contains('hidden')||view!=='detail'||busy)return;try{let d=await api('/loading/prep/'+D.order.id);if(d.order.status!=='OPEN'||d.order.stage!=='LOADING'){closeDetail();return}if(sig(d)!==sig(D)){D=d;render()}}catch(e){}},5000);
+  new MutationObserver(()=>{if(sec.classList.contains('hidden')&&!box.classList.contains('hidden')){box.classList.add('hidden');box.innerHTML='';D=null;let c=listCard();if(c)c.classList.remove('hidden')}}).observe(sec,{attributes:true,attributeFilter:['class']});
 })();
 </script>
 </body></html>

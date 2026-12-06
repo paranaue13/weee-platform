@@ -33,7 +33,7 @@ with sync_playwright() as p:
     ev("()=>{readyState.activeGroup='PRESS';return loadReadyPress()}"); pg.wait_for_timeout(1800)
     print('== Πρέσα:', ev("()=>[...document.querySelectorAll('#readyPressHead th')].map(x=>x.textContent.trim())"))
     # Φορτώσεις προετοιμασία
-    pg.click('[data-view=loading]'); pg.wait_for_timeout(600); pg.click('[data-lsub=prep]'); pg.wait_for_timeout(3000)
+    pg.click('[data-view=loading]'); pg.wait_for_timeout(600); pg.evaluate('PrepFortosis.openDraft(null)'); pg.wait_for_timeout(3500)
     print('== Φορτώσεις χύμα γραμμές:', ev("()=>[...document.querySelectorAll('#pfWhList .prepBulk')].map(x=>x.dataset.bk)"))
     print('JS errors:', errs)
     pg.screenshot(path=os.environ['TEMP'] + '/real_map.png')

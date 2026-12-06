@@ -667,6 +667,15 @@ class LoadingOrderOut(BaseModel):
     container_number: str|None = None
     gr_notification_no: str|None = None
     bill_of_lading: str|None = None
+    notes: str|None = None
+    stage: str|None = None
+    write_pieces: bool = False
+    was_done: bool = False
+    plan_kg: Decimal|None = None
+    marked_kg: Decimal|None = None
+    plan_pcs: int|None = None
+    marked_pcs: int|None = None
+    cancel_reason: str|None = None
 
 
 # ---- Build 0.9 ----
@@ -835,6 +844,8 @@ class LoadingPrepIn(BaseModel):
     bulk_items: list[LoadingBulkIn] = []
     allow_shortage: bool = False
     shortage_reason: str|None = None
+    stage: str|None = None
+    write_pieces: bool|None = None
 
 class MediumBulkIds(BaseModel):
     ids: list[str]

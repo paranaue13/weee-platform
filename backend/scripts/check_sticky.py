@@ -163,8 +163,9 @@ def run_sticky(base, print_table=True, size=(1600, 900)):
 
             # ---- Φορτώσεις › Προετοιμασία: λίστες Αποθήκη / Φορτίο ----
             pg.evaluate("show('loading')"); pg.wait_for_timeout(1000)
-            pg.evaluate("(()=>{let b=document.querySelector('[data-lsub=prep]');if(b)b.click()})()"); pg.wait_for_timeout(1800)
+            pg.evaluate("PrepFortosis.openDraft(null)"); pg.wait_for_timeout(2500)
             scan('Φορτώσεις › Προετοιμασία (Αποθήκη / Φορτίο)','#prepPanel')
+            pg.evaluate("(()=>{let b=document.getElementById('floatingEditorClose');if(b)b.click()})()"); pg.wait_for_timeout(300)
 
             # ---- Αναφορές / Υλικά: παράθυρα ----
             pg.evaluate("show('ready')"); pg.wait_for_timeout(1200)

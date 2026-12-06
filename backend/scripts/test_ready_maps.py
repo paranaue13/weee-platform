@@ -117,7 +117,7 @@ with sync_playwright() as p:
     print('ομπρέλα στην καρτέλα Απόρριψη:', ev("k=>[...document.querySelectorAll('#readyMatHead th[data-material]')].some(x=>x.dataset.material===k)", 'UMB:' + umb['id']))
     # --- Φορτώσεις → Προετοιμασία: ομπρέλα = ΜΙΑ γραμμή με ανάλυση ---
     pg.click('[data-view=loading]'); pg.wait_for_timeout(600)
-    pg.click('[data-lsub=prep]'); pg.wait_for_timeout(2500)
+    pg.evaluate('PrepFortosis.openDraft(null)'); pg.wait_for_timeout(3000)
     wh = ev("()=>[...document.querySelectorAll('#pfWhList .prepBulk')].map(x=>x.dataset.bk)")
     print('Χύμα γραμμές στις Φορτώσεις:', len(wh), '| ομπρέλα ως μία γραμμή:', ('UMB:' + umb['id']) in wh, '| υποκατηγορίες κρυμμένες μέχρι να ανοίξει:', S1 not in wh and S2 not in wh, '| NONE κρυμμένη:', A not in wh)
     if ('UMB:' + umb['id']) in wh:
