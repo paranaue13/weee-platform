@@ -2749,7 +2749,7 @@ body[data-theme="dark"] #weee .stockTable tbody tr.weeeCatTot td{background:#223
 <div class="receiptViewTabs" id="loadingSubSeg" style="margin:16px 0 0"><button type="button" class="receiptMode active" data-lsub="hist">Ιστορικό Δελτίων Αποστολής</button><button type="button" class="receiptMode" data-lsub="ov">Συγκεντρωτικά</button></div>
 <div id="prepPanel" class="hidden">
 <div class="dvTop"><div class="dvStages" id="dvStages" role="tablist"><button type="button" data-st="DRAFT">Πρόχειρο</button><button type="button" data-st="LOADING">Φόρτωση</button><button type="button" data-st="DONE">Ολοκληρωμένο</button></div><span class="dvAndroid hidden" id="dvAndroid">Ορατό στο Android</span></div>
-<div class="card prepCard dvForm"><h3>Στοιχεία φόρτωσης</h3>
+<div class="dvTopRow"><div class="card prepCard dvForm"><h3>Στοιχεία φόρτωσης</h3>
 <div class="dvGrid">
 <label>Δελτίο Αποστολής<input id="pfDa" inputmode="numeric" placeholder="αυτόματα στην ολοκλήρωση" autocomplete="off"></label>
 <label>Ημερομηνία<input id="pfDate" type="date"></label>
@@ -2765,14 +2765,17 @@ body[data-theme="dark"] #weee .stockTable tbody tr.weeeCatTot td{background:#223
 </div>
 <input id="pfMax" type="hidden" value="25000">
 </div>
+<div class="card prepCard dvGx" id="dvGx"><div class="dvGxHead"><h3>Αντιστοίχιση Galaxy</h3><span class="dvGxAuto">αυτόματη</span></div><div id="dvGxRows"></div><div class="dvGxConst">Σταθερά: Τύπος 2000 · Αποθήκη 100 · Θέση 100 · Υποκατάστημα 001</div></div></div>
 <div id="pfFreq" class="prepFreq hidden"></div>
 <div class="prepWrap" id="dvEdit">
 <div class="prepTwo" id="prepTwo">
 <section class="prepWh"><div class="prepHead prepHeadWh"><div class="prepTitle"><h3>Αποθήκη</h3></div><input id="pfSearch" class="prepSearch" placeholder="Αναζήτηση υλικού…" autocomplete="off"><button type="button" class="prepMoveBtn" id="pfAdd" title="Προσθήκη επιλεγμένων στο φορτίο" disabled>Προσθήκη επιλεγμένων (0) ▸</button></div>
-<div id="pfWhList" class="prepList"></div></section>
-<section class="prepCargo" id="pfCargoPanel"><div class="prepHead"><h3>Φορτίο</h3><span class="muted" id="pfCargoCount"></span><button type="button" class="prepMoveBtn" id="pfRemove" title="Αφαίρεση επιλεγμένων από το φορτίο" disabled>◂ Επιστροφή επιλεγμένων (0)</button></div>
-<div class="dvBars"><div class="dvBarRow"><span></span><div class="prepBar"><i id="pfBar"></i></div><span class="dvBarTxt"><b id="pfTotal">0</b> / <button type="button" class="dvLim" id="pfMaxTxt" title="Κλικ για αλλαγή ορίου βάρους">25.000</button> kg</span></div>
-<div class="dvBarRow dvBarL"><span class="dvLoaded">Φορτώθηκε: <b id="pfLdN">0</b> / <b id="pfLdM">0</b> Τεμάχια</span><div class="prepBar dvGreen"><i id="pfBarL"></i></div><span class="dvBarTxt"><b id="pfLdKg">0</b> / <b id="pfLdTot">0</b> kg</span></div></div>
+<div class="dvColH"><i></i><span class="c1">Υλικό</span><span class="c2">Μέσα</span><span class="c3">kg</span><span class="c4"></span></div>
+<div id="pfWhList" class="prepList"></div><div class="dvTot" id="pfWhTot"></div></section>
+<section class="prepCargo" id="pfCargoPanel"><div class="prepHead dvCargoHead"><h3>Φορτίο</h3><span class="muted" id="pfCargoCount"></span>
+<div class="dvBars"><div class="dvBarRow"><span class="dvRem" id="pfRem"></span><div class="prepBar"><i id="pfBar"></i></div><span class="dvBarTxt"><b id="pfTotal">0</b> / <button type="button" class="dvLim" id="pfMaxTxt" title="Κλικ για αλλαγή ορίου βάρους">25.000</button> kg</span></div>
+<div class="dvBarRow dvBarL"><span class="dvLoaded">Φορτώθηκε: <b id="pfLdN">0</b> / <b id="pfLdM">0</b> Τεμάχια</span><div class="prepBar dvGreen"><i id="pfBarL"></i></div><span class="dvBarTxt"><b id="pfLdKg">0</b> / <b id="pfLdTot">0</b> kg</span></div></div></div>
+<div class="dvColH"><span class="c1">Υλικό · Μέσο</span><button type="button" class="prepMoveBtn" id="pfRemove" title="Αφαίρεση επιλεγμένων από το φορτίο" disabled>◂ Επιστροφή επιλεγμένων (0)</button><span class="c3">kg</span><span class="c4"></span></div>
 <div id="pfCargoList" class="prepList"></div>
 <div class="dvTot" id="pfCargoTot"></div>
 </section>
@@ -9757,7 +9760,7 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
   async function addBulk(labels){
     for(const l of labels){
       let av=bulkAvail(l);if(av<=0)continue;
-      let kg=await askKg(l,av);P.bsel.delete(l);
+      let kg=av;P.bsel.delete(l);   /* B182: χύμα → αυτόματα όλα τα διαθέσιμα kg, χωρίς ερώτηση */
       if(kg==null)continue;
       let cur=P.bcart.get(l);
       P.bcart.set(l,{group:(P.bulk.find(x=>x.material_label===l)||{}).category_group,kg:Math.round(((cur?cur.kg:0)+kg)*1000)/1000});
@@ -9809,7 +9812,7 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
     box.querySelectorAll('[data-fq]').forEach(b=>b.onclick=()=>addLots(P.freq.items[Number(b.dataset.fq)].lot_ids));
   }
   function renderWh(){
-    let qraw=($('pfSearch').value||'').trim(),q=nrm(qraw),h='';
+    let qraw=($('pfSearch').value||'').trim(),q=nrm(qraw),h='',avN=0,avK=0;
     for(const c of P.stock){
       let cn=nrm(c.category);
       let ms=c.materials.filter(m=>availItems(m).length&&(!q||nrm(m.material).includes(q)||cn.includes(q)||availItems(m).some(i=>nrm(i.label).includes(q)||nrm(i.code).includes(q)||nrm(i.lot_number).includes(q))));
@@ -9817,7 +9820,7 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
       h+=`<div class="prepCat">${escH(c.category)}</div>`;
       for(const m of ms){
         let it=availItems(m),selN=it.filter(i=>P.sel.has(i.lot_id)).length,nameHit=!q||nrm(m.material).includes(q)||cn.includes(q),open=P.open.has(m.material_id)||!nameHit;
-        let pcs=it.filter(i=>i.code).length,kg=it.reduce((s,i)=>s+i.kg,0);
+        let pcs=it.filter(i=>i.code).length,kg=it.reduce((s,i)=>s+i.kg,0);avN++;avK+=kg;
         h+=`<div class="prepMat" draggable="true" data-m="${m.material_id}"><input type="checkbox" data-mc="${m.material_id}" ${selN===it.length?'checked':''}><span class="nm">${escH(m.material)}</span><span class="pc">${pcs?pcs+' τεμ.':''}</span><span class="kgc">${fmt(kg)}</span><span class="arr" data-arr="${m.material_id}">${open?'▴':'▾'}</span></div>`;
         if(open)h+=`<div class="prepMedia">${it.map(i=>`<button type="button" draggable="true" data-l="${i.lot_id}" class="${P.sel.has(i.lot_id)?'on':''}">${escH(i.label)}${i.code?' · '+escH(i.code):''} · ${fmt(i.kg)} kg</button>`).join('')}</div>`;
       }
@@ -9843,6 +9846,7 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
     bg.forEach((rows,g)=>{
       h+=`<div class="prepCat">Χύμα · ${escH(BG_LABEL(g))}</div>`;
       rows.forEach(r=>{
+        avN++;avK+=r.av;
         if(!r.umb){h+=`<div class="prepMat prepBulk" draggable="true" data-bk="${escH(r.l)}"><input type="checkbox" data-bkc="${escH(r.l)}" ${P.bsel.has(r.l)?'checked':''}><span class="nm">${escH(r.l)}</span><span class="pc">χύμα</span><span class="kgc">${fmt(r.av)}</span><span class="arr"></span></div>`;return}
         r.subs.sort((a,b)=>a.order-b.order);
         let open=P.open.has(r.umb)||(q&&r.subs.some(s=>nrm(s.l).includes(q))),all=r.subs.every(s=>P.bsel.has(s.l)),some=r.subs.some(s=>P.bsel.has(s.l));
@@ -9850,6 +9854,7 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
         if(open)r.subs.forEach(s=>{h+=`<div class="prepMat prepBulk prepIndent" draggable="true" data-bk="${escH(s.l)}"><input type="checkbox" data-bkc="${escH(s.l)}" ${P.bsel.has(s.l)?'checked':''}><span class="nm">${escH(s.l)}</span><span class="pc">χύμα</span><span class="kgc">${fmt(s.av)}</span><span class="arr"></span></div>`});
       });
     });
+    {let wt=$('pfWhTot');if(wt)wt.innerHTML=`<span>Διαθέσιμα</span><span class="dvTm">${avN} ${avN===1?'υλικό':'υλικά'}</span><span class="dvTp"></span><b>${fmt(avK)} kg</b>`}
     let L=$('pfWhList');L.innerHTML=h||(q?`<div class="prepEmpty">Δεν βρέθηκε τίποτα για «${escH(qraw)}».</div>`:'<div class="prepEmpty">Δεν υπάρχουν διαθέσιμα μέσα συλλογής.</div>');
     L.querySelectorAll('input[data-mc]').forEach(cb=>{
       let m=findMat(cb.dataset.mc),it=m?availItems(m):[],n=it.filter(i=>P.sel.has(i.lot_id)).length;
@@ -9919,6 +9924,7 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
     });
     let t=total(),mx=Math.max(1,Number($('pfMax').value)||25000);
     $('pfTotal').textContent=fmt(t);
+    {let r=$('pfRem');if(r){let d=Math.round((mx-t)*1000)/1000;r.textContent=d>0?'Υπόλοιπο: '+fmt(d)+' kg':d<0?'Υπέρβαρο: '+fmt(-d)+' kg':'Γεμάτο';r.className='dvRem '+(d>0?'ok':d<0?'over':'full');$('pfTotal').parentNode.classList.toggle('over',d<0)}}
     if($('pfMaxTxt'))$('pfMaxTxt').textContent=fmt(mx);
     let bar=$('pfBar');bar.style.width=Math.min(100,t/mx*100)+'%';
     // μπλε: απομένουν πάνω από 2000 kg · πορτοκαλί: απομένουν 2000 kg ή λιγότερα (μέχρι 1 kg πριν το όριο) · κόκκινο: το σύνολο έφτασε/ξεπέρασε το όριο
@@ -9937,7 +9943,17 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
     a.textContent='Προσθήκη επιλεγμένων ('+na+') ▸';a.disabled=!na;a.classList.toggle('on',!!na);
     r.textContent='◂ Επιστροφή επιλεγμένων ('+nr+')';r.disabled=!nr;r.classList.toggle('on',!!nr);
   }
-  function renderAll(){renderWh();renderCargo();renderFreq();renderBadge()}
+  const GX_PURPOSE={'Πώληση':'001'};
+  function renderGalaxy(){
+    let box=$('dvGxRows');if(!box)return;
+    let cu=P.clients&&P.clients.find(o=>o.id===$('pfCustomer').value),pu=$('pfPurpose').value,pl=($('pfPlate').value||'').trim();
+    let rows=[['Σκοπός διακίνησης',pu||'—',GX_PURPOSE[pu]||'—'],['Πελάτης',cu?(cu.trade_name||cu.legal_name):'—',(cu&&cu.galaxy_id)||'—'],['Τόπος φόρτωσης','Έδρα μας','001'],['Τόπος προορισμού','Έδρα Πελάτη','002'],['Μέσο μεταφοράς',pl||'—','—'],['Μέθοδος αποστολής','Οδική Μεταφορά','001'],['Όρος πληρωμής','Πίστωση 5 ημερών','002']];
+    let h=rows.map(r=>`<div class="dvGxRow"><span class="a">${escH(r[0])}</span><span class="b">${escH(r[1])}</span><b>${escH(r[2])}</b></div>`).join('');
+    if(box._h!==h){box._h=h;box.innerHTML=h}
+  }
+  let gxQ=0;const gxSoon=()=>{if(gxQ)return;gxQ=requestAnimationFrame(()=>{gxQ=0;renderGalaxy()})};
+  {const pn=document.getElementById('prepPanel');['input','change','click','focusout'].forEach(ev=>pn.addEventListener(ev,gxSoon))}
+  function renderAll(){renderWh();renderCargo();renderFreq();renderBadge();renderGalaxy()}
 
   // ---- drag & drop ----
   function startDrag(e,kind,ids,bulk){P.drag={kind,ids,bulk:bulk||[]};P.handled=false;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',kind+':'+(ids.length+(bulk||[]).length))}
@@ -10035,6 +10051,7 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
     document.getElementById('floatingEditorBody').appendChild(PANEL);
     PANEL.classList.remove('hidden');
     let ed=document.getElementById('floatingEditor');ed.classList.add('dvWin');
+    ed.classList.remove('popupMin');ed.classList.add('popupMax');   /* B182: ανοίγει σε πλήρες μέγεθος */
     P.isOpen=true;
     winCenterSoon(document.getElementById('floatingEditor'));
   }
@@ -16718,5 +16735,41 @@ html[data-pal="aut"] body #receipts .ovCards .sortingKpiCard.k3:not(.ovCardSel){
 #shipHistCard .shipHistWrap table:not(.shipZ) tbody td{max-width:300px;overflow:hidden!important;text-overflow:ellipsis!important}
 #shipHistCard .shipHistWrap table:not(.shipZ) tbody td.shipDesc{max-width:260px}
 #shipHistCard .shipHistWrap table:not(.shipZ) tbody td.shipNote{max-width:260px}
+/* B182 Νέα Φόρτωση: Galaxy, μπάρες στην κεφαλίδα του Φορτίου, κεφαλίδες/σύνολα πινάκων */
+#prepPanel .dvTopRow{display:flex;gap:14px;align-items:stretch;flex:none;margin-bottom:12px}
+#prepPanel .dvTopRow .dvForm{flex:1 1 0;min-width:0;margin-bottom:0}
+#prepPanel .dvGx{flex:0 0 clamp(360px,34%,600px);margin:0;padding:12px 16px;display:flex;flex-direction:column}
+#prepPanel .dvGxHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+#prepPanel .dvGxHead h3{margin:0;font-size:15px;font-weight:600}
+#prepPanel .dvGxAuto{font-size:11.5px;color:#245A32;background:#E4F0E6;border-radius:5px;padding:2px 8px;font-weight:600}
+#prepPanel .dvGxRow{display:flex;align-items:center;height:30px;font-size:13px;border-bottom:1px solid var(--line,#e3e5ec)}
+#prepPanel .dvGxRow .a{width:140px;flex:none;color:var(--fg-3,#6b7378)}
+#prepPanel .dvGxRow .b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#prepPanel .dvGxRow b{margin-left:8px;color:#144A52;background:#E4F0F0;border-radius:5px;padding:2px 8px;font-size:12px;font-weight:600}
+#prepPanel .dvGxConst{font-size:11.5px;color:var(--fg-3,#6b7378);margin-top:auto;padding-top:6px}
+#prepPanel .prepTwo .prepHead{height:60px;min-height:60px;margin:0 0 8px;align-items:center}
+#prepPanel .dvCargoHead{gap:24px}
+#prepPanel .dvCargoHead h3{flex:none}
+#prepPanel .dvCargoHead .muted{display:none}
+#prepPanel .dvCargoHead .dvBars{flex:1 1 auto;min-width:0;margin:0;grid-template-columns:200px minmax(0,1fr) 200px;gap:4px 14px}
+#prepPanel .dvRem{font-size:15px;font-weight:700;white-space:nowrap}
+#prepPanel .dvRem.ok{color:#245A32}#prepPanel .dvRem.over{color:#B3261E}#prepPanel .dvRem.full{color:#14222B}
+#prepPanel .dvBarTxt.over{color:#B3261E}
+#prepPanel .dvColH{display:flex;align-items:center;gap:10px;height:32px;flex:none;padding:0 12px;background:var(--surface-2,#f0f3fa);border:1px solid var(--line,#e3e5ec);border-bottom:0;border-radius:6px 6px 0 0;font-size:12.5px;font-weight:700}
+#prepPanel .dvColH i{width:18px;flex:none}
+#prepPanel .dvColH .c1{flex:1;min-width:0}
+#prepPanel .prepWh .dvColH .c2{width:56px;text-align:right}
+#prepPanel .dvColH .c3{width:72px;text-align:right}
+#prepPanel .dvColH .c4{width:22px;flex:none}
+#prepPanel .dvColH .prepMoveBtn{height:26px;padding:0 10px;font-size:12px;margin:0}
+#prepPanel .prepTwo .prepList{border-radius:0}
+#prepPanel .prepTwo .prepMat,#prepPanel .prepTwo .cgRow{min-height:38px}
+#prepPanel .prepTwo .cgHead{min-height:32px;display:flex;align-items:center;padding-top:0;padding-bottom:0}
+#prepPanel .prepTwo .dvTot{height:42px;min-height:42px;padding:0 12px;border:1px solid var(--line,#e3e5ec);border-top:1px solid var(--line-strong,#d9d2c2);border-radius:0 0 6px 6px;box-sizing:border-box}
+#prepPanel #pfWhTot{grid-template-columns:minmax(0,1fr) auto auto auto}
+#prepPanel .dvTot .dvTp:empty{display:block;width:0}
+#floatingEditor.dvWin #prepPanel{overflow-x:auto}
+#prepPanel .dvTopRow,#prepPanel #dvEdit,#prepPanel .dvDone,#prepPanel .dvTop{min-width:1060px}
+#prepPanel .dvFoot{left:0}
 </style>
 </body></html>
