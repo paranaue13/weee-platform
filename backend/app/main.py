@@ -4212,6 +4212,43 @@ def _fit_photo(im):
         if len(d)<=PHOTO_MAX: best=(d,95)
     return best[0],at(f).size,best[1]
 
+STAMP_MARK=b'WEEE-STAMP'
+def _has_stamp(path):
+    try:
+        with open(path,'rb') as f: return STAMP_MARK in f.read(4096)
+    except OSError: return False
+
+def _photo_time(path,fallback):
+    """Ώρα λήψης από τη φωτογραφία (EXIF)· αλλιώς η εφεδρική."""
+    try:
+        from PIL import Image
+        with Image.open(path) as im: v=im.getexif().get_ifd(0x8769).get(36867)
+        return datetime.strptime(str(v)[:19],'%Y:%m:%d %H:%M:%S') if v else fallback
+    except Exception: return fallback
+
+def _stamped_jpeg(src,when):
+    """JPEG με υδατογράφημα (≤150 KB) και αόρατο σημάδι, ώστε να μη μπει δεύτερη φορά."""
+    from PIL import Image, ImageOps
+    with Image.open(src) as raw: im=ImageOps.exif_transpose(raw).convert('RGB')
+    data=_fit_photo(_stamp_photo(im,when))[0]
+    return data[:2]+bytes([0xFF,0xFE])+(len(STAMP_MARK)+2).to_bytes(2,'big')+STAMP_MARK+data[2:]
+
+def _free_name(path):
+    n=2; p=path
+    while p.exists(): p=path.with_name(f"{path.stem} ({n}){path.suffix}"); n+=1
+    return p
+
+def _stamp_in_place(path,fallback):
+    """Φωτογραφία χωρίς υδατογράφημα: το αρχικό πάει στον υποφάκελο «Πρωτότυπα» και στη θέση του μπαίνει η σφραγισμένη.
+    Επιστρέφει τη νέα διαδρομή (ή την ίδια, αν το αρχείο δεν διαβάζεται ως εικόνα)."""
+    try:
+        data=_stamped_jpeg(path,_photo_time(path,fallback))
+        keep=path.parent/'Πρωτότυπα'; keep.mkdir(exist_ok=True)
+        path.replace(_free_name(keep/path.name))
+        new=_free_name(path.with_suffix('.jpg')); new.write_bytes(data); return new
+    except Exception:
+        logging.getLogger('weee').warning('Δεν μπήκε υδατογράφημα στο %s',path,exc_info=True); return path
+
 def _load_photo_dir(db,load,create=True):
     """Φωτογραφίες/ΕΤΟΣ/ΜΗΝΑΣ/ΗΜΕΡΑ/<container ή αριθμός εντολής>· ημέρα = ημερομηνία παραλαβής. Όσο η εντολή έχει φωτογραφίες, μένει στον ίδιο φάκελο."""
     from . import docs_storage
@@ -4235,10 +4272,7 @@ def sorting_photo(load_id:str, category:str=Form('GENERAL'), stamp:str=Form('0')
     if (ctype or '').startswith('image/'):
         # σφραγίδα πριν τη συμπίεση· μετά μεγαλύτερη δυνατή διάσταση/ποιότητα κάτω από 150 KB (ελάχιστο 853×480)
         try:
-            from PIL import Image, ImageOps
-            im=ImageOps.exif_transpose(Image.open(path)).convert('RGB')
-            if stamp=='1': im=_stamp_photo(im,now)
-            data,size,q=_fit_photo(im)
+            data=path.read_bytes() if _has_stamp(path) else _stamped_jpeg(path,_photo_time(path,now))   # υδατογράφημα σε ΚΑΘΕ φωτογραφία
             path.unlink(missing_ok=True); stored=f"{Path(stored).stem}.jpg"; path=photo_dir/stored; path.write_bytes(data); ctype='image/jpeg'
             file.filename=(Path(file.filename or 'photo').stem or 'photo')+'.jpg'
         except Exception: pass   # αν δεν διαβάζεται ως εικόνα, μένει όπως ήρθε
@@ -4247,29 +4281,38 @@ def sorting_photo(load_id:str, category:str=Form('GENERAL'), stamp:str=Form('0')
 
 _PHOTO_TYPES={'.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png','.webp':'image/webp','.gif':'image/gif','.bmp':'image/bmp'}
 _PHOTO_SCAN_LOCK=threading.Lock()
-def _scan_load_photos(db,load,user):
-    """Φωτογραφίες που μπήκαν με το χέρι στον φάκελο της εντολής καταχωρούνται (το αρχείο μένει όπως είναι).
+def _scan_photos(db,entity_type,entity_id,folder,user):
+    """Φωτογραφίες που μπήκαν με το χέρι στον φάκελο καταχωρούνται και παίρνουν υδατογράφημα.
     Τα ονόματα-UUID είναι ανεβάσματα της εφαρμογής που τα καταχωρεί το ίδιο το ανέβασμα."""
     import re, time
     try:
-        d=_load_photo_dir(db,load,create=False)
-        if not d.is_dir(): return
+        d=folder()
         with _PHOTO_SCAN_LOCK:
-            known={str(Path(x)).lower() for x in db.scalars(select(FileAttachment.stored_path)).all()}
-            new=[f for f in sorted(d.iterdir()) if f.suffix.lower() in _PHOTO_TYPES and f.is_file() and str(f).lower() not in known
-                 and not re.fullmatch(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}',f.stem.lower())
-                 and f.stat().st_size>0 and time.time()-f.stat().st_mtime>=1]
-            for f in new:
-                obj=FileAttachment(entity_type='INBOUND_LOAD',entity_id=load.id,category='FOLDER',filename=f.name,stored_path=str(f),content_type=_PHOTO_TYPES[f.suffix.lower()],uploaded_by=user.id)
-                db.add(obj); db.flush(); write_audit(db,user,'attachment',obj.id,'UPLOAD',new={'load_id':load.id,'category':'FOLDER','filename':f.name})
-            if new: db.commit()
+            changed=False
+            # όσες μπήκαν από υπολογιστή χωρίς υδατογράφημα
+            for x in db.scalars(select(FileAttachment).where(FileAttachment.entity_type==entity_type,FileAttachment.entity_id==entity_id,FileAttachment.category.in_(('PC','FOLDER')))).all():
+                f=Path(x.stored_path)
+                if f.is_file() and not _has_stamp(f):
+                    new=_stamp_in_place(f,datetime.fromtimestamp(f.stat().st_mtime))
+                    if new!=f or _has_stamp(new): x.stored_path=str(new); x.filename=new.name; x.content_type='image/jpeg'; changed=True
+            if d.is_dir():
+                if changed: db.flush()
+                known={str(Path(v)).lower() for v in db.scalars(select(FileAttachment.stored_path)).all()}
+                new_files=[f for f in sorted(d.iterdir()) if f.suffix.lower() in _PHOTO_TYPES and f.is_file() and str(f).lower() not in known
+                     and not re.fullmatch(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}',f.stem.lower())
+                     and f.stat().st_size>0 and time.time()-f.stat().st_mtime>=1]
+                for f in new_files:
+                    if not _has_stamp(f): f=_stamp_in_place(f,datetime.fromtimestamp(f.stat().st_mtime))
+                    obj=FileAttachment(entity_type=entity_type,entity_id=entity_id,category='FOLDER',filename=f.name,stored_path=str(f),content_type=_PHOTO_TYPES.get(f.suffix.lower(),'image/jpeg'),uploaded_by=user.id)
+                    db.add(obj); db.flush(); write_audit(db,user,'attachment',obj.id,'UPLOAD',new={'entity_id':entity_id,'category':'FOLDER','filename':f.name}); changed=True
+            if changed: db.commit()
     except (OSError,HTTPException):
         db.rollback()   # ο φάκελος δεν διαβάζεται: φαίνονται όσες είναι ήδη καταχωρημένες
 
 @app.get('/sorting/{load_id}/photos')
 def sorting_photos(load_id:str, db:Session=Depends(get_db), user=Depends(require_permission('receipt.view'))):
     load=db.get(InboundLoad,load_id)
-    if load: _scan_load_photos(db,load,user)
+    if load: _scan_photos(db,'INBOUND_LOAD',load.id,lambda:_load_photo_dir(db,load,create=False),user)
     rows=db.scalars(select(FileAttachment).where(FileAttachment.entity_type=='INBOUND_LOAD',FileAttachment.entity_id==load_id).order_by(FileAttachment.created_at)).all()
     # αρχείο που σβήστηκε/μετακινήθηκε από τον φάκελο δεν εμφανίζεται
     return [{'id':x.id,'filename':x.filename,'category':x.category,'created_at':x.created_at.isoformat()} for x in rows if x.category!='FOLDER' or Path(x.stored_path).exists()]
@@ -4377,10 +4420,7 @@ def loading_photo(order_id:str, category:str=Form('GENERAL'), stamp:str=Form('0'
     ctype=file.content_type
     if (ctype or '').startswith('image/'):
         try:
-            from PIL import Image, ImageOps
-            im=ImageOps.exif_transpose(Image.open(path)).convert('RGB')
-            if stamp=='1': im=_stamp_photo(im,now)
-            data,size,q=_fit_photo(im)
+            data=path.read_bytes() if _has_stamp(path) else _stamped_jpeg(path,_photo_time(path,now))   # υδατογράφημα σε ΚΑΘΕ φωτογραφία
             path.unlink(missing_ok=True); stored=f"{Path(stored).stem}.jpg"; path=photo_dir/stored; path.write_bytes(data); ctype='image/jpeg'
             file.filename=(Path(file.filename or 'photo').stem or 'photo')+'.jpg'
         except Exception: pass
@@ -4389,8 +4429,10 @@ def loading_photo(order_id:str, category:str=Form('GENERAL'), stamp:str=Form('0'
 
 @app.get('/loading/orders/{order_id}/photos')
 def loading_photos(order_id:str, db:Session=Depends(get_db), user=Depends(require_permission('loading.view'))):
+    o=db.get(LoadingOrder,order_id)
+    if o: _scan_photos(db,'LOADING_ORDER',o.id,lambda:_loading_photo_dir(db,o,create=False),user)
     rows=db.scalars(select(FileAttachment).where(FileAttachment.entity_type=='LOADING_ORDER',FileAttachment.entity_id==order_id).order_by(FileAttachment.created_at)).all()
-    return [{'id':x.id,'filename':x.filename,'category':x.category,'created_at':x.created_at.isoformat()} for x in rows]
+    return [{'id':x.id,'filename':x.filename,'category':x.category,'created_at':x.created_at.isoformat()} for x in rows if x.category!='FOLDER' or Path(x.stored_path).exists()]
 
 @app.post('/loading/orders/{order_id}/photos/open-folder')
 def loading_photos_open_folder(order_id:str, db:Session=Depends(get_db), user=Depends(require_permission('loading.view'))):

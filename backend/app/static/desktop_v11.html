@@ -2364,11 +2364,11 @@ body[data-theme="dark"] :is(#floatingEditor,#receiptForm,#sortingDetail) input[t
 #sortingDetail:not(.popupMax){overflow-x:hidden}
 /* ---- Φωτογραφίες φορτίου ---- */
 #sortPhotos .spHd{display:flex;align-items:center;justify-content:space-between;gap:12px}
-#sortPhotos .spActs{display:flex;gap:10px}
-#sortPhotos .spAdd{height:34px;border-radius:8px;padding:0 14px;border:1px solid var(--line-strong,#c4c8d4);background:var(--surface,#fff);color:var(--fg,#1a1b20);font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+:is(#sortPhotos,#ldPhotos) .spActs{display:flex;gap:10px}
+:is(#sortPhotos,#ldPhotos) .spAdd{height:34px;border-radius:8px;padding:0 14px;border:1px solid var(--line-strong,#c4c8d4);background:var(--surface,#fff);color:var(--fg,#1a1b20);font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
 #spMsg{position:fixed;left:50%;bottom:60px;transform:translateX(-50%);z-index:20000;background:#1c2433;color:#fff;padding:10px 18px;border-radius:8px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 #spMsg[hidden]{display:none}
-#sortPhotos.spDrop{outline:2px dashed var(--accent,#2f5fc4);outline-offset:-6px}
+:is(#sortPhotos,#ldPhotos).spDrop{outline:2px dashed var(--accent,#2f5fc4);outline-offset:-6px}
 #sortPhotos .spBody{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}
 #sortPhotos .spTc{display:flex;flex-direction:column;gap:6px;width:200px;max-width:100%}
 #sortPhotos .spTc .spTh{width:100%}
@@ -6525,7 +6525,7 @@ async function openLoadingDetail(id){
   <h4>Διαθέσιμα υλικά</h4><div class="tablewrap"><table><thead><tr><th>Lot</th><th>Υλικό</th><th>Μορφή</th><th>kg</th><th></th><th></th></tr></thead><tbody id="ldAvailRows">${availRows}</tbody></table></div>
   <h4>Φορτωμένα</h4><div class="tablewrap"><table><thead><tr><th>Lot</th><th>Υλικό</th><th>kg</th></tr></thead><tbody>${loadedRows}</tbody></table></div>
   ${open?`<div class="floatPanelActions"><button class="btn alt" id="ldCancel">Ακύρωση φόρτωσης</button><button class="btn" id="ldComplete">Ολοκλήρωση φόρτωσης</button></div>`:''}
-  <div id="ldPhotos" class="card" data-order="${id}"><div class="spHd"><b>Φωτογραφίες φορτίου</b><button type="button" class="ldFolder">Άνοιγμα φακέλου</button></div><div class="spBody"><div class="spNone">Δεν υπάρχουν φωτογραφίες</div></div></div>
+  <div id="ldPhotos" class="card" data-order="${id}"><div class="spHd"><b>Φωτογραφίες φορτίου</b><span class="spActs"><button type="button" class="spAdd">+ Νέα φωτογραφία</button><button type="button" class="ldFolder">Άνοιγμα φακέλου</button></span><input type="file" class="spFile" accept="image/*" multiple hidden></div><div class="spBody"><div class="spNone">Δεν υπάρχουν φωτογραφίες</div></div></div>
   <div id="ldErr" class="error"></div>`);
  if(window.ldPhotosPaint)ldPhotosPaint(id);
  document.querySelectorAll('[data-reserve]').forEach(b=>b.onclick=async()=>{try{let inp=document.querySelector('.resKg[data-for="'+b.dataset.reserve+'"]'),w=inp?Number(inp.value):NaN,mx=inp?Number(inp.max):NaN;if(inp){if(!(w>0)){$('ldErr').textContent='Βάλε kg μεγαλύτερα από 0';return}if(w>mx+1e-9){$('ldErr').textContent='Τα kg δεν μπορούν να είναι περισσότερα από το διαθέσιμο ('+mx+' kg)';return}}await api('/loading/orders/'+id+'/reserve',{method:'POST',body:JSON.stringify({ready_material_lot_id:b.dataset.reserve,weight:inp&&w<mx?w:null})});openLoadingDetail(id)}catch(e){$('ldErr').textContent=e.message||String(e)}});
@@ -6593,35 +6593,37 @@ function spFmt(s){
 }
 function spUrl(id){return '/sorting/photos/'+id+'/file?token='+encodeURIComponent(token)}
 const spSrc=p=>p.category==='PC'||p.category==='FOLDER'?'Υπολογιστής':'Android';
-/* B186: νέες φωτογραφίες από τον υπολογιστή (κουμπί ή σύρσιμο) και αυτόματη εμφάνιση όσων μπαίνουν στον φάκελο */
+/* B186/B187: νέες φωτογραφίες από τον υπολογιστή (κουμπί ή σύρσιμο) και αυτόματη εμφάνιση όσων μπαίνουν στον φάκελο — παραλαβές και φορτώσεις */
+const PH_BOX='#sortPhotos,#ldPhotos';
+function phInfo(box){if(!box)return null;let s=box.id==='sortPhotos',id=s?box.dataset.load:box.dataset.order;return id?{id,url:(s?'/sorting/':'/loading/orders/')+id+'/photos',paint:()=>s?sortPhotosPaint(id):ldPhotosPaint(id)}:null}
 function spToast(t){let el=document.getElementById('spMsg');if(!el){el=document.createElement('div');el.id='spMsg';document.body.appendChild(el)}el.textContent=t;el.hidden=false;clearTimeout(el._t);el._t=setTimeout(()=>{el.hidden=true},3500)}
-async function spUpload(files){
-  let box=document.getElementById('sortPhotos'),loadId=box&&box.dataset.load;if(!loadId)return;
+async function spUpload(box,files){
+  let x=phInfo(box);if(!x)return;
   let list=[...files].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name));
   if(!list.length){spToast('Διάλεξε αρχεία εικόνας');return}
   let ok=0,bad='';
   for(const f of list){
     spToast('Αποστολή φωτογραφίας '+(ok+1)+' από '+list.length+'…');
     let fd=new FormData();fd.append('file',f);fd.append('category','PC');
-    try{let r=await fetch('/sorting/'+loadId+'/photos',{method:'POST',headers:{Authorization:'Bearer '+token},body:fd});
+    try{let r=await fetch(x.url,{method:'POST',headers:{Authorization:'Bearer '+token},body:fd});
       if(!r.ok){let j=await r.json().catch(()=>({}));throw new Error(j.detail||('Σφάλμα '+r.status))}ok++}
     catch(e){bad=e.message}
   }
   spToast(bad?'Μπήκαν '+ok+' από '+list.length+': '+bad:(ok===1?'Μπήκε 1 φωτογραφία':'Μπήκαν '+ok+' φωτογραφίες'));
-  await sortPhotosPaint(loadId);
+  await x.paint();
 }
 (function(){
-  const inBox=e=>e.target&&e.target.closest&&e.target.closest('#sortPhotos');
+  const inBox=e=>e.target&&e.target.closest&&e.target.closest(PH_BOX);
   const hasFiles=e=>e.dataTransfer&&[...e.dataTransfer.types].includes('Files');
-  const open=()=>{let sd=document.getElementById('sortingDetail');return sd&&sd.getClientRects().length>0};
-  const mark=on=>{let b=document.getElementById('sortPhotos');if(b)b.classList.toggle('spDrop',on)};
-  document.addEventListener('click',e=>{let a=e.target.closest&&e.target.closest('#sortPhotos .spAdd');if(a)document.querySelector('#sortPhotos .spFile').click()});
-  document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('#sortPhotos .spFile')){let fs=[...e.target.files];e.target.value='';if(fs.length)spUpload(fs)}});
+  const seen=()=>[...document.querySelectorAll(PH_BOX)].filter(b=>b.getClientRects().length);
+  const mark=box=>document.querySelectorAll(PH_BOX).forEach(b=>b.classList.toggle('spDrop',b===box));
+  document.addEventListener('click',e=>{let a=e.target.closest&&e.target.closest('.spAdd');if(a)a.closest(PH_BOX).querySelector('.spFile').click()});
+  document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('.spFile')){let fs=[...e.target.files],box=e.target.closest(PH_BOX);e.target.value='';if(fs.length)spUpload(box,fs)}});
   // αρχείο που αφήνεται λίγο έξω από το πλαίσιο δεν ανοίγει στη θέση της εφαρμογής
-  document.addEventListener('dragover',e=>{if(!hasFiles(e)||!open())return;e.preventDefault();e.dataTransfer.dropEffect=inBox(e)?'copy':'none';mark(!!inBox(e))});
-  document.addEventListener('drop',e=>{if(!hasFiles(e)||!open())return;e.preventDefault();mark(false);if(inBox(e))spUpload(e.dataTransfer.files)});
-  document.addEventListener('dragleave',e=>{if(!e.relatedTarget)mark(false)});
-  setInterval(()=>{let b=document.getElementById('sortPhotos');if(b&&b.dataset.load&&!document.hidden&&b.getClientRects().length)sortPhotosPaint(b.dataset.load)},5000);
+  document.addEventListener('dragover',e=>{if(!hasFiles(e)||!seen().length)return;e.preventDefault();let b=inBox(e);e.dataTransfer.dropEffect=b?'copy':'none';mark(b)});
+  document.addEventListener('drop',e=>{if(!hasFiles(e)||!seen().length)return;e.preventDefault();mark(null);let b=inBox(e);if(b)spUpload(b,e.dataTransfer.files)});
+  document.addEventListener('dragleave',e=>{if(!e.relatedTarget)mark(null)});
+  setInterval(()=>{if(document.hidden)return;seen().forEach(b=>{let x=phInfo(b);if(x)x.paint()})},5000);
 })();
 async function sortPhotosPaint(loadId){
   let box=document.getElementById('sortPhotos');if(!box)return;
@@ -10034,7 +10036,7 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
     if(!checkForm())return null;
     let body=JSON.stringify(readForm());
     let o=P.id?await api('/loading/prep/'+P.id,{method:'PUT',body}):await api('/loading/prep',{method:'POST',body});
-    P.id=o.id;P.srvIds=new Set(P.cargo);return o;
+    P.id=o.id;P.srvIds=new Set(P.cargo);photoBox();return o;
   }
   // ΑΛΛΑΓΗ ΚΗ: παράθυρο «Δεν επαρκεί το διαθέσιμο χύμα» — συνέχεια μόνο με ρητή επιβεβαίωση και υποχρεωτικό λόγο· Esc / κλικ έξω / «Πίσω» δεν αλλάζουν τίποτα
   function askShortage(items){
@@ -10077,7 +10079,7 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
   const stopPoll=()=>{clearInterval(P.poll);P.poll=0};
   function onWinGone(){
     if(!P.isOpen)return;
-    P.isOpen=false;stopPoll();
+    P.isOpen=false;stopPoll();{let b=PANEL.querySelector('#ldPhotos');if(b)b.remove()}
     let ed=document.getElementById('floatingEditor');if(ed)ed.classList.remove('dvWin');
     rehome();
   }
@@ -10105,7 +10107,18 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
     });
     PANEL.querySelectorAll('.pfCbIn,.pfCbDrop').forEach(e=>e.disabled=!!on);
   }
+  /* B187: φωτογραφίες φορτίου και μέσα στο παράθυρο του δελτίου (μόλις αποθηκευτεί η φόρτωση) */
+  function photoBox(){
+    let b=PANEL.querySelector('#ldPhotos');
+    if(!P.id||!P.isOpen){if(b)b.remove();return}
+    if(b&&b.dataset.order===String(P.id))return;
+    if(b)b.remove();
+    b=document.createElement('div');b.id='ldPhotos';b.className='card';b.dataset.order=String(P.id);
+    b.innerHTML='<div class="spHd"><b>Φωτογραφίες φορτίου</b><span class="spActs"><button type="button" class="spAdd">+ Νέα φωτογραφία</button><button type="button" class="ldFolder">Άνοιγμα φακέλου</button></span><input type="file" class="spFile" accept="image/*" multiple hidden></div><div class="spBody"><div class="spNone">Δεν υπάρχουν φωτογραφίες</div></div>';
+    $('pfMsg').before(b);ldPhotosPaint(String(P.id));
+  }
   function paintStage(){
+    photoBox();
     let done=P.stage==='DONE';
     PANEL.querySelectorAll('#dvStages button').forEach(b=>b.classList.toggle('on',b.dataset.st===P.stage));
     $('dvAndroid').classList.toggle('hidden',P.stage!=='LOADING');
@@ -15114,25 +15127,26 @@ html[data-mode="light"][data-pal] #floatingEditor #ldPhotos{background:var(--wSe
 /* B19 (6): φωτογραφίες φόρτωσης (λίστα, μεγέθυνση, διαγραφή στον Κάδο ανακύκλωσης, άνοιγμα φακέλου) */
 async function ldPhotosPaint(orderId){
   let box=document.getElementById('ldPhotos');if(!box||box.dataset.order!==orderId)return;let list;
-  try{clearApiCache('/loading/orders/'+orderId+'/photos');list=await api('/loading/orders/'+orderId+'/photos')}catch(e){box.querySelector('.spBody').textContent='Σφάλμα: '+e.message;return}
+  try{clearApiCache('/loading/orders/'+orderId+'/photos');list=await api('/loading/orders/'+orderId+'/photos')}catch(e){if(box.dataset.sig===undefined)box.querySelector('.spBody').textContent='Σφάλμα: '+e.message;return}
   api('/loading/orders/'+orderId+'/photos/folder').then(f=>{box.dataset.folder=f.path;box.querySelectorAll('.ldFolder').forEach(b=>b.title=f.path)}).catch(()=>{});
+  let sig=orderId+'|'+list.map(p=>p.id).join(',');if(box.dataset.sig===sig)return;box.dataset.sig=sig;
   box.querySelector('b').textContent='Φωτογραφίες φορτίου'+(list.length?' ('+list.length+')':'');
-  box.querySelector('.spBody').innerHTML=list.length?list.map(p=>`<div class="spTc"><button type="button" class="spTh" data-id="${p.id}" data-t="${esc(spFmt(p.created_at))}"><img alt="" loading="lazy" src="${spUrl(p.id)}"><small>Android · ${esc(spFmt(p.created_at).replace(' · ',' '))}</small></button><button type="button" class="ldDel" data-id="${p.id}">Διαγραφή</button></div>`).join(''):'<div class="spNone">Δεν υπάρχουν φωτογραφίες</div>';
+  box.querySelector('.spBody').innerHTML=list.length?list.map(p=>`<div class="spTc"><button type="button" class="spTh" data-id="${p.id}" data-t="${esc(spFmt(p.created_at))}" data-src="${spSrc(p)}"><img alt="" loading="lazy" src="${spUrl(p.id)}"><small>${spSrc(p)} · ${esc(spFmt(p.created_at).replace(' · ',' '))}</small></button><button type="button" class="ldDel" data-id="${p.id}">Διαγραφή</button></div>`).join(''):'<div class="spNone">Δεν υπάρχουν φωτογραφίες</div>';
 }
 document.addEventListener('click',async e=>{
   const box=document.getElementById('ldPhotos'),oid=box&&box.dataset.order;if(!oid)return;
   const th=e.target.closest&&e.target.closest('#ldPhotos .spTh');
   if(th){let ov=document.createElement('div');ov.className='spOv ldOv';ov.setAttribute('role','dialog');ov.setAttribute('aria-label','Φωτογραφία φορτίου');
-    ov.innerHTML=`<div class="spBig"><img alt="" src="${spUrl(th.dataset.id)}"><span class="spCap">Android · ${esc(th.dataset.t||'')}</span><div class="spBtns"><button type="button" class="ldDel" data-id="${th.dataset.id}">Διαγραφή</button><button type="button" class="ldFolder" title="${esc(box.dataset.folder||'')}">Άνοιγμα φακέλου</button><button type="button" class="ldX">Κλείσιμο</button></div></div>`;
+    ov.innerHTML=`<div class="spBig"><img alt="" src="${spUrl(th.dataset.id)}"><span class="spCap">${th.dataset.src||'Android'} · ${esc(th.dataset.t||'')}</span><div class="spBtns"><button type="button" class="ldDel" data-id="${th.dataset.id}">Διαγραφή</button><button type="button" class="ldFolder" title="${esc(box.dataset.folder||'')}">Άνοιγμα φακέλου</button><button type="button" class="ldX">Κλείσιμο</button></div></div>`;
     const close=()=>{ov.remove();document.removeEventListener('keydown',k2)},k2=k=>{if(k.key==='Escape')close()};
     ov.querySelector('.ldX').onclick=close;ov.addEventListener('click',k=>{if(k.target===ov)close()});document.addEventListener('keydown',k2);document.body.appendChild(ov);ov.querySelector('.ldX').focus();return}
   const f=e.target.closest&&e.target.closest('.ldFolder');
-  if(f){try{await api('/loading/orders/'+oid+'/photos/open-folder',{method:'POST'})}catch(er){toast(er.message)}return}
+  if(f){try{await api('/loading/orders/'+oid+'/photos/open-folder',{method:'POST'})}catch(er){spToast(er.message)}return}
   const d=e.target.closest&&e.target.closest('.ldDel');if(!d)return;
   if(!d.dataset.ask){d.dataset.ask='1';d.textContent='Σίγουρα; Πάτα ξανά';setTimeout(()=>{if(d.isConnected){delete d.dataset.ask;d.textContent='Διαγραφή'}},3000);return}
   d.disabled=true;
   try{await api('/sorting/photos/'+d.dataset.id,{method:'DELETE'});const ov=d.closest('.ldOv');if(ov)ov.remove();await ldPhotosPaint(oid)}
-  catch(er){d.disabled=false;delete d.dataset.ask;d.textContent='Διαγραφή';toast(er.message)}
+  catch(er){d.disabled=false;delete d.dataset.ask;d.textContent='Διαγραφή';spToast(er.message)}
 });
 </script>
 <style id="b19ThemeCss">
@@ -16828,5 +16842,14 @@ html[data-pal="aut"] body #receipts .ovCards .sortingKpiCard.k3:not(.ovCardSel){
 html body table :is(td,th)[rowspan]:not([rowspan="1"]){vertical-align:middle!important}
 /* B186: η κάτω γραμμή κουμπιών της Παραλαβής φτάνει από άκρη σε άκρη (και με οριζόντια κύλιση) */
 #receiptForm .recBody>.recFoot{margin-left:-20px!important;margin-right:-20px!important;padding-left:20px!important;padding-right:20px!important;left:-20px!important}
+/* B187 Παράθυρα με καρτέλες: λεπτή γκρι γραμμή κάτω από τον τίτλο, διάκενο 8px, πορτοκαλί μόνο κάτω από τις καρτέλες */
+html body :is(#receiptForm,#sortingDetail):not(.popupMin) .uHdrWrap:has(>.uTabs:not(.hidden))>.uHdr{border-bottom:0!important;box-shadow:inset 0 -1px 0 var(--line,#e3e5ec)!important}
+html body :is(#receiptForm,#sortingDetail):not(.popupMin) .uHdrWrap>.uTabs:not(.hidden){border-top:8px solid var(--bg,#eef1f7)!important;height:52px!important}
+html body #floatingEditor:not(.popupMin):has(.profileTabs,.daTabs) .floatPanelHeader{border-bottom:0!important;box-shadow:inset 0 -1px 0 var(--line,#e3e5ec)!important}
+html[data-mode="light"][data-pal="aut"] body :is(#receiptForm,#sortingDetail):not(.popupMin) .uHdrWrap:has(>.uTabs:not(.hidden))>.uHdr,html[data-mode="light"][data-pal="aut"] body #floatingEditor:not(.popupMin):has(.profileTabs,.daTabs) .floatPanelHeader{box-shadow:inset 0 -1px 0 #DDD6C8!important}
+html[data-mode="light"][data-pal="aut"] body :is(#receiptForm,#sortingDetail):not(.popupMin) .uHdrWrap>.uTabs:not(.hidden){border-top-color:#F3EFE4!important}
+#prepPanel #ldPhotos{flex:none;margin-top:12px;min-width:1060px;padding:14px 16px}
+html body :is(#receiptForm,#sortingDetail):not(.popupMin) .uHdrWrap:has(>.uTabs:not(.hidden))>.uHdr::after,html body #floatingEditor:not(.popupMin):has(.profileTabs,.daTabs) .floatPanelHeader::after{height:1px!important;background:var(--line,#e3e5ec)!important}
+html[data-pal="aut"][data-mode="light"] body :is(#receiptForm,#sortingDetail):not(.popupMin) .uHdrWrap:has(>.uTabs:not(.hidden))>.uHdr::after,html[data-pal="aut"][data-mode="light"] body #floatingEditor:not(.popupMin):has(.profileTabs,.daTabs) .floatPanelHeader::after{background:#DDD6C8!important}
 </style>
 </body></html>
