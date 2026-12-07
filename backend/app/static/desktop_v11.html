@@ -1958,8 +1958,6 @@ body[data-theme="dark"] #ecTableWrap tbody tr.ecRow:hover,body[data-theme="dark"
 </style>
 <style id="shipDraftLook">
 /* Πρόχειρα δελτία στο Ιστορικό Δελτίων Αποστολής */
-#shipHistRows tr.shipDraftRow,#shipHistRows tr.shipDraftRow:hover{background:var(--sg-amber,#FFF6E4)}
-#shipHistRows tr.shipDraftRow td{background:var(--sg-amber,#FFF6E4)}
 .draftPill{display:inline-flex;align-items:center;font-size:13px;font-weight:500;line-height:1.2;padding:3px 12px;border-radius:var(--r-chip);background:var(--sg-amber,#FFF6E4);color:var(--sg-on-amber,#7A4A00);border:1px solid color-mix(in srgb,var(--sg-on-amber,#7A4A00) 30%,transparent);white-space:nowrap}
 </style>
 <style id="loadingOrdersLook">
@@ -2749,6 +2747,7 @@ body[data-theme="dark"] #weee .stockTable tbody tr.weeeCatTot td{background:#223
 <div class="receiptViewTabs" id="loadingSubSeg" style="margin:16px 0 0"><button type="button" class="receiptMode active" data-lsub="hist">Ιστορικό Δελτίων Αποστολής</button><button type="button" class="receiptMode" data-lsub="ov">Συγκεντρωτικά</button></div>
 <div id="prepPanel" class="hidden">
 <div class="dvTop"><div class="dvStages" id="dvStages" role="tablist"><button type="button" data-st="DRAFT">Πρόχειρο</button><button type="button" data-st="LOADING">Φόρτωση</button><button type="button" data-st="DONE">Ολοκληρωμένο</button></div><span class="dvAndroid hidden" id="dvAndroid">Ορατό στο Android</span></div>
+<div id="dvScroll">
 <div class="dvTopRow"><div class="card prepCard dvForm"><h3>Στοιχεία φόρτωσης</h3>
 <div class="dvGrid">
 <label>Δελτίο Αποστολής<input id="pfDa" inputmode="numeric" placeholder="αυτόματα στην ολοκλήρωση" autocomplete="off"></label>
@@ -2758,12 +2757,10 @@ body[data-theme="dark"] #weee .stockTable tbody tr.weeeCatTot td{background:#223
 <label>Πινακίδα φορτηγού<input id="pfPlate" list="pfPlates" autocomplete="off"><datalist id="pfPlates"></datalist></label>
 <label>Οδηγός<input id="pfDriver" list="pfDrivers" autocomplete="off"><datalist id="pfDrivers"></datalist></label>
 <label>Σκοπός φόρτωσης<select id="pfPurpose"></select></label>
-<label>Κωδ. ΕΚΑ<input id="pfEka" autocomplete="off"></label>
-<label>Reptool<input id="pfReptool" autocomplete="off"></label>
-<label class="dvSpan2">Παρατηρήσεις<textarea id="pfNotes" placeholder="προαιρετικά" rows="2"></textarea></label>
+<label class="dvSpan3">Παρατηρήσεις<textarea id="pfNotes" placeholder="προαιρετικά" rows="2"></textarea></label>
 <label class="dvChk"><input type="checkbox" id="pfPieces"><span>Αναγραφή τεμαχίων</span></label>
 </div>
-<input id="pfMax" type="hidden" value="25000">
+<input id="pfMax" type="hidden" value="25000"><input id="pfEka" type="hidden"><input id="pfReptool" type="hidden">
 </div>
 <div class="card prepCard dvGx" id="dvGx"><div class="dvGxHead"><h3>Αντιστοίχιση Galaxy</h3><span class="dvGxAuto">αυτόματη</span></div><div id="dvGxRows"></div><div class="dvGxConst">Σταθερά: Τύπος 2000 · Αποθήκη 100 · Θέση 100 · Υποκατάστημα 001</div></div></div>
 <div id="pfFreq" class="prepFreq hidden"></div>
@@ -2774,7 +2771,7 @@ body[data-theme="dark"] #weee .stockTable tbody tr.weeeCatTot td{background:#223
 <div id="pfWhList" class="prepList"></div><div class="dvTot" id="pfWhTot"></div></section>
 <section class="prepCargo" id="pfCargoPanel"><div class="prepHead dvCargoHead"><h3>Φορτίο</h3><span class="muted" id="pfCargoCount"></span>
 <div class="dvBars"><div class="dvBarRow"><span class="dvRem" id="pfRem"></span><div class="prepBar"><i id="pfBar"></i></div><span class="dvBarTxt"><b id="pfTotal">0</b> / <button type="button" class="dvLim" id="pfMaxTxt" title="Κλικ για αλλαγή ορίου βάρους">25.000</button> kg</span></div>
-<div class="dvBarRow dvBarL"><span class="dvLoaded">Φορτώθηκε: <b id="pfLdN">0</b> / <b id="pfLdM">0</b> Τεμάχια</span><div class="prepBar dvGreen"><i id="pfBarL"></i></div><span class="dvBarTxt"><b id="pfLdKg">0</b> / <b id="pfLdTot">0</b> kg</span></div></div></div>
+<div class="dvBarRow dvBarL"><span class="dvLoaded"><span id="pfLdPre">Φορτώθηκε: </span><b id="pfLdN">0</b><span id="pfLdSl"> / <b id="pfLdM">0</b></span> Τεμάχια</span><div class="prepBar dvGreen"><i id="pfBarL"></i></div><span class="dvBarTxt"><b id="pfLdKg">0</b> / <b id="pfLdTot">0</b> kg</span></div></div></div>
 <div class="dvColH"><span class="c1">Υλικό · Μέσο</span><button type="button" class="prepMoveBtn" id="pfRemove" title="Αφαίρεση επιλεγμένων από το φορτίο" disabled>◂ Επιστροφή επιλεγμένων (0)</button><span class="c3">kg</span><span class="c4"></span></div>
 <div id="pfCargoList" class="prepList"></div>
 <div class="dvTot" id="pfCargoTot"></div>
@@ -2783,6 +2780,7 @@ body[data-theme="dark"] #weee .stockTable tbody tr.weeeCatTot td{background:#223
 </div>
 <div class="prepWrap dvDone hidden" id="dvDone"><div class="dvDoneHead"><h3>Φορτίο</h3><span class="muted" id="dvDoneInfo"></span></div><div class="tablewrap dvDoneWrap"><table id="dvDoneTbl"><thead><tr><th style="width:40%">Υλικό</th><th style="width:30%">Μέσο</th><th style="width:16%">Κωδικός</th><th class="shipNum" style="width:14%">kg</th></tr></thead><tbody id="dvDoneRows"></tbody><tfoot id="dvDoneFoot"></tfoot></table></div></div>
 <div id="pfMsg" class="prepMsg"></div>
+</div>
 <div class="dvFoot"><button type="button" class="btn alt" id="pfBack">‹ Πίσω</button><span class="dvSp"></span><button type="button" class="btn alt hidden" id="pfDaBtn">Στοιχεία Δ.Α.</button><button type="button" class="btn alt" id="pfClose">Κλείσιμο</button><button type="button" class="btn" id="pfSave">Αποθήκευση</button></div>
 <div id="pfToast" class="prepToast hidden"></div>
 </div>
@@ -9932,7 +9930,7 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
     // πράσινη μπάρα «Φορτώθηκε»: τεμάχια (τα χύμα δεν μετράνε ως τεμάχιο) και κιλά με σημάδι
     let pcs=P.cargo.filter(id=>P.lots.has(id)).length,ldN=P.cargo.filter(id=>P.lots.has(id)&&P.loadedL.has(id)).length;
     let ldKg=P.cargo.reduce((s,id)=>s+(P.loadedL.has(id)?(P.lots.get(id)?.kg||0):0),0)+[...P.bcart].reduce((s,[l,b])=>s+(P.loadedB.has(l)?b.kg:0),0);
-    $('pfLdN').textContent=ldN;$('pfLdM').textContent=pcs;$('pfLdKg').textContent=fmt(ldKg);$('pfLdTot').textContent=fmt(t);
+    {let dr=P.stage==='DRAFT';$('pfLdPre').textContent=dr?'Προς φόρτωση: ':'Φορτώθηκε: ';$('pfLdN').textContent=dr?pcs:ldN;$('pfLdM').textContent=pcs;$('pfLdSl').hidden=dr}$('pfLdKg').textContent=fmt(ldKg);$('pfLdTot').textContent=fmt(t);
     $('pfBarL').style.width=(t>0?Math.min(100,ldKg/t*100):0)+'%';
     let mats=new Set(P.cargo.map(id=>P.lots.get(id)?.material_id).filter(Boolean)).size+P.bcart.size;
     $('pfCargoTot').innerHTML=`<span>Σύνολο</span><span class="dvTm">${mats} ${mats===1?'υλικό':'υλικά'}</span><span class="dvTp">${pcs} ${pcsLabel(pcs)}</span><b>${fmt(t)} kg</b>`;
@@ -9953,7 +9951,8 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
   }
   let gxQ=0;const gxSoon=()=>{if(gxQ)return;gxQ=requestAnimationFrame(()=>{gxQ=0;renderGalaxy()})};
   {const pn=document.getElementById('prepPanel');['input','change','click','focusout'].forEach(ev=>pn.addEventListener(ev,gxSoon))}
-  function renderAll(){renderWh();renderCargo();renderFreq();renderBadge();renderGalaxy()}
+  function keepPos(fn){let a=['dvScroll','pfWhList','pfCargoList'].map(i=>$(i)).filter(Boolean).map(e=>[e,e.scrollTop,e.scrollLeft]);fn();a.forEach(([e,t,l])=>{e.scrollTop=t;e.scrollLeft=l})}
+  function renderAll(){keepPos(()=>{renderWh();renderCargo();renderFreq();renderBadge();renderGalaxy()})}
 
   // ---- drag & drop ----
   function startDrag(e,kind,ids,bulk){P.drag={kind,ids,bulk:bulk||[]};P.handled=false;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',kind+':'+(ids.length+(bulk||[]).length))}
@@ -14051,7 +14050,7 @@ body:not([data-menupos]):not(.sideAuto):not(.pane) .sideQuick{gap:4px}   /* τα
 #shipHistCard .shipHistWrap :is(th,td){white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;width:auto!important;min-width:0!important}
 #shipHistCard .shipHistWrap thead th{white-space:nowrap!important}
 #shipHistCard .shipHistWrap thead th>*{white-space:nowrap}
-#shipHistCard .shipHistWrap td.daShared{vertical-align:top;background:var(--surface,#fff)}
+#shipHistCard .shipHistWrap td.daShared{vertical-align:middle;background:var(--surface,#fff)}
 #shipHistRows tr.daFirst>td{box-shadow:inset 0 2px 0 #8a98ab}
 #shipHistRows tr.shipDraftRow>td{box-shadow:none}
 /* L1δ: γραμμή φίλτρων — κενό 10px ανάμεσα σε ΟΛΑ τα στοιχεία· αναζήτηση 200–340px· σε μικρό παράθυρο η αναζήτηση παίρνει ολόκληρη γραμμή */
@@ -16706,7 +16705,6 @@ html[data-pal="aut"] body #receipts .ovCards .sortingKpiCard.k3:not(.ovCardSel){
 #prepPanel .dvBarTxt{font-size:15px;font-weight:600;text-align:right;white-space:nowrap}
 #prepPanel .dvLoaded{font-size:15px;font-weight:700;color:#1E6B3A;white-space:nowrap}
 #prepPanel .dvGreen{background:#D9E8DE}#prepPanel .dvGreen i{background:#1E6B3A}
-#prepPanel:not(.dvIsLoad):not(.dvIsDone) .dvBarL>*{visibility:hidden}
 #prepPanel .dvLim{border:0;background:transparent;font:inherit;font-weight:700;color:inherit;cursor:text;padding:0 2px;border-radius:4px}
 #prepPanel .dvLim:hover{background:rgba(20,74,82,.1)}
 #prepPanel .dvLimIn{width:84px;height:26px;border:1px solid var(--line-strong,#b9bdc9);border-radius:6px;text-align:right;font:inherit;font-weight:700;padding:0 6px}
@@ -16771,5 +16769,15 @@ html[data-pal="aut"] body #receipts .ovCards .sortingKpiCard.k3:not(.ovCardSel){
 #floatingEditor.dvWin #prepPanel{overflow-x:auto}
 #prepPanel .dvTopRow,#prepPanel #dvEdit,#prepPanel .dvDone,#prepPanel .dvTop{min-width:1060px}
 #prepPanel .dvFoot{left:0}
+/* B183 Νέα Φόρτωση: σταθερά τίτλος/καταστάσεις/κάτω μπάρα, κυλά το μεσαίο μέρος· ενωμένα κελιά στο κέντρο */
+#floatingEditor.dvWin #prepPanel{overflow:hidden;padding-right:0}
+#prepPanel #dvScroll{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;overflow-anchor:none}
+#prepPanel .dvTop{min-width:0}
+#prepPanel #dvEdit{position:relative;flex:1 0 640px;min-height:640px}
+#prepPanel #dvEdit .prepTwo{position:absolute;inset:0;height:auto;grid-template-rows:minmax(0,1fr)}
+#prepPanel .dvDone{flex:1 0 640px;min-height:640px}
+#prepPanel .dvGrid .dvSpan3{grid-column:span 3}
+#prepPanel .dvFoot{position:static;background:transparent!important;margin-top:0;padding:12px 0 2px;box-shadow:none;border:0}
+html body table :is(td,th)[rowspan]:not([rowspan="1"]){vertical-align:middle!important}
 </style>
 </body></html>
