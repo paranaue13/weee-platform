@@ -2757,6 +2757,7 @@ body[data-theme="dark"] #weee .stockTable tbody tr.weeeCatTot td{background:#223
 <label>Πινακίδα φορτηγού<input id="pfPlate" list="pfPlates" autocomplete="off"><datalist id="pfPlates"></datalist></label>
 <label>Οδηγός<input id="pfDriver" list="pfDrivers" autocomplete="off"><datalist id="pfDrivers"></datalist></label>
 <label>Σκοπός φόρτωσης<select id="pfPurpose"></select></label>
+<label>Όρος πληρωμής<select id="pfPay"><option value="002">Πίστωση 5 ημερών</option><option value="001">Πίστωση 30 ημερών</option></select></label>
 <label class="dvSpan3">Παρατηρήσεις<textarea id="pfNotes" placeholder="προαιρετικά" rows="2"></textarea></label>
 <label class="dvChk"><input type="checkbox" id="pfPieces"><span>Αναγραφή τεμαχίων</span></label>
 </div>
@@ -9945,7 +9946,7 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
   function renderGalaxy(){
     let box=$('dvGxRows');if(!box)return;
     let cu=P.clients&&P.clients.find(o=>o.id===$('pfCustomer').value),pu=$('pfPurpose').value,pl=($('pfPlate').value||'').trim();
-    let rows=[['Σκοπός διακίνησης',pu||'—',GX_PURPOSE[pu]||'—'],['Πελάτης',cu?(cu.trade_name||cu.legal_name):'—',(cu&&cu.galaxy_id)||'—'],['Τόπος φόρτωσης','Έδρα μας','001'],['Τόπος προορισμού','Έδρα Πελάτη','002'],['Μέσο μεταφοράς',pl||'—','—'],['Μέθοδος αποστολής','Οδική Μεταφορά','001'],['Όρος πληρωμής','Πίστωση 5 ημερών','002']];
+    let rows=[['Σκοπός διακίνησης',pu||'—',GX_PURPOSE[pu]||'—'],['Πελάτης',cu?(cu.trade_name||cu.legal_name):'—',(cu&&cu.galaxy_id)||'—'],['Τόπος φόρτωσης','Έδρα μας','001'],['Τόπος προορισμού','Έδρα Πελάτη','002'],['Μέσο μεταφοράς',pl||'—','—'],['Μέθοδος αποστολής','Οδική Μεταφορά','001'],['Όρος πληρωμής',$('pfPay').selectedOptions[0].text,$('pfPay').value]];
     let h=rows.map(r=>`<div class="dvGxRow"><span class="a">${escH(r[0])}</span><span class="b">${escH(r[1])}</span><b>${escH(r[2])}</b></div>`).join('');
     if(box._h!==h){box._h=h;box.innerHTML=h}
   }
@@ -9970,7 +9971,7 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
   function readForm(){
     return {customer_id:$('pfCustomer').value,carrier_id:$('pfCarrier').value||null,vehicle_registration:$('pfPlate').value||null,driver_name:$('pfDriver').value||null,
       dispatch_reason:$('pfPurpose').value||null,eka_code:$('pfEka').value||null,reptool_code:$('pfReptool').value||null,dispatch_document_number:$('pfDa').value||null,
-      delivery_date:$('pfDate').value||null,notes:$('pfNotes').value||null,stage:(P.stage==='DONE'?null:P.stage),write_pieces:$('pfPieces').checked,max_allowed_weight:Math.max(1,Number($('pfMax').value)||25000),lot_ids:[...P.cargo],bulk_items:[...P.bcart].map(([l,b])=>({material_label:l,weight_kg:b.kg}))};
+      delivery_date:$('pfDate').value||null,notes:$('pfNotes').value||null,stage:(P.stage==='DONE'?null:P.stage),write_pieces:$('pfPieces').checked,payment_term:$('pfPay').value,max_allowed_weight:Math.max(1,Number($('pfMax').value)||25000),lot_ids:[...P.cargo],bulk_items:[...P.bcart].map(([l,b])=>({material_label:l,weight_kg:b.kg}))};
   }
   function fillForm(o){
     $('pfCustomer').value=o?.customer_id||'';$('pfCarrier').value=o?.carrier_id||'';$('pfPlate').value=o?.vehicle_registration||'';$('pfDriver').value=o?.driver_name||'';
@@ -9980,6 +9981,7 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
     $('pfEka').value=o?.eka_code||'';$('pfReptool').value=o?.reptool_code||'';$('pfDa').value=o?.dispatch_document_number||'';
     $('pfDate').value=o?.delivery_date||isoToday();$('pfNotes').value=o?.notes||'';$('pfMax').value=o?Number(o.max_allowed_weight):25000;
     $('pfPieces').checked=!!(o&&o.write_pieces);P.autoTxt='';
+    $('pfPay').value=(o&&o.payment_term==='001')?'001':'002';
     pfSyncCombos();
   }
   function checkForm(){

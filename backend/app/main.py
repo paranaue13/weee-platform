@@ -123,7 +123,7 @@ async def lifespan(app: FastAPI):
                 if _c not in _sh: conn.execute(text(f"ALTER TABLE shipment_history_entries ADD COLUMN {_c} {_t}"))
         if "loading_orders" in tables:
             _lo={c["name"] for c in inspect(engine).get_columns("loading_orders")}
-            for _c,_t in (("customer_address","VARCHAR(300)"),("cancelled_at","DATETIME"),("cancel_reason","TEXT"),("cancelled_by","VARCHAR(36)"),("stage","VARCHAR(10)"),("write_pieces","BOOLEAN NOT NULL DEFAULT 0"),("was_done","BOOLEAN NOT NULL DEFAULT 0")):
+            for _c,_t in (("customer_address","VARCHAR(300)"),("cancelled_at","DATETIME"),("cancel_reason","TEXT"),("cancelled_by","VARCHAR(36)"),("stage","VARCHAR(10)"),("payment_term","VARCHAR(3)"),("write_pieces","BOOLEAN NOT NULL DEFAULT 0"),("was_done","BOOLEAN NOT NULL DEFAULT 0")):
                 if _c not in _lo: conn.execute(text(f"ALTER TABLE loading_orders ADD COLUMN {_c} {_t}"))
         for _tb in ("loading_plan_items","loading_bulk_items"):
             if _tb in tables:
@@ -6073,7 +6073,7 @@ def _loading_out(db:Session,o:LoadingOrder):
     reserved,loaded=_loading_totals(db,o)
     return schemas.LoadingOrderOut(id=o.id,loading_number=o.loading_number,customer_id=o.customer_id,carrier_id=o.carrier_id,vehicle_registration=o.vehicle_registration,
         max_allowed_weight=o.max_allowed_weight,selection_mode=o.selection_mode,status=o.status,reserved_weight=reserved,loaded_weight=loaded,
-        remaining_capacity=o.max_allowed_weight-loaded,dispatch_reason=o.dispatch_reason,dispatch_document_number=o.dispatch_document_number,weighbridge_number=o.weighbridge_number,driver_name=o.driver_name,eka_code=o.eka_code,reptool_code=o.reptool_code,delivery_date=o.delivery_date,prep_mode=o.prep_mode,first_recipient=o.first_recipient,mgmt_operation=o.mgmt_operation,tracking_document=o.tracking_document,destination_country=o.destination_country,container_number=o.container_number,gr_notification_no=o.gr_notification_no,bill_of_lading=o.bill_of_lading,notes=o.notes,stage=_stage(o),write_pieces=bool(o.write_pieces),was_done=bool(o.was_done),cancel_reason=o.cancel_reason,**_prep_marks(db,o))
+        remaining_capacity=o.max_allowed_weight-loaded,dispatch_reason=o.dispatch_reason,dispatch_document_number=o.dispatch_document_number,weighbridge_number=o.weighbridge_number,driver_name=o.driver_name,payment_term=o.payment_term,eka_code=o.eka_code,reptool_code=o.reptool_code,delivery_date=o.delivery_date,prep_mode=o.prep_mode,first_recipient=o.first_recipient,mgmt_operation=o.mgmt_operation,tracking_document=o.tracking_document,destination_country=o.destination_country,container_number=o.container_number,gr_notification_no=o.gr_notification_no,bill_of_lading=o.bill_of_lading,notes=o.notes,stage=_stage(o),write_pieces=bool(o.write_pieces),was_done=bool(o.was_done),cancel_reason=o.cancel_reason,**_prep_marks(db,o))
 
 @app.post('/loading/orders', response_model=schemas.LoadingOrderOut)
 def loading_create(data:schemas.LoadingOrderCreate, db:Session=Depends(get_db), user:User=Depends(require_permission('loading.view'))):
@@ -6359,6 +6359,7 @@ def _prep_apply(db:Session,o:LoadingOrder,data:schemas.LoadingPrepIn):
     o.notes=(data.notes or '').strip() or None; o.max_allowed_weight=data.max_allowed_weight
     if data.stage in ('DRAFT','LOADING') and o.status=='OPEN': o.stage=data.stage
     if data.write_pieces is not None: o.write_pieces=bool(data.write_pieces)
+    if data.payment_term in ('001','002'): o.payment_term=data.payment_term
 
 def _prep_replace_items(db:Session,o:LoadingOrder,lot_ids:list):
     old={}

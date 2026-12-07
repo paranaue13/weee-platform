@@ -851,6 +851,7 @@ class LoadingOrder(Base, TimestampMixin):
     stage: Mapped[str|None] = mapped_column(String(10), nullable=True)
     write_pieces: Mapped[bool] = mapped_column(Boolean, default=False)
     was_done: Mapped[bool] = mapped_column(Boolean, default=False)
+    payment_term: Mapped[str|None] = mapped_column(String(3), nullable=True)
 
 class LoadingPlanItem(Base):
     """Σχεδιασμένο μέσο συλλογής σε πρόχειρο της Προετοιμασίας. ΔΕΝ είναι δέσμευση: το lot μένει διαθέσιμο."""
