@@ -4245,10 +4245,34 @@ def sorting_photo(load_id:str, category:str=Form('GENERAL'), stamp:str=Form('0')
     obj=FileAttachment(entity_type='INBOUND_LOAD',entity_id=load_id,category=category,filename=file.filename or stored,stored_path=str(path),content_type=ctype,uploaded_by=user.id)
     db.add(obj); db.flush(); write_audit(db,user,'attachment',obj.id,'UPLOAD',new={'load_id':load_id,'category':category,'filename':obj.filename}); db.commit(); return {'id':obj.id,'filename':obj.filename,'category':obj.category}
 
+_PHOTO_TYPES={'.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png','.webp':'image/webp','.gif':'image/gif','.bmp':'image/bmp'}
+_PHOTO_SCAN_LOCK=threading.Lock()
+def _scan_load_photos(db,load,user):
+    """Φωτογραφίες που μπήκαν με το χέρι στον φάκελο της εντολής καταχωρούνται (το αρχείο μένει όπως είναι).
+    Τα ονόματα-UUID είναι ανεβάσματα της εφαρμογής που τα καταχωρεί το ίδιο το ανέβασμα."""
+    import re, time
+    try:
+        d=_load_photo_dir(db,load,create=False)
+        if not d.is_dir(): return
+        with _PHOTO_SCAN_LOCK:
+            known={str(Path(x)).lower() for x in db.scalars(select(FileAttachment.stored_path)).all()}
+            new=[f for f in sorted(d.iterdir()) if f.suffix.lower() in _PHOTO_TYPES and f.is_file() and str(f).lower() not in known
+                 and not re.fullmatch(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}',f.stem.lower())
+                 and f.stat().st_size>0 and time.time()-f.stat().st_mtime>=1]
+            for f in new:
+                obj=FileAttachment(entity_type='INBOUND_LOAD',entity_id=load.id,category='FOLDER',filename=f.name,stored_path=str(f),content_type=_PHOTO_TYPES[f.suffix.lower()],uploaded_by=user.id)
+                db.add(obj); db.flush(); write_audit(db,user,'attachment',obj.id,'UPLOAD',new={'load_id':load.id,'category':'FOLDER','filename':f.name})
+            if new: db.commit()
+    except (OSError,HTTPException):
+        db.rollback()   # ο φάκελος δεν διαβάζεται: φαίνονται όσες είναι ήδη καταχωρημένες
+
 @app.get('/sorting/{load_id}/photos')
 def sorting_photos(load_id:str, db:Session=Depends(get_db), user=Depends(require_permission('receipt.view'))):
+    load=db.get(InboundLoad,load_id)
+    if load: _scan_load_photos(db,load,user)
     rows=db.scalars(select(FileAttachment).where(FileAttachment.entity_type=='INBOUND_LOAD',FileAttachment.entity_id==load_id).order_by(FileAttachment.created_at)).all()
-    return [{'id':x.id,'filename':x.filename,'category':x.category,'created_at':x.created_at.isoformat()} for x in rows]
+    # αρχείο που σβήστηκε/μετακινήθηκε από τον φάκελο δεν εμφανίζεται
+    return [{'id':x.id,'filename':x.filename,'category':x.category,'created_at':x.created_at.isoformat()} for x in rows if x.category!='FOLDER' or Path(x.stored_path).exists()]
 
 @app.get('/sorting/{load_id}/frequent')
 def sorting_frequent(load_id:str, limit:int=3, db:Session=Depends(get_db), user=Depends(require_permission('receipt.view'))):
