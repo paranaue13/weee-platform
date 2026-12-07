@@ -16851,5 +16851,13 @@ html[data-mode="light"][data-pal="aut"] body :is(#receiptForm,#sortingDetail):no
 #prepPanel #ldPhotos{flex:none;margin-top:12px;min-width:1060px;padding:14px 16px}
 html body :is(#receiptForm,#sortingDetail):not(.popupMin) .uHdrWrap:has(>.uTabs:not(.hidden))>.uHdr::after,html body #floatingEditor:not(.popupMin):has(.profileTabs,.daTabs) .floatPanelHeader::after{height:1px!important;background:var(--line,#e3e5ec)!important}
 html[data-pal="aut"][data-mode="light"] body :is(#receiptForm,#sortingDetail):not(.popupMin) .uHdrWrap:has(>.uTabs:not(.hidden))>.uHdr::after,html[data-pal="aut"][data-mode="light"] body #floatingEditor:not(.popupMin):has(.profileTabs,.daTabs) .floatPanelHeader::after{background:#DDD6C8!important}
+/* B188 Κάρτες Παραγωγής: ίδια 3D εμφάνιση με Παραλαβές/Αρχική (ανοιχτή διαβάθμιση από πάνω) */
+html body #app #production #productionKpis .sortingKpiCard.sortingKpiCard{background-image:linear-gradient(rgba(255,255,255,.55),rgba(255,255,255,0) 75%)!important}
+/* B188 «Αναφορά»: ίδιο κουμπί σε όλες τις σελίδες (πλάτος, ύψος, εικονίδιο αριστερά) */
+html body #app :is(#uniReportBtn,#weeeReportBtn,#productionExcel,#invReportBtn):not(.hidden){display:inline-flex!important;align-items:center!important;justify-content:flex-start!important;gap:6px!important;box-sizing:border-box!important;flex:none!important;width:104px!important;min-width:104px!important;max-width:104px!important;height:40px!important;min-height:40px!important;padding:0 0 0 9px!important;line-height:1!important;white-space:nowrap!important}
+html body #app :is(#uniReportBtn,#weeeReportBtn,#productionExcel,#invReportBtn) svg{flex:none!important;width:16px!important;height:16px!important;margin:0!important;position:static!important;transform:none!important}
+html .content #inventory>.tfBar>.tfR.tfR{transform:translateY(2px)!important}
+/* B188 Απογραφή: ο επιλογέας έτους πιάνει τον ίδιο χώρο με τον μήνα+φακό των άλλων σελίδων, ώστε η «Αναφορά» να πέφτει στο ίδιο σημείο */
+html body #app #inventory .tfBar.tfBar>.prodPeriodNav.tfR.tfR{width:243px!important;min-width:243px!important;box-sizing:border-box!important;justify-content:space-between!important;margin-right:50px!important}
 </style>
 </body></html>
