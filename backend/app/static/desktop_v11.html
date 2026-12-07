@@ -4093,7 +4093,7 @@ function renderReadyPress(){
  $('readyPressBody').innerHTML=rows.map(dt=>{
    let k=readyBucketKey(dt),label=readyState.period==='day'||readyState.period==='month'?dt.toLocaleDateString('el-GR',{day:'2-digit',month:'2-digit',year:'numeric'}):dt.toLocaleDateString('el-GR',{month:'short',year:'numeric'});
    return `<tr><td>${label}</td>${pair(sumOf(k))}${groups.map(g=>pair(val(g,k))).join('')}</tr>`;
- }).join('')||`<tr><td class="prodEmpty" colspan="${ncol}">Δεν υπάρχουν καταχωρημένα δέματα πρέσας (${readyPW()}).</td></tr>`;
+ }).join('');
  let tot=g=>{let t={kg:0,pc:0};readyDateBuckets().forEach(dt=>{let v=g?val(g,readyBucketKey(dt)):sumOf(readyBucketKey(dt));t.kg+=v.kg;t.pc+=v.pc});return t};
  // Απόθεμα έναρξης = αρχικό απόθεμα (31/12/2025) + παραγωγή από 1/1/2026 μέχρι πριν την περίοδο· Σύνολο = παραγωγή περιόδου· Πωλήσεις = δεν υπάρχουν καθαρά δεδομένα (μένουν κενές)· Τρέχον = έναρξη + σύνολο − πωλήσεις
  let startISO=readyRange().startISO,hasOpen=startISO>='2026-01-01';
@@ -4581,13 +4581,13 @@ function renderReadyMaterials(){
  if(!groupEntries.length&&!cols.length){
    let msg=(readyStockOnly&&groupEntriesAll.length)
      ?`Κανένα υλικό «${esc(groupLabel)}» δεν έχει αυτή τη στιγμή διαθέσιμο απόθεμα. Απενεργοποίησε το φίλτρο για να δεις όλα τα υλικά (${readyPW()}).`
-     :`Δεν υπάρχουν καταχωρημένα υλικά «${esc(groupLabel)}» (${readyPW()}).`;
-   $('readyMatBody').innerHTML=`<tr><td class="prodEmpty" colspan="${bodyCols.length+2}">${msg}</td></tr>`;
+     :'';
+   $('readyMatBody').innerHTML=msg?`<tr><td class="prodEmpty" colspan="${bodyCols.length+2}">${msg}</td></tr>`:'';
  }else if(!groupEntries.length&&!cols.some(c=>c.kind==='sum')){
    let msg=(readyStockOnly&&groupEntriesAll.length)
      ?`Κανένα υλικό «${esc(groupLabel)}» δεν έχει αυτή τη στιγμή διαθέσιμο απόθεμα. Απενεργοποίησε το φίλτρο για να δεις όλα τα υλικά (${readyPW()}).`
-     :`Δεν υπάρχουν καταχωρημένα υλικά «${esc(groupLabel)}» (${readyPW()}).`;
-   $('readyMatBody').innerHTML=`<tr><td class="prodEmpty" colspan="${bodyCols.length+2}">${msg}</td></tr>`;
+     :'';
+   $('readyMatBody').innerHTML=msg?`<tr><td class="prodEmpty" colspan="${bodyCols.length+2}">${msg}</td></tr>`:'';
  }else{
    // ΑΛΛΑΓΗ ΚΓ: όλες οι ημέρες/μήνες της περιόδου ως γραμμές (οι κενές μένουν κενές)
    // Στις προβολές ημέρας/μήνα φαίνονται ΜΟΝΟ οι ημέρες με εγγραφή (δεν είναι όλες εργάσιμες)· τα σύνολα/τεμάχια/διορθώσεις/αποστολές δεν επηρεάζονται
@@ -4620,7 +4620,7 @@ function renderReadyMaterials(){
  const cnt=c=>{let v=c.labels.map(l=>readyState.countEntries?.[l]).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+Number(b),0):null};
  // Read-only here: the Android operator is the one who enters this figure (on-the-spot, during
  // physical counting) -- Windows only displays whatever they've submitted, not a parallel entry path.
- let invRow=closingMonth?`<tr class="prodInvRow"><td>Ποσότητα απογραφής</td><td></td>${bodyCols.map(c=>tdc(c,cnt(c)!=null?prodVal(cnt(c)):'')).join('')}</tr>`:'';
+ let invRow=isMonthView?`<tr class="prodInvRow"><td>Ποσότητα απογραφής</td><td></td>${bodyCols.map(c=>tdc(c,closingMonth&&cnt(c)!=null?prodVal(cnt(c)):'')).join('')}</tr>`:'';
 
  // Διορθώσεις: logistics/management-entered +/- adjustments to this month's kg, tagged by material.
  let allLabels=new Set(bodyCols.flatMap(c=>c.labels).map(readyNorm));
@@ -11472,6 +11472,7 @@ const SF=(function(){
     try{if(typeof fitProdWraps==='function')fitProdWraps()}catch(e){}
     let rows=[...tb.rows].filter(r=>!r.classList.contains('tFill')),f=tb.querySelector('tr.tFill');
     let ref=rows.filter(r=>r.cells.length>2&&r.offsetParent).slice(-1)[0];
+    if(!ref&&t.tFoot)ref=[...t.tFoot.rows].filter(r=>r.offsetParent&&[...r.cells].every(c=>c.colSpan===1)).sort((a,b)=>b.cells.length-a.cells.length)[0];   /* B189: χωρίς καμία ημέρα, οι στήλες της κενής γραμμής βγαίνουν από τα σύνολα */
     if(!ref){if(f)f.remove();return}
     let cells=[...ref.cells].filter(c=>!c.classList.contains('pinColHide')),sig=cells.map(c=>c.className.replace(/\b(pinColHide|pinRowHideCell|prodEditableCell|negKgCell)\b/g,'').trim()).join('|');
     if(!f){f=document.createElement('tr');f.className='tFill';f.setAttribute('aria-hidden','true');tb.appendChild(f)}
