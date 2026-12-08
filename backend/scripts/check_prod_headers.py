@@ -22,7 +22,7 @@ const dRect=h0[0].getBoundingClientRect();const sRect=h0[1].getBoundingClientRec
 // 4) ύψος γραμμών κεφαλίδας συνεχόμενο (κενό ανάμεσα Ημερομηνία/Σύνολο)
 const gap=sRect.left-dRect.right;if(Math.abs(gap)>1.5)bad.push('κενό/επικάλυψη μεταξύ Ημερομηνίας και Συνόλου '+Math.round(gap));
 const fillHole=[...t.tHead.rows[0].cells].slice(1,3);
-return {bad,sl:Math.round(w.scrollLeft),sw:w.scrollWidth,cw:w.clientWidth,alert:!!document.querySelector('.negBar,#negBar,.negAlert')}}"""
+return {bad,sl:Math.round(w.scrollLeft),sw:w.scrollWidth,cw:w.clientWidth,alert:!!document.querySelector('.negChip')}}"""
 
 
 def run(base='http://127.0.0.1:8000', zs=(70, 100, 120)):

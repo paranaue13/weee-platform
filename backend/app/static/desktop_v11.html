@@ -4255,86 +4255,60 @@ function readyHasStock(displayLb){return (readyBalanceByName[displayLb]||0)>0}
 // Ό,τι μετράει ως αρνητικό μένει ίδιο: τα κελιά .negKgCell που ζωγραφίζουν τα prodVal()/blankKg().
 let _negScanTimer=null;
 function flagNegativeKg(){scheduleNegScan()}
-function scheduleNegScan(){clearTimeout(_negScanTimer);_negScanTimer=setTimeout(scanNegKg,250)}
-const _negState=new WeakMap();
-const _negDismiss=new Map();   // το ✕ κλείνει την ειδοποίηση και δεν ξαναεμφανίζεται (ούτε μετά από ξαναζωγράφισμα του πίνακα) όσο το πλήθος των αρνητικών δεν αλλάζει
-function negKey(box){return (box.id||'')+'|'+(box.querySelector('table')?.id||'')+'|'+(box.closest('[id]')?.id||'')+'|'+(box.closest('.page,section,.tabPane,[data-page]')?.id||'')}
-function negSig(cells){return cells.length+'/'+new Set(cells.map(c=>c.closest('tr'))).size}
-function negRestore(box){if(box&&box._negMr!==undefined){box.style.marginRight=box._negMr;box.style.borderTopRightRadius=box._negBtr||'';box.style.borderBottomRightRadius=box._negBbr||'';delete box._negMr}}
+function scheduleNegScan(){if(!_negScanTimer)_negScanTimer=setTimeout(scanNegKg,200)}
+// Chip «⚠ Αρνητικές τιμές α/ν»: ένα ανά σελίδα ή παράθυρο, στη γραμμή κουμπιών (ο πίνακας δεν μετακινείται). ν = όσα αρνητικά φαίνονται, πάτημα = επόμενο.
+const _negChips=new Map();
+function negShown(el){return !!(el&&el.offsetParent&&el.getBoundingClientRect().width)}
 function scanNegKg(){
  _negScanTimer=null;
- let groups=new Map();
+ const groups=new Map();
  document.querySelectorAll('.negKgCell,.negativeCell').forEach(c=>{
-  if(!c.offsetParent||c.closest('#negKgMini'))return;
-  let box=c.closest('.prodTableWrap,.tablewrap,.registryTableWrap,.tableWrap')||(c.closest('table')&&c.closest('table').parentElement);
-  if(!box)return;
-  if(!groups.has(box))groups.set(box,[]);groups.get(box).push(c);
+  if(!c.closest('table')||c.closest('#negKgMini')||c.parentElement.closest('.negKgCell,.negativeCell')||!negShown(c))return;
+  const h=c.closest('#floatingEditor,.floatPanel,.view');if(!h)return;
+  if(!groups.has(h))groups.set(h,[]);groups.get(h).push(c);
  });
- document.querySelectorAll('.negBar,.negRail').forEach(el=>{if(!groups.has(el._negBox)||!el._negBox.isConnected){negRestore(el._negBox);el.remove()}});
- groups.forEach((cells,box)=>{
-  let st=_negState.get(box);
-  let same=st&&st.cells.length===cells.length&&st.cells.every((c,i)=>c===cells[i])&&((st.bar&&st.bar.isConnected)||st.dismissed);
-  if(same)return;
-  if(st){if(st.bar)st.bar.remove();if(st.rail)st.rail.remove()}
-  st={cells,cur:-1,bar:null,rail:null,box};_negState.set(box,st);
-  if(_negDismiss.get(negKey(box))===negSig(cells)){st.dismissed=true;return}
-  buildNegUi(st);
+ _negChips.forEach((st,h)=>{if(!groups.has(h)){st.chip.remove();_negChips.delete(h)}});
+ groups.forEach((cells,h)=>{
+  let st=_negChips.get(h);
+  if(!st){
+   const chip=document.createElement('button');chip.type='button';chip.className='negChip';
+   st={chip,cells,cur:-1};_negChips.set(h,st);
+   chip.onclick=()=>negNext(st);
+  }
+  st.cells=cells;if(st.cur>=cells.length)st.cur=-1;
+  negLabel(st);negPlace(h,st.chip);
  });
 }
-function buildNegUi(st){
- let box=st.box,cells=st.cells,par=box.parentElement;if(!par)return;
- let rows=[...new Set(cells.map(c=>c.closest('tr')))];
- let n=cells.length,m=rows.length;
- let bar=document.createElement('div');bar.className='negBar';bar._negBox=box;
- bar.innerHTML=`<span class="negIc">⚠</span><span class="negTxt"><b>${n}</b> αρνητικ${n===1?'ή τιμή':'ές τιμές'} κιλών σε <b>${m}</b> γραμμ${m===1?'ή':'ές'}</span><span class="negSp"></span><button type="button" class="negGo">Δες τα</button><span class="negNav hidden"><button type="button" class="negPrev" title="Προηγούμενο">‹</button><span class="negPos"></span><button type="button" class="negNext" title="Επόμενο">›</button></span><button type="button" class="negX" title="Κλείσιμο">✕</button>`;
- let hdW=box.closest('#weee')?par.querySelector('.weeeSecHd'):null;      // Αποθήκη ΑΗΗΕ: η ειδοποίηση μπαίνει ΜΕΣΑ στον κολλημένο τίτλο (κολλά μαζί του)· χωρίς λωρίδα δεικτών (ο πίνακας δεν κάνει δικό του scroll)
- if(hdW)hdW.appendChild(bar);else par.insertBefore(bar,box);
- let rail=document.createElement('div');rail.className='negRail';rail._negBox=box;
- const onBar=!hdW&&!box.closest('#weee')&&!!box.closest('.content>.view')&&box.getBoundingClientRect().right>document.documentElement.clientWidth-80;
- if(onBar){rail.classList.add('onBar');document.body.appendChild(rail)}
- else if(!hdW&&!box.closest('#weee')){
- if(box._negMr===undefined)box._negMr=box.style.marginRight;
- box._negBtr=box.style.borderTopRightRadius;box._negBbr=box.style.borderBottomRightRadius;
- box.style.marginRight='14px';box.style.borderTopRightRadius='0';box.style.borderBottomRightRadius='0';   // η λωρίδα δεικτών συνεχίζει το πλαίσιο του πίνακα
- if(getComputedStyle(par).position==='static')par.style.position='relative';
- par.appendChild(rail);}
- st.bar=bar;st.rail=rail;
- const place=()=>{
-  if(!box.isConnected||!rail.isConnected)return;
-  if(!rail.classList.contains('onBar')){const pr=par.getBoundingClientRect(),br=box.getBoundingClientRect(),pz=(pr.width/(par.offsetWidth||pr.width))||1;   // B28: πραγματική θέση (και με ζουμ πίνακα)
-   rail.style.top=((br.top-pr.top)/pz+par.scrollTop-(par.clientTop||0))+'px';rail.style.height=(br.height/pz)+'px';
-   rail.style.left=((br.right-pr.left)/pz+par.scrollLeft-(par.clientLeft||0))+'px';}
-  rail.innerHTML='';
-  let h=box.scrollHeight||1,br=box.getBoundingClientRect();
-  rows.forEach(tr=>{
-   let first=cells.findIndex(c=>c.closest('tr')===tr);
-   let y=((tr.getBoundingClientRect().top-br.top)/vzOf(box)+box.scrollTop)/h;
-   let t=document.createElement('i');t.style.top=(Math.max(0,Math.min(.985,y))*100)+'%';t.dataset.row=String(first);t.title='Αρνητική τιμή κιλών';
-   t.onclick=()=>show(first);rail.appendChild(t);
-  });
-  mark();
- };
- const mark=()=>{[...rail.children].forEach(t=>{let f=+t.dataset.row;t.classList.toggle('on',st.cur>=0&&cells[st.cur]&&cells[st.cur].closest('tr')===cells[f].closest('tr'))})};
- const show=i=>{
-  st.cur=(i+n)%n;let c=cells[st.cur];if(!c.isConnected)return;
-  if(hdW||box.closest('#weee')){c.scrollIntoView({block:'center',inline:'nearest',behavior:'smooth'})}else{
-  let br=box.getBoundingClientRect(),cr=c.getBoundingClientRect();
-  let zz=vzOf(box);box.scrollTo({top:Math.max(0,(cr.top-br.top)/zz+box.scrollTop-box.clientHeight/2+cr.height/zz/2),left:Math.max(0,(cr.left-br.left)/zz+box.scrollLeft-box.clientWidth/2+cr.width/zz/2),behavior:'smooth'})}
-  c.classList.remove('negFlash');void c.offsetWidth;c.classList.add('negFlash');
-  bar.querySelector('.negGo').classList.add('hidden');bar.querySelector('.negNav').classList.remove('hidden');
-  bar.querySelector('.negPos').textContent=(st.cur+1)+' / '+n;mark();
- };
- bar.querySelector('.negGo').onclick=()=>show(0);
- bar.querySelector('.negPrev').onclick=()=>show(st.cur<0?n-1:st.cur-1);
- bar.querySelector('.negNext').onclick=()=>show(st.cur<0?0:st.cur+1);
- bar.querySelector('.negX').onclick=()=>{_negDismiss.set(negKey(box),negSig(cells));st.dismissed=true;bar.remove();rail.remove();negRestore(box)};
- place();
- if(window.ResizeObserver){let ro=new ResizeObserver(()=>place());ro.observe(box);bar._ro=ro}
+function negLabel(st){
+ const n=st.cells.length,t='⚠ Αρνητικές τιμές '+(Math.max(st.cur,0)+1)+'/'+n;
+ if(st.chip.textContent!==t)st.chip.textContent=t;
+ st.chip.title=(n===1?'Υπάρχει 1 αρνητική τιμή':'Υπάρχουν '+n+' αρνητικές τιμές')+' σε αυτό που βλέπεις. Πάτημα: πηγαίνει στην επόμενη.';
 }
-new MutationObserver(muts=>{
- if(muts.every(mu=>mu.target.closest&&mu.target.closest('.negBar,.negRail')))return;
- scheduleNegScan();
-}).observe(document.documentElement,{childList:true,subtree:true});
+function negPlace(h,chip){
+ const q=sel=>[...h.querySelectorAll(sel)].find(e=>e!==chip&&negShown(e));
+ let a=q('#readyExportBtn');
+ if(!a&&h.id==='inventory')a=q('#invReportBtn');   // η γραμμή φίλτρων της Απογραφής δεν χωράει το chip χωρίς να κατέβει ο πίνακας: πάει στις καρτέλες, πριν την «Αναφορά»
+ if(!a)a=q('.weeeSecRow .pvWrap')||q('.productionSearch .pvWrap')||q('.toolbar .pvWrap');
+ if(!a){const x=h.querySelector('#floatingEditorMin,.floatPanelHeader .winCtl,.floatPanelHeader button');if(x)a=x.parentElement}
+ if(!a)a=q('.tfBar .tfR > *')||q('.toolbar > :last-child');
+ if(!a){if(chip.parentElement!==h)h.prepend(chip);return}
+ if(chip.parentElement!==a.parentElement||chip.nextElementSibling!==a)a.parentElement.insertBefore(chip,a);
+}
+function negNext(st){
+ const n=st.cells.length;if(!n)return;
+ st.cur=(st.cur+1)%n;
+ const c=st.cells[st.cur];if(!c.isConnected){scheduleNegScan();return}
+ const box=c.closest('.prodTableWrap,.tablewrap,.registryTableWrap,.tableWrap');
+ if(box&&box.scrollHeight>box.clientHeight+2){
+  const br=box.getBoundingClientRect(),cr=c.getBoundingClientRect(),z=vzOf(box);
+  box.scrollTo({top:Math.max(0,(cr.top-br.top)/z+box.scrollTop-box.clientHeight/2+cr.height/z/2),left:Math.max(0,(cr.left-br.left)/z+box.scrollLeft-box.clientWidth/2+cr.width/z/2),behavior:'smooth'});
+  const r=box.getBoundingClientRect();if(r.top<0||r.top>innerHeight-80)box.scrollIntoView({block:'start',behavior:'smooth'});
+ }else c.scrollIntoView({block:'center',inline:'center',behavior:'smooth'});
+ c.classList.remove('negFlash');void c.offsetWidth;c.classList.add('negFlash');
+ negLabel(st);
+}
+document.addEventListener('click',()=>scheduleNegScan(),true);
+new MutationObserver(()=>scheduleNegScan()).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
 // Most tables' tfoot has one row, which the CSS above pins to bottom:0 of the scroll container --
 // fine on its own. A tfoot with SEVERAL rows (like #readyMatFoot's 3) needs each row's bottom offset
 // stacked by the height of the rows below it, or they'd all sit on top of one another at bottom:0
@@ -7484,6 +7458,22 @@ async function openNonWeeeHistory(code,desc){openFloat(`${code} · ${desc} — �
  try{let h=await api('/inventory/weee/category-history?official_code='+encodeURIComponent(code)),a=String(code).startsWith('10');
   let fdt=iso=>{let d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString('el-GR')};
   $('floatingEditorBody').innerHTML=(a?`<div class="notice"><b>Τεμάχια αποθέματος: ${Number(h.pieces_stock||0).toLocaleString('el-GR')}</b></div>`:'')+`<div class="tablewrap"><table style="min-width:0;width:100%"><thead><tr><th>Ημερομηνία</th><th>Κίνηση</th><th style="text-align:right">Κιλά</th>${a?'<th style="text-align:right">Τεμάχια</th>':''}<th>Εντολή / Προμηθευτής</th><th>Παρατηρήσεις</th></tr></thead><tbody>${h.events.map(e=>`<tr><td>${fdt(e.at)}</td><td>${esc(e.label)}${e.unit?` · ${esc(e.unit)}`:''}</td><td style="text-align:right">${e.weight>0?'+':''}${kg(e.weight)}</td>${a?`<td style="text-align:right">${e.pieces!=null?Number(e.pieces).toLocaleString('el-GR'):''}</td>`:''}<td>${esc([e.order_number,e.supplier].filter(Boolean).join(' · '))}</td><td>${esc(e.reason||'')}</td></tr>`).join('')||`<tr><td colspan="${a?6:5}" class="muted">Δεν υπάρχουν κινήσεις.</td></tr>`}</tbody></table></div>`}catch(e){$('floatingEditorBody').innerHTML=`<div class="error">${esc(e.message)}</div>`}}
+// Κάρτες Αποθήκης ΑΗΗΕ: 4 συγχωνευμένες (σχέδιο apothiki-ahhe-kartes.html, Εναλλακτική 2). Δεν είναι κουμπιά.
+const WK_STOCK='<svg width="18" height="16" viewBox="0 0 256 230" fill="#1B4D5C"><path d="M61.2,106h37.4v31.2H61.2V106z M61.2,178.7h37.4v-31.2H61.2V178.7z M61.2,220.1h37.4v-31.2H61.2V220.1z M109.7,178.7H147v-31.2h-37.4V178.7z M109.7,220.1H147v-31.2h-37.4V220.1z M158.2,188.9v31.2h37.4v-31.2H158.2z M255,67.2L128.3,7.6L1.7,67.4l7.9,16.5l16.1-7.7v144h18.2V75.6h169v144.8h18.2v-144l16.1,7.5L255,67.2z"/></svg>';
+const WK_LINE=p=>'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1B4D5C" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
+function weeeCards4(d,k){
+ const weee=list=>(list||[]).filter(x=>!/^\d{6}$/.test(String(x.official_code||x.internal_code||x.code||'').trim()));
+ const P=weee(d.to_process),S=weee(d.to_ship),sum=(l,f)=>l.reduce((a,x)=>a+Number(x[f]||0),0);
+ const oP=sum(P,'previous_stock'),oS=sum(S,'previous_stock'),rP=sum(P,'classification_month'),rS=sum(S,'classification_month'),cP=sum(P,'current_stock'),cS=sum(S,'current_stock');
+ const pr=Number(k.processed_month||0),he=Number(k.processed_hermes_total||0),sh=Number(k.weee_shipments_month||0);   // το HERMES είναι μέρος της Επεξεργασίας, δεν ξαναπροστίθεται
+ const v=x=>blankKg(x)||'-';
+ const card=(cls,icon,title,total,rows)=>`<div class="wk4 ${cls}"><i>${icon}</i><div class="wkX"><div class="wkH"><small>${title}</small><strong>${v(total)}</strong></div>${rows.map(r=>`<div class="wkR"><span>${r[0]}</span><span>${v(r[1])}</span></div>`).join('')}</div></div>`;
+ const month=String(weeePW()).replace(/\s*\d{4}$/,'');
+ return card('wk1',WK_STOCK,'Απόθεμα έναρξης',oP+oS,[['Επεξεργασία',oP],['Αποστολές',oS]])
+  +card('wk2',WK_LINE('<rect x="2" y="6" width="20" height="12" rx="1"/><path d="M6 6v12M10 6v12M14 6v12M18 6v12"/>'),'Παραλαβές '+month,rP+rS,[['Προς επεξεργασία',rP],['Προς αποστολή',rS]])
+  +card('wk3',WK_LINE('<path d="M3 20V9l6 4V9l6 4V5h3v15zM3 20h18"/>'),'Επεξεργασία - Αποστολές',pr+sh,[['Επεξεργασία',pr],['HERMES',he],['Αποστολές',sh]])
+  +card('wk1',WK_STOCK,'Απόθεμα',cP+cS,[['Προς επεξεργασία',cP],['Προς αποστολή',cS]]);
+}
 loadWeee=async function(){let seq=++weeeLoadSeq;let wr=weeeRange();let d=await api('/inventory/weee-dashboard?start='+wr.startISO+'&end='+wr.endISO),k=d.kpis||{};if(seq!==weeeLoadSeq)return;weeeLastMedia=d.media||null;$('weeePeriodKind').textContent='Εικόνα αποθέματος';$('weeePeriodTitle').textContent=weeePeriodLabel();document.querySelectorAll('.weeeRcvTh').forEach(th=>th.textContent='Παραλαβές '+weeePW());
 let kpiIcons={
   inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
@@ -7496,9 +7486,7 @@ let kpiIcons={
   archive:'<polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/>',
   zap:'<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>'
 };
-let cards=[['Απόθεμα έναρξης',k.opening_stock_period_total,'k4','archive'],['Παραλαβές '+weeePW(),[...(d.to_process||[]),...(d.to_ship||[])].filter(x=>!/^\d{6}$/.test(String(x.official_code||x.internal_code||x.code||'').trim())).reduce((a,x)=>a+Number(x.classification_month||0),0),'k1','inbox'],['Επεξεργασία',k.processed_month,'k3','activity'],['Επεξεργασία HERMES',k.processed_hermes_total,'k2','zap'],['Απόθεμα προς επεξεργασία',(d.to_process||[]).filter(x=>!/^\d{6}$/.test(String(x.official_code||x.internal_code||x.code||'').trim())).reduce((a,x)=>a+Number(x.current_stock||0),0),'k4','box'],['Αποστολές',k.weee_shipments_month,'k2','truck'],['Απόθεμα προς αποστολή',k.stock_to_ship,'k1','boxAlt']];
-const kShort={'Επεξεργασία HERMES':'Επεξ. HERMES','Απόθεμα προς επεξεργασία':'Προς επεξεργασία','Απόθεμα ΑΗΗΕ προς αποστολή':'Προς αποστολή','Απόθεμα προς αποστολή':'Προς αποστολή'},kTitle=t=>kShort[t]?`<span class="kF">${t}</span><span class="kS">${kShort[t]}</span>`:t;
-weeeKpiStd=cards.map(x=>`<div class="sortingKpiCard ${x[2]}"><span class="sortingKpiIcon"><svg viewBox="0 0 24 24">${kpiIcons[x[3]]}</svg></span><span class="sortingKpiText"><small>${kTitle(x[0])}</small><b>${blankKg(x[1])}</b></span></div>`).join('');if(weeeTab!=='nonweee'&&$('weeeKpis').innerHTML!==weeeKpiStd)$('weeeKpis').innerHTML=weeeKpiStd;window._weeeKpiIcons=kpiIcons;let by={};function acc(x,kind){let key=x.official_code||x.code||x.id;if(!by[key])by[key]={key,official_code:key,description:x.description||x.official_description||'',herDescription:x.her_description||'',opening:0,receipts:0,to_process:0,processed:0,processedHermes:0,stock_process:0,to_ship:0,shipped:0,stock_ship:0};let r=by[key],opening=Number(x.previous_stock||0),incoming=Number(x.classification_month||0),out=Number(x.outgoing_month||0),processed=Number(x.processed_month||0),processedHermes=Number(x.processed_month_hermes||0),cur=Number(x.current_stock||0);r.kind=kind;r.opening+=opening;r.receipts+=incoming;if(kind==='process'&&x.parent_code){(r.subs||(r.subs=[])).push({id:x.id,code:x.sub_code||'',desc:x.description||'',opening:Number(x.own_previous_stock||0),receipts:incoming,processed,processedHermes,stock:Number(x.own_current_stock||0)})}if(kind==='process'){r.to_process+=incoming;r.processed+=processed;r.processedHermes+=processedHermes;r.stock_process+=cur}else{r.to_ship+=incoming;r.shipped+=out;r.stock_ship+=cur}};(d.to_process||[]).forEach(x=>acc(x,'process'));(d.to_ship||[]).forEach(x=>acc(x,'ship'));let rows=Object.values(by);
+weeeKpiStd=weeeCards4(d,k);if(weeeTab!=='nonweee'&&$('weeeKpis').innerHTML!==weeeKpiStd)$('weeeKpis').innerHTML=weeeKpiStd;window._weeeKpiIcons=kpiIcons;let by={};function acc(x,kind){let key=x.official_code||x.code||x.id;if(!by[key])by[key]={key,official_code:key,description:x.description||x.official_description||'',herDescription:x.her_description||'',opening:0,receipts:0,to_process:0,processed:0,processedHermes:0,stock_process:0,to_ship:0,shipped:0,stock_ship:0};let r=by[key],opening=Number(x.previous_stock||0),incoming=Number(x.classification_month||0),out=Number(x.outgoing_month||0),processed=Number(x.processed_month||0),processedHermes=Number(x.processed_month_hermes||0),cur=Number(x.current_stock||0);r.kind=kind;r.opening+=opening;r.receipts+=incoming;if(kind==='process'&&x.parent_code){(r.subs||(r.subs=[])).push({id:x.id,code:x.sub_code||'',desc:x.description||'',opening:Number(x.own_previous_stock||0),receipts:incoming,processed,processedHermes,stock:Number(x.own_current_stock||0)})}if(kind==='process'){r.to_process+=incoming;r.processed+=processed;r.processedHermes+=processedHermes;r.stock_process+=cur}else{r.to_ship+=incoming;r.shipped+=out;r.stock_ship+=cur}};(d.to_process||[]).forEach(x=>acc(x,'process'));(d.to_ship||[]).forEach(x=>acc(x,'ship'));let rows=Object.values(by);
 // Split into two dedicated tables instead of one wide table where half the columns are
 // always blank per row -- materials bound for processing/production never carry a ship
 // code (and vice versa, see main.py ship_official), so this split is exact, not a guess.
@@ -16864,5 +16852,29 @@ html body #app :is(#uniReportBtn,#weeeReportBtn,#productionExcel,#invReportBtn) 
 html .content #inventory>.tfBar>.tfR.tfR{transform:translateY(2px)!important}
 /* B188 Απογραφή: ο επιλογέας έτους πιάνει τον ίδιο χώρο με τον μήνα+φακό των άλλων σελίδων, ώστε η «Αναφορά» να πέφτει στο ίδιο σημείο */
 html body #app #inventory .tfBar.tfBar>.prodPeriodNav.tfR.tfR{width:243px!important;min-width:243px!important;box-sizing:border-box!important;justify-content:space-between!important;margin-right:50px!important}
+</style>
+<style id="b193Css">
+/* chip αρνητικών τιμών */
+.negChip{flex:0 0 auto;height:40px;box-sizing:border-box;padding:0 14px;margin:0 0 0 auto;border:1px solid #DA6F01;border-radius:8px;background:#FDE3B8;color:#7A3B00;font:700 13px Roboto,Segoe UI,Arial,sans-serif;white-space:nowrap;cursor:pointer;align-self:center}
+.negChip+*{margin-left:0!important}
+#readyActRow>.negChip{margin-right:0}
+.floatPanelHeader .negChip{height:32px}
+/* Παραλαβές & Ταξινόμηση: η πάνω μπάρα δεν συμπιέζεται (ίδιο ύψος με τις άλλες καρτέλες) */
+html body .main:has(>.content #receipts:not(.hidden))>.topbar{flex-shrink:0!important}
+/* κάρτες Αποθήκης ΑΗΗΕ */
+html body #weeeKpis:has(>.wk4){display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important}
+#weeeKpis .wk4{height:108px;box-sizing:border-box;border-radius:6px;font-size:12px;box-shadow:0 3px 4px rgba(20,34,43,.22);padding:0 10px;display:flex;align-items:center;gap:10px;min-width:0;cursor:default;color:#14222B}
+#weeeKpis .wk4>i{width:30px;height:30px;border-radius:8px;background:#fff;flex:none;display:flex;align-items:center;justify-content:center}
+#weeeKpis .wkX{flex:1;min-width:0;align-self:stretch;display:flex;flex-direction:column;padding:12px 0 6px}
+#weeeKpis .wkH{flex:none;margin-bottom:5px;padding-bottom:4px;border-bottom:1px solid rgba(20,34,43,.15);display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+#weeeKpis .wkH small{font-size:12px;font-weight:700;color:#14222B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#weeeKpis .wkH strong{font-size:13px;white-space:nowrap}
+#weeeKpis .wkR{display:flex;justify-content:space-between;gap:8px;color:#44474F;line-height:17px;white-space:nowrap}
+#weeeKpis .wkR span:last-child{color:#14222B;font-weight:500}
+#weeeKpis .wkH+.wkR{margin-top:auto}
+#weeeKpis .wkX>.wkR:last-child{margin-bottom:auto}
+#weeeKpis .wk1{background:linear-gradient(#FDF1D8,#F8E2B4);border:1px solid #E3C78F}
+#weeeKpis .wk2{background:linear-gradient(#FBE0D8,#F4C9BC);border:1px solid #E5AE9E}
+#weeeKpis .wk3{background:linear-gradient(#F4EFD6,#E6E0BC);border:1px solid #D2CA9E}
 </style>
 </body></html>
