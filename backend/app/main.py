@@ -582,6 +582,25 @@ def me(db: Session=Depends(get_db), user: User=Depends(current_user)):
     person=db.get(Person,user.person_id) if user.person_id else None
     return {"id":user.id,"username":user.username,"email":(person.email if person else None),"roles":[r.code for r in user.roles],"permissions":sorted({p.code for r in user.roles for p in r.permissions})}
 
+@app.get("/me/mobile-prefs")
+def me_mobile_prefs(db: Session=Depends(get_db), user: User=Depends(current_user)):
+    """Μέγεθος κουμπιών Android ανά χρήστη (34 = το σημερινό)."""
+    row=db.scalar(select(AppSetting).where(AppSetting.key==f"mobile.btnsize.{user.id}"))
+    try: v=int(row.value) if row else 34
+    except ValueError: v=34
+    return {"btn_size":min(68,max(34,v))}
+
+@app.put("/me/mobile-prefs")
+def me_mobile_prefs_put(data: dict, db: Session=Depends(get_db), user: User=Depends(current_user)):
+    try: v=int(data.get("btn_size"))
+    except (TypeError,ValueError): raise HTTPException(422,"Μη έγκυρο μέγεθος")
+    if not 34<=v<=68: raise HTTPException(422,"Το μέγεθος πρέπει να είναι 34–68")
+    key=f"mobile.btnsize.{user.id}"
+    row=db.scalar(select(AppSetting).where(AppSetting.key==key))
+    if row: row.value=str(v)
+    else: db.add(AppSetting(key=key,value=str(v)))
+    db.commit(); return {"btn_size":v}
+
 @app.get("/account/role-levels")
 def account_role_levels(db:Session=Depends(get_db), user:User=Depends(current_user)):
     roles=db.scalars(select(models.Role).order_by(models.Role.name_el)).all()
