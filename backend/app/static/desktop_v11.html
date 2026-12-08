@@ -12588,57 +12588,35 @@ document.addEventListener('mousedown',e=>{if(!e.target.closest||!e.target.closes
     if(m)name=decodeURIComponent(m[1]||m[2]);
     let u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500);
   }
-  // cfg: {title, subtitle():string, filename, tabs:[{key,label,get:async()=>sheet|[sheets]}]}
-  window.openReportPopup=async function(btn,cfg){
+  // cfg: {title, subtitle():string, filename, tabs:[{key,label,get:async()=>sheet|[sheets]}] ή choices:[{label,get}]}
+  // B195: ίδια εμφάνιση με την «Αναφορά» των Παραλαβών (RP): Περίοδος, τικ ανά κομμάτι, κουμπιά Excel / PDF
+  window.openReportPopup=function(btn,cfg){
+    if(pop&&cur===btn){close();return}
     close();cur=btn;
-    pop=document.createElement('div');pop.className='repPop';pop.setAttribute('role','dialog');
-    pop.innerHTML=`<h4>Αναφορά</h4><div class="repSec">Καρτέλες που θα συμπεριληφθούν</div><div class="repList" id="repTabs"><div class="muted">Φόρτωση…</div></div><div class="repSec">Μορφή</div><div class="repList"><label><input type="checkbox" id="repXlsx" checked> Excel</label><label><input type="checkbox" id="repPdf" checked> PDF</label></div><div class="repMsg muted" id="repMsg"></div><div class="repAct"><button type="button" class="btn alt" id="repCancel">Ακύρωση</button><button type="button" class="btn" id="repGo">Δημιουργία αναφοράς</button></div>`;
+    const saved=RP.saved();
+    const parts=(cfg.tabs||cfg.choices).map((t,i)=>({key:cfg.title+':'+(t.key||i),label:t.label,get:t.get,def:!cfg.choices||i===0}));
+    pop=document.createElement('div');pop.className='repPop rp2';pop.setAttribute('role','dialog');
+    pop.innerHTML=RP.html(cfg.subtitle?cfg.subtitle():'',[{key:'own',label:cfg.title,items:parts.map(t=>({key:t.key,label:t.label,on:saved[t.key]===undefined?t.def:saved[t.key]}))}]);
     document.body.appendChild(pop);
-    let r=btn.getBoundingClientRect();pop.style.top=(r.bottom+6)+'px';pop.style.left=Math.max(8,Math.min(innerWidth-pop.offsetWidth-8,r.right-pop.offsetWidth))+'px';
+    const r=btn.getBoundingClientRect();pop.style.top=(r.bottom+6)+'px';pop.style.left=Math.max(8,Math.min(innerWidth-pop.offsetWidth-8,r.right-pop.offsetWidth))+'px';
     document.addEventListener('mousedown',outside,true);
-    const $=id=>pop.querySelector('#'+id);
-    if(cfg.choices){   // παραλλαγή με επιλογές (radio) αντί για λίστα καρτελών
-      pop.querySelector('.repSec').textContent=cfg.choicesTitle||'Τι θα περιλαμβάνει';
-      $('repTabs').innerHTML=cfg.choices.map((c,i)=>`<label><input type="radio" name="repChoice" data-c="${i}" ${i===0?'checked':''}> ${esc(c.label)}</label>`).join('');
-      const sync2=()=>{$('repGo').disabled=!($('repXlsx').checked||$('repPdf').checked)};
-      pop.addEventListener('change',sync2);sync2();
-      $('repCancel').onclick=close;
-      $('repGo').onclick=async()=>{
-        $('repGo').disabled=true;$('repMsg').textContent='Δημιουργία…';
-        try{
-          let c=cfg.choices[Number(pop.querySelector('[name=repChoice]:checked').dataset.c)];
-          let g=await c.get(),sel=(Array.isArray(g)?g:[g]).filter(s=>s&&s.rows&&s.rows.length);
-          if(!sel.length)throw new Error('Δεν υπάρχουν δεδομένα');
-          if($('repXlsx').checked)await download('xlsx',cfg,sel);
-          if($('repPdf').checked)await download('pdf',cfg,sel);
-          close();
-        }catch(e){$('repMsg').textContent=e.message||String(e);sync2()}
-      };
-      return;
-    }
-    const data=[];
-    for(const t of cfg.tabs){let g=null;try{g=await t.get()}catch(e){g=null}let arr=g?(Array.isArray(g)?g:[g]):[];data.push({t,sheets:arr,has:arr.some(s=>s&&s.rows&&s.rows.length)})}
-    if(!pop)return;
-    $('repTabs').innerHTML=`<label class="repAll"><input type="checkbox" id="repAll"> Επιλογή όλων</label>`+data.map((d,i)=>`<label class="${d.has?'':'muted'}"><input type="checkbox" data-i="${i}" ${d.has?'checked':''} ${d.has?'':'disabled'}> ${esc(d.t.label)}${d.has?'':' (χωρίς δεδομένα)'}</label>`).join('');
-    const sync=()=>{
-      const boxes=[...pop.querySelectorAll('[data-i]:not(:disabled)')];
-      $('repAll').checked=boxes.length>0&&boxes.every(b=>b.checked);
-      $('repGo').disabled=!(boxes.some(b=>b.checked)&&($('repXlsx').checked||$('repPdf').checked));
-    };
-    pop.addEventListener('change',e=>{if(e.target.id==='repAll'){pop.querySelectorAll('[data-i]:not(:disabled)').forEach(b=>b.checked=e.target.checked)}sync()});
-    sync();
-    $('repCancel').onclick=close;
-    $('repGo').onclick=async()=>{
-      const sel=[...pop.querySelectorAll('[data-i]:checked')].flatMap(b=>data[Number(b.dataset.i)].sheets).filter(s=>s&&s.rows&&s.rows.length);
-      if(!sel.length)return;
-      $('repGo').disabled=true;$('repMsg').textContent='Δημιουργία…';
-      try{
-        if($('repXlsx').checked)await download('xlsx',cfg,sel);
-        if($('repPdf').checked)await download('pdf',cfg,sel);
-        close();
-      }catch(e){$('repMsg').textContent=e.message||String(e);$('repGo').disabled=false}
-    };
+    RP.bind(pop,async(fmt,keys)=>{
+      let sel=[];
+      for(const t of parts.filter(t=>keys.includes(t.key))){const g=await t.get();if(g)sel.push(...(Array.isArray(g)?g:[g]))}
+      sel=sel.filter(x=>x&&x.rows&&x.rows.length);
+      if(!sel.length)throw new Error('Δεν υπάρχουν δεδομένα για την περίοδο');
+      await download(fmt,cfg,sel);close();
+    });
   };
+  // Αποθήκη ΑΗΗΕ: οι πίνακες της ανοιχτής καρτέλας
+  const WEEE_TABLES=[['weeeProcessTable','Απόθεμα προς επεξεργασία'],['weeeShipTable','Απόθεμα προς αποστολή'],['weeeMediaTable','Απόθεμα ανά μέσο συλλογής'],['weeeNonTable','Υλικά ΜΗ ΑΗΗΕ']];
+  document.addEventListener('click',e=>{
+    const b=e.target.closest&&e.target.closest('#weeeReportBtn');if(!b)return;
+    e.stopPropagation();e.preventDefault();
+    const period=()=>(document.getElementById('weeePeriodTitle')||{}).textContent||'';
+    window.openReportPopup(b,{title:'Αποθήκη ΑΗΗΕ',filename:'Αποθήκη ΑΗΗΕ · '+period(),subtitle:period,
+      tabs:WEEE_TABLES.filter(([id])=>{const t=document.getElementById(id);return t&&t.offsetParent}).map(([id,label])=>({key:id,label,get:async()=>reportSheetFromTable(document.getElementById(id),label)}))});
+  },true);
   window.REP_ICON=REP_ICON;window.reportNumOf=numOf;
 })();
 </script>
