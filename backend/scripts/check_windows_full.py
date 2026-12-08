@@ -74,7 +74,7 @@ WINS += [
     T('Υλικά ▸ Νέα διόρθωση υλικού', "show('ready');setTimeout(()=>openReadyCorrectionModal(['ΣΙΔΗΡΟΥΧΑ']),1500)", wait=4000),
     T('Μητρώα ▸ Υλικά ▸ Κατηγορίες υλικών', "show('master');document.querySelector('.mtab[data-mtab=materialsM]').click();setTimeout(()=>document.getElementById('materialCatsBtn').click(),800)", wait=3500),
     T('Φορτώσεις ▸ Νέα φόρτωση', "show('loading');setTimeout(()=>nlOpen(),1500)", wait=4000),
-    T('Φορτώσεις ▸ φόρτωση', "show('loading');setTimeout(()=>{let tr=document.querySelector('#loadingRows tr[data-id]');if(tr)tr.click()},2500)", wait=5500),
+    T('Φορτώσεις ▸ φόρτωση', "show('loading');setTimeout(()=>{let tr=document.querySelector('#shipHistRows tr.shipDraftRow');if(tr)tr.click()},2500)", wait=5500),
     T('Απογραφή ▸ Αναφορά', "show('inventory');setTimeout(()=>{let b=document.getElementById('invReportBtn');if(b)b.click()},1500)", wait=4000),
     T('Ρυθμίσεις ▸ Προφίλ χρήστη', "(()=>{let m=document.getElementById('settingsMenu');if(m)m.classList.remove('hidden');document.getElementById('profileRow').click()})()",
       tabs=['.profileTabBtn']),

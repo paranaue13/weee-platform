@@ -658,6 +658,7 @@ class LoadingOrderOut(BaseModel):
     driver_name: str|None = None
     eka_code: str|None = None
     reptool_code: str|None = None
+    created_at: str|None = None
     delivery_date: str|None = None
     prep_mode: str|None = None
     first_recipient: str|None = None
