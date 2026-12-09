@@ -2804,7 +2804,7 @@ html[data-pal="cur"] #b25Tp{background:#0f1e36}
 </script>
 <script id="b194SizeJs">
 /* Μέγεθος κουμπιών 34–68: στο 34 όλα όπως σήμερα· κάθε κουμπί μεγαλώνει από το δικό του σημερινό ύψος.
-   Έξω από κάρτες/παράθυρα σταματά στο +10 (44). Το κείμενο μεγαλώνει μόνο ως τα 14,5 px. Ακολουθεί: λίστες μίας στήλης → δύο όταν δεν χωράνε. */
+   Έξω από κάρτες/παράθυρα σταματά στο +10 (44). Το κείμενο ξεκινά από το σημερινό του μέγεθος, μεγαλώνει σταδιακά και σταματά στα 15,5 px. Ακολουθεί: λίστες μίας στήλης → δύο όταν δεν χωράνε. */
 (function(){
   const CARD='#b30Form,#b30Sh,#p45Ov,#p49Ov,#p49Ev,#p42Mat,#p44Dlg,#p45Cal,#b194Set,.card,[role=dialog]';
   const LOAD='.b6Card,.b6Open,.b10Card,.listCard';
@@ -2837,7 +2837,7 @@ html[data-pal="cur"] #b25Tp{background:#0f1e36}
   }
   function sizeIt(P){
     const full=done!==size;done=size;
-    const d=size-34,dc=Math.min(size,44)-34,df=Math.min(1.5,d*5.5/34);
+    const d=size-34,dc=Math.min(size,44)-34,df=Math.min(2.5,d*5.5/34);
     document.querySelectorAll('.topDark').forEach(t=>{if(!full&&(t.style.gridTemplateRows||d<=0))return;t.style.removeProperty('grid-template-rows'); // η πάνω γραμμή ψηλώνει μαζί με τα κουμπιά της
       if(d<=0||!t.offsetHeight)return;const rows=getComputedStyle(t).gridTemplateRows.split(' ').map(parseFloat);
       if(rows.every(r=>r>0))t.style.setProperty('grid-template-rows',rows.map(r=>(r+dc*0.8)+'px').join(' '),'important')});
@@ -2853,7 +2853,7 @@ html[data-pal="cur"] #b25Tp{background:#0f1e36}
     boxes.forEach(e=>{const h=Number(e.dataset.bh);if(!h)return;
       const add=e.closest('.topDark')?dc*0.8:(e.matches(LOAD)||e.closest(CARD))?d:dc;
       e.style.setProperty('min-height',(h+add)+'px','important');touched.add(e)});
-    texts.forEach(e=>{const f=Number(e.dataset.bf);if(f&&f<14.5){e.style.setProperty('font-size',Math.min(14.5,f+df).toFixed(2)+'px','important');touched.add(e)}});
+    texts.forEach(e=>{const f=Number(e.dataset.bf);if(f&&f<15.5){e.style.setProperty('font-size',Math.min(15.5,f+df).toFixed(2)+'px','important');touched.add(e)}});
   }
   function twoCols(){
     document.querySelectorAll('#b30Form,#b30Sh,#p45Ov,#p49Ov,#p49Ev,#p42Mat,#p44Dlg').forEach(root=>{
