@@ -2694,6 +2694,15 @@ def material_group_override_set(material_label:str,data:schemas.MaterialGroupOve
     else: db.add(models.MaterialGroupOverride(material_label=material_label,category_group=data.category_group,sort_order=data.sort_order))
     db.commit(); return {"ok":True}
 
+def _ec_extra(r):
+    try: a=json.loads(r.raw_json or '[]')
+    except Exception: a=[]
+    def g(i):
+        v=a[i] if isinstance(a,list) and len(a)>i and isinstance(a[i],str) else ''
+        v=v.replace('\xa0',' ').strip()
+        return v or None
+    return {'recipient':g(13),'delivery_point':g(14),'delivery_address':g(15),'comments':g(17)}
+
 @app.get("/integrations/electrocycle/orders")
 def electrocycle_orders(date:str|None=Query(default=None,pattern=r'^\d{4}-\d{2}-\d{2}$'),db:Session=Depends(get_db),user=Depends(require_permission("receipt.view"))):
     # date lets the Παραλαβές calendar look up a past day's synced orders (source_date is kept
@@ -2709,7 +2718,7 @@ def electrocycle_orders(date:str|None=Query(default=None,pattern=r'^\d{4}-\d{2}-
     status=db.scalar(select(ElectrocycleSyncStatus))
     return {"orders":[{"id":r.id,"order_no":r.order_no,"execution_route":r.execution_route,"delivery_route":r.delivery_route,
              "sender":r.sender,"pickup_point":r.pickup_point,"address":r.address,"city":r.city,"postal_code":r.postal_code,
-             "carrier":r.carrier,"collection_medium":r.collection_medium,"source_date":r.source_date,"synced_at":r.synced_at.isoformat()} for r in rows],
+             "carrier":r.carrier,"collection_medium":r.collection_medium,"source_date":r.source_date,"synced_at":r.synced_at.isoformat(),**_ec_extra(r)} for r in rows],
             "status":{"ok":status.ok,"message":status.message,
                       "last_attempt_at":status.last_attempt_at.isoformat() if status and status.last_attempt_at else None,
                       "last_success_at":status.last_success_at.isoformat() if status and status.last_success_at else None,
@@ -6245,6 +6254,26 @@ def loading_actual(order_id:str,data:schemas.LoadingLotAction,db:Session=Depends
     write_audit(db,user,'loading_order',o.id,'LOAD_ITEM',new={'lot':lot.lot_number,'weight':str(qty)})
     db.commit(); return _loading_out(db,o)
 
+def _weee_dispatch(db,user,o,b,wd,number,cust,carr,orgname):
+    """Ενδοδιακίνηση ΑΗΗΕ: αφαίρεση kg από τα μερίδια της κατηγορίας (παλαιότερο πρώτα) + γραμμή «ΚΑΤΗΓΟΡΙΑ ΧΧΧΧΧΧ» στο Ιστορικό Δ.Α. (είδος WEEE_TO_UNIT)"""
+    code=b.material_label[len('ΚΑΤΗΓΟΡΙΑ '):]
+    cat=db.scalar(select(WEEECategory).where(WEEECategory.code==code))
+    left=Decimal(b.weight_kg)
+    if cat:
+        lots=db.scalars(select(WEEEStockLot).where(WEEEStockLot.weee_category_id==cat.id,WEEEStockLot.available_weight>0).order_by(WEEEStockLot.created_at)).all()
+        for lot in lots:
+            if left<=0: break
+            take=min(Decimal(lot.available_weight),left)
+            lot.available_weight=Decimal(lot.available_weight)-take; left-=take
+            lot.status='CONSUMED' if lot.available_weight<=0 else 'PARTIAL'
+            db.add(StockMovement(domain='WEEE',lot_id=lot.id,movement_type='DISPATCH',weight=take,user_id=user.id,reason='LOADING:'+o.id))
+        if left>0:   # το υπόλοιπο προέρχεται από αρχικό απόθεμα χωρίς μερίδιο: καταγράφεται στο τελευταίο/πρώτο μερίδιο της κατηγορίας ώστε να μετρήσει στο ισοζύγιο
+            anchor=lots[-1] if lots else db.scalar(select(WEEEStockLot).where(WEEEStockLot.weee_category_id==cat.id).order_by(WEEEStockLot.created_at.desc()))
+            if anchor: db.add(StockMovement(domain='WEEE',lot_id=anchor.id,movement_type='DISPATCH',weight=left,user_id=user.id,reason='LOADING:'+o.id))
+    db.add(models.ShipmentHistoryEntry(work_date=wd,da_number=number,weighbridge_number=o.weighbridge_number,transporter=orgname(carr),recipient=orgname(cust),
+        description=b.material_label,weight_kg=b.weight_kg,eka_code=o.eka_code,reptool_code=o.reptool_code,
+        kind='WEEE_TO_UNIT',source='LOADING',active=True,first_recipient=o.first_recipient,mgmt_operation=o.mgmt_operation,tracking_document=o.tracking_document,destination_country=o.destination_country,container_number=o.container_number,gr_notification_no=o.gr_notification_no,bill_of_lading=o.bill_of_lading,vehicle_registration=o.vehicle_registration,dispatch_reason=o.dispatch_reason,notes=o.notes,customer_address=getattr(o,'customer_address',None)))
+
 @app.post('/loading/orders/{order_id}/complete', response_model=schemas.LoadingOrderOut)
 def loading_complete(order_id:str,db:Session=Depends(get_db),user:User=Depends(require_permission('loading.execute'))):
     o=db.get(LoadingOrder,order_id)
@@ -6285,6 +6314,9 @@ def loading_complete(order_id:str,db:Session=Depends(get_db),user:User=Depends(r
         d=per_mat.setdefault(key,{'mat':mat,'w':Decimal('0')}); d['w']+=a.loaded_weight
     # Χύμα κιλά: αφαίρεση από το απόθεμα των Υλικών (εγγραφή αποστολής υλικού, ίδιος πίνακας που αφαιρεί ο υπολογισμός «Τρέχον απόθεμα») + γραμμή στο Ιστορικό Δ.Α.
     for b in bulk:
+        if b.category_group=='WEEE':
+            _weee_dispatch(db,user,o,b,wd,number,cust,carr,orgname)
+            continue
         db.add(models.MaterialShipmentEntry(work_date=wd,category_group=b.category_group,material_label=b.material_label,weight_kg=b.weight_kg,source='LOADING',notes='LOADING:'+o.id,created_by_user_id=user.id,active=True))
         db.add(models.ShipmentHistoryEntry(work_date=wd,da_number=number,weighbridge_number=o.weighbridge_number,transporter=orgname(carr),recipient=orgname(cust),
             description=b.material_label,weight_kg=b.weight_kg,eka_code=o.eka_code,reptool_code=o.reptool_code,
@@ -6353,16 +6385,36 @@ def _prep_replace_bulk(db:Session,o:LoadingOrder,items:list):
     bal=_bulk_balances(db); merged={}
     for x in items:
         lb=(x.material_label or '').strip()
-        if lb not in bal: raise HTTPException(422,f'Άγνωστο χύμα υλικό «{lb}»')
+        if lb.startswith('ΚΑΤΗΓΟΡΙΑ '):
+            if lb[len('ΚΑΤΗΓΟΡΙΑ '):] not in WEEE_SHIP_OFFICIAL: raise HTTPException(422,f'Άγνωστη κατηγορία ΑΗΗΕ «{lb}»')
+        elif lb not in bal: raise HTTPException(422,f'Άγνωστο χύμα υλικό «{lb}»')
         if x.weight_kg<=0: raise HTTPException(422,f'Τα κιλά για «{lb}» πρέπει να είναι θετικά')
         merged[lb]=merged.get(lb,Decimal('0'))+x.weight_kg
-    for lb,kg in merged.items(): db.add(models.LoadingBulkItem(loading_order_id=o.id,category_group=bal[lb]['group'],material_label=lb,weight_kg=kg,loaded=oldb.get(lb,False)))
+    for lb,kg in merged.items(): db.add(models.LoadingBulkItem(loading_order_id=o.id,category_group='WEEE' if lb.startswith('ΚΑΤΗΓΟΡΙΑ ') else bal[lb]['group'],material_label=lb,weight_kg=kg,loaded=oldb.get(lb,False)))
 def _release_bulk(db:Session,o:LoadingOrder):
     """Επιστροφή χύμα κιλών στο απόθεμα: οι εγγραφές αποστολής αυτής της φόρτωσης γίνονται ανενεργές."""
     n=0
     for e in db.scalars(select(models.MaterialShipmentEntry).where(models.MaterialShipmentEntry.source=='LOADING',models.MaterialShipmentEntry.notes=='LOADING:'+o.id,models.MaterialShipmentEntry.active==True)).all():
         e.active=False; n+=1
+    # Ενδοδιακίνηση ΑΗΗΕ: οι κινήσεις «Αποστολή» της φόρτωσης σβήνουν και τα κιλά γυρίζουν στα μερίδια
+    for mv in db.scalars(select(StockMovement).where(StockMovement.domain=='WEEE',StockMovement.movement_type=='DISPATCH',StockMovement.reason=='LOADING:'+o.id)).all():
+        lot=db.get(WEEEStockLot,mv.lot_id)
+        if lot:
+            lot.available_weight=(lot.available_weight or Decimal('0'))+mv.weight
+            lot.status='AVAILABLE' if lot.available_weight>=lot.original_weight else 'PARTIAL'
+        db.delete(mv); n+=1
     return n
+
+def _weee_ship_map(db,user):
+    """ΑΗΗΕ «προς αποστολή» (όπως στην Αποθήκη ΑΗΗΕ): κωδικός → γραμμή του πίνακα, με το τρέχον απόθεμα"""
+    d=weee_dashboard(month=None,day=None,start=None,end=None,db=db,user=user)
+    return {x['official_code']:x for x in d['to_ship']}
+
+@app.get('/loading/prep/weee-stock')
+def loading_prep_weee_stock(db:Session=Depends(get_db),user=Depends(require_permission('loading.view'))):
+    """Ενδοδιακίνηση: τα ΑΗΗΕ του «Αποθέματος προς αποστολή» (6ψήφιος κωδικός, περιγραφή, διαθέσιμα kg)"""
+    m=_weee_ship_map(db,user)
+    return {'items':[{'code':c,'label':'ΚΑΤΗΓΟΡΙΑ '+c,'description':x.get('description') or '','kg':round(float(x.get('current_stock') or 0),3)} for c,x in m.items() if float(x.get('current_stock') or 0)>0]}
 
 @app.get('/loading/prep/stock')
 def loading_prep_stock(db:Session=Depends(get_db),user=Depends(require_permission('loading.view'))):
@@ -6589,9 +6641,19 @@ def loading_prep_finalize(order_id:str,data:schemas.LoadingPrepIn,db:Session=Dep
     if missing: raise HTTPException(409,'Δεν μπορεί να οριστικοποιηθεί. Λείπουν μέσα: '+'; '.join(missing)+'. Αφαίρεσέ τα από το φορτίο και ξαναδοκίμασε. Το πρόχειρο έχει αποθηκευτεί.')
     # Υπέρβαση χύμα αποθέματος: ξαναϋπολογίζεται εδώ (ίδια συναλλαγή)· χωρίς ρητή επιβεβαίωση + λόγο η οριστικοποίηση δεν προχωρά
     short=[]
+    wbulk=[b for b in bulk if b.category_group=='WEEE']
+    if wbulk:
+        if (o.dispatch_reason or '')!='Ενδοδιακίνηση': raise HTTPException(422,'Τα ΑΗΗΕ προς αποστολή επιτρέπονται μόνο με σκοπό φόρτωσης «Ενδοδιακίνηση»')
+        if plan or len(wbulk)!=len(bulk): raise HTTPException(422,'Στην Ενδοδιακίνηση μπαίνουν μόνο ΑΗΗΕ από το «Απόθεμα προς αποστολή»')
+        wm=_weee_ship_map(db,user)
+        for b in wbulk:
+            av=float((wm.get(b.material_label[len('ΚΑΤΗΓΟΡΙΑ '):]) or {}).get('current_stock') or 0)
+            if float(b.weight_kg)>av+1e-6: raise HTTPException(409,f'Δεν επαρκεί το απόθεμα «{b.material_label}»: ζητήθηκαν {float(b.weight_kg):g} kg, διαθέσιμα {av:g} kg')
+    elif (o.dispatch_reason or '')=='Ενδοδιακίνηση' and bulk: raise HTTPException(422,'Στην Ενδοδιακίνηση μπαίνουν μόνο ΑΗΗΕ από το «Απόθεμα προς αποστολή»')
     if bulk:
         bal=_bulk_balances(db)
         for b in bulk:
+            if b.category_group=='WEEE': b.shortage_kg=Decimal('0'); b.shortage_reason=None; continue
             av=max(bal.get(b.material_label,{'kg':Decimal('0')})['kg'],Decimal('0'))
             if b.weight_kg>av: short.append((b,av,b.weight_kg-av))
             b.shortage_kg=Decimal('0'); b.shortage_reason=None

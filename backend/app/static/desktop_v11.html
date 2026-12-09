@@ -3070,7 +3070,7 @@ async function loadElectrocycle(){
    let todayStatus=(targetDay===todayIso)?st:todayPayload.status;
    let onlySender=allToday.filter(o=>EC_HIDDEN_SENDER.test(o.sender||''));
    $('loadingEcRows').innerHTML=onlySender.map(ecRow).join('')||'<tr><td colspan="6" class="muted">Καμία εντολή σήμερα.</td></tr>';
-   $('loadingEcRows').querySelectorAll('.ecRow').forEach(tr=>tr.onclick=(e)=>openEcOrderMenu(onlySender[Number(tr.dataset.i)],e));
+   $('loadingEcRows').querySelectorAll('.ecRow').forEach(tr=>tr.onclick=(e)=>openEcOrderMenu(onlySender[Number(tr.dataset.i)],e,'loading'));
    ecCardVisible('loadingEcCard',todayStatus,onlySender.length,todayPayload.server_now||d.server_now);
    if($('loadingEcStatus'))$('loadingEcStatus').textContent=todayStatus&&todayStatus.last_success_at?'Ενημερώθηκε '+new Date(todayStatus.last_success_at).toLocaleString('el-GR'):'';
   }
@@ -3085,23 +3085,23 @@ function openEcOrderDetail(o){
  let rows=[
   ['Αριθμός εντολής',o.order_no],['Αποστολέας',o.sender],['Σημείο παραλαβής',o.pickup_point],
   ['Διεύθυνση',o.address],['Πόλη',o.city],['Τ.Κ.',o.postal_code],['Μεταφορέας',o.carrier],
-  ['Μέσο συλλογής',o.collection_medium],['Διαδρομή εκτέλεσης',o.execution_route],
-  ['Διαδρομή παράδοσης',o.delivery_route],
+  ['Μέσο συλλογής',o.collection_medium],['Παραλήπτης',o.recipient],['Σημείο παράδοσης',o.delivery_point],
+  ['Διαδρομή εκτέλεσης',o.execution_route],['Διαδρομή παράδοσης',o.delivery_route],['Σχόλια',o.comments],
   ['Συγχρονισμός',o.synced_at?new Date(o.synced_at).toLocaleString('el-GR'):null],
  ];
- openFloat('Στοιχεία εντολής '+(o.order_no||''),`<table style="width:100%"><tbody>${rows.map(([label,val])=>`<tr><td style="padding:6px 12px 6px 0;color:#66717c;white-space:nowrap;vertical-align:top">${esc(label)}</td><td style="padding:6px 0;font-weight:600">${esc(val||'—')}</td></tr>`).join('')}</tbody></table>`);
+ openFloat('Στοιχεία εντολής '+(o.order_no||''),`<table style="width:100%"><tbody>${rows.map(([label,val])=>`<tr><td style="padding:6px 12px 6px 0;color:#66717c;white-space:nowrap;vertical-align:top">${esc(label)}</td><td style="padding:6px 8px 6px 16px;font-weight:600">${esc(val||'—')}</td></tr>`).join('')}</tbody></table>`);
 }
-function openEcOrderMenu(o,e){
+function openEcOrderMenu(o,e,kind){
  if(!o)return;
  e.stopPropagation();
  document.querySelectorAll('.weeeDescMenu').forEach(m=>m.remove());
  let m=document.createElement('div');
  m.className='weeeDescMenu';
- m.innerHTML=`<button data-act="open">Άνοιγμα παραλαβής</button><button data-act="view">Προβολή στοιχείων</button>`;
+ m.innerHTML=`<button data-act="open">${kind==='loading'?'Άνοιγμα φόρτωσης':'Άνοιγμα παραλαβής'}</button><button data-act="view">Προβολή στοιχείων</button>`;
  document.body.appendChild(m);
  let x=Math.min(e.clientX,window.innerWidth-8-m.offsetWidth||e.clientX),y=Math.min(e.clientY,window.innerHeight-8-m.offsetHeight||e.clientY);
  m.style.left=Math.max(8,x)+'px';m.style.top=Math.max(8,y)+'px';
- m.querySelector('[data-act="open"]').onclick=(ev)=>{ev.stopPropagation();m.remove();prepareNewReceiptPopup();applyLiveFeedOrderToForm(o)};
+ m.querySelector('[data-act="open"]').onclick=(ev)=>{ev.stopPropagation();m.remove();if(kind==='loading'&&window.PrepFortosis){PrepFortosis.fromFeed(o);return}prepareNewReceiptPopup();applyLiveFeedOrderToForm(o)};
  m.querySelector('[data-act="view"]').onclick=(ev)=>{ev.stopPropagation();m.remove();openEcOrderDetail(o)};
  setTimeout(()=>document.addEventListener('mousedown',function h(ev){if(!m.contains(ev.target)){m.remove();document.removeEventListener('mousedown',h)}}),0);
 }
@@ -9734,7 +9734,16 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
   }
   const pfSyncCombos=()=>PF_CB.forEach(c=>c.sync());
   // ---- δεδομένα ----
+  const isIntra=()=>($('pfPurpose')&&$('pfPurpose').value)==='Ενδοδιακίνηση';
+  P.mode=false;P.weeeDesc={};
+  const dispL=l=>{if(String(l).startsWith('ΚΑΤΗΓΟΡΙΑ ')){let c=String(l).slice(10);return P.weeeDesc[l]?c+' · '+P.weeeDesc[l]:c}return l};
   async function loadStock(){
+    P.mode=isIntra();
+    if(P.mode){      // Ενδοδιακίνηση: υλικά = τα ΑΗΗΕ του «Αποθέματος προς αποστολή» της Αποθήκης ΑΗΗΕ
+      let w=await api('/loading/prep/weee-stock');P.stock=[];P.lots=new Map();P.maps=null;
+      P.bulk=(w.items||[]).map(i=>({material_label:i.label,category_group:'WEEE',kg:i.kg}));P.weeeDesc={};(w.items||[]).forEach(i=>{P.weeeDesc[i.label]=i.description});
+      return;
+    }
     let d=await api('/loading/prep/stock');P.stock=d.categories||[];P.bulk=d.bulk||[];P.lots=new Map();
     try{P.maps=rmIndex(await api('/mat/label-maps/effective'))}catch(e){P.maps=null}
     P.stock.forEach(c=>c.materials.forEach(m=>m.items.forEach(i=>P.lots.set(i.lot_id,{...i,material_id:m.material_id,material:m.material,category:c.category}))));
@@ -9758,7 +9767,7 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
   }
   async function loadFreq(){
     let box=$('pfFreq'),cid=$('pfCustomer').value;P.freq=null;
-    if(!cid){box.classList.add('hidden');return}
+    if(!cid||P.mode){box.classList.add('hidden');return}
     try{P.freq=await api('/loading/prep/frequent?customer_id='+encodeURIComponent(cid))}catch(e){P.freq=null}
     renderFreq();
   }
@@ -9767,7 +9776,7 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
   const inCargo=id=>P.cargo.includes(id);
   const availItems=m=>m.items.filter(i=>!inCargo(i.lot_id));
   // Χύμα κιλά (υπολογιζόμενο απόθεμα Υλικών): διαθέσιμα = απόθεμα − ό,τι ήδη μπήκε στο φορτίο
-  const BG_LABEL=g=>g?matTabName(g):'Χωρίς κατηγορία';
+  const BG_LABEL=g=>g==='WEEE'?'ΑΗΗΕ προς αποστολή':g?matTabName(g):'Χωρίς κατηγορία';
   const nrm=s=>window.searchNorm(s);        /* pfSearch: κοινή κανονικοποίηση αναζήτησης */
   const bulkStock=l=>{let b=P.bulk.find(x=>x.material_label===l);return b?b.kg:0};
   const bulkAvail=l=>Math.max(0,Math.round((bulkStock(l)-(P.bcart.has(l)?P.bcart.get(l).kg:0))*1000)/1000);
@@ -9792,6 +9801,7 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
     for(const l of labels){
       let av=bulkAvail(l);if(av<=0)continue;
       let kg=av;P.bsel.delete(l);   /* B182: χύμα → αυτόματα όλα τα διαθέσιμα kg, χωρίς ερώτηση */
+      if(P.mode){kg=await askKg(dispL(l),av);if(kg==null)continue}      /* Ενδοδιακίνηση ΑΗΗΕ: ρωτάει πόσα kg θα φύγουν */
       if(kg==null)continue;
       let cur=P.bcart.get(l);
       P.bcart.set(l,{group:(P.bulk.find(x=>x.material_label===l)||{}).category_group,kg:Math.round(((cur?cur.kg:0)+kg)*1000)/1000});
@@ -9865,7 +9875,7 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
       if(mp&&(mp.kind==='NONE'||mp.kind==='SUM'||mp.kind==='RECEIPTS'))return;
       let u=mp&&mp.kind==='BULK_SUB'?P.maps.umb[mp.material_id]:null;
       if(u&&!mp.active)return;
-      if(q&&!(nrm(b.material_label).includes(q)||(u&&nrm(u.name).includes(q))||nrm(BG_LABEL(b.category_group)).includes(q)||nrm('χύμα κιλά').includes(q)))return;
+      if(q&&!(nrm(b.material_label).includes(q)||(P.mode&&nrm(dispL(b.material_label)).includes(q))||(u&&nrm(u.name).includes(q))||nrm(BG_LABEL(b.category_group)).includes(q)||nrm('χύμα κιλά').includes(q)))return;
       if(!bg.has(b.category_group))bg.set(b.category_group,[]);
       let rows=bg.get(b.category_group);
       if(u){
@@ -9875,10 +9885,10 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
       }else rows.push({l:b.material_label,av});
     });
     bg.forEach((rows,g)=>{
-      h+=`<div class="prepCat">Χύμα · ${escH(BG_LABEL(g))}</div>`;
+      h+=`<div class="prepCat">${g==='WEEE'?'':'Χύμα · '}${escH(BG_LABEL(g))}</div>`;
       rows.forEach(r=>{
         avN++;avK+=r.av;
-        if(!r.umb){h+=`<div class="prepMat prepBulk" draggable="true" data-bk="${escH(r.l)}"><input type="checkbox" data-bkc="${escH(r.l)}" ${P.bsel.has(r.l)?'checked':''}><span class="nm">${escH(r.l)}</span><span class="pc">χύμα</span><span class="kgc">${fmt(r.av)}</span><span class="arr"></span></div>`;return}
+        if(!r.umb){h+=`<div class="prepMat prepBulk" draggable="true" data-bk="${escH(r.l)}"><input type="checkbox" data-bkc="${escH(r.l)}" ${P.bsel.has(r.l)?'checked':''}><span class="nm">${escH(dispL(r.l))}</span><span class="pc">${P.mode?'':'χύμα'}</span><span class="kgc">${fmt(r.av)}</span><span class="arr"></span></div>`;return}
         r.subs.sort((a,b)=>a.order-b.order);
         let open=P.open.has(r.umb)||(q&&r.subs.some(s=>nrm(s.l).includes(q))),all=r.subs.every(s=>P.bsel.has(s.l)),some=r.subs.some(s=>P.bsel.has(s.l));
         h+=`<div class="prepMat prepBulk prepUmb" draggable="true" data-bk="${escH(r.umb)}"><input type="checkbox" data-bkc="${escH(r.umb)}" data-some="${some&&!all?1:0}" ${all?'checked':''}><span class="nm">${escH(r.name)}</span><span class="pc">χύμα</span><span class="kgc">${fmt(r.av)}</span><span class="arr" data-arrb="${escH(r.umb)}">${open?'▴':'▾'}</span></div>`;
@@ -9886,7 +9896,7 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
       });
     });
     {let wt=$('pfWhTot');if(wt)wt.innerHTML=`<span>Διαθέσιμα</span><span class="dvTm">${avN} ${avN===1?'υλικό':'υλικά'}</span><span class="dvTp"></span><b>${fmt(avK)} kg</b>`}
-    let L=$('pfWhList');L.innerHTML=h||(q?`<div class="prepEmpty">Δεν βρέθηκε τίποτα για «${escH(qraw)}».</div>`:'<div class="prepEmpty">Δεν υπάρχουν διαθέσιμα μέσα συλλογής.</div>');
+    let L=$('pfWhList');L.innerHTML=h||(q?`<div class="prepEmpty">Δεν βρέθηκε τίποτα για «${escH(qraw)}».</div>`:(P.mode?'<div class="prepEmpty">Δεν υπάρχουν ΑΗΗΕ στο απόθεμα προς αποστολή.</div>':'<div class="prepEmpty">Δεν υπάρχουν διαθέσιμα μέσα συλλογής.</div>'));
     L.querySelectorAll('input[data-mc]').forEach(cb=>{
       let m=findMat(cb.dataset.mc),it=m?availItems(m):[],n=it.filter(i=>P.sel.has(i.lot_id)).length;
       cb.indeterminate=n>0&&n<it.length;
@@ -9939,7 +9949,7 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
         g.items.map(i=>`<div class="cgRow${ldL(i.lot_id)?' ld':''}" draggable="true" data-c="${i.lot_id}"><input type="checkbox" data-cc="${i.lot_id}" ${P.cSel.has(i.lot_id)?'checked':''}><span class="nm">${escH(i.label)}${i.code?' · '+escH(i.code):''}</span>${tag(ldL(i.lot_id))}<span>${fmt(i.kg)} kg</span><button type="button" class="x" data-x="${i.lot_id}" title="Αφαίρεση">×</button></div>`).join('')+'</div>';
     });
     P.bcart.forEach((b,l)=>{
-      h+=`<div class="cgGroup"><div class="cgHead"><span>${escH(l)}</span><span>${fmt(b.kg)} kg</span></div><div class="cgRow${ldB(l)?' ld':''}" draggable="true" data-cb="${escH(l)}"><input type="checkbox" data-cbc="${escH(l)}" ${P.cbSel.has(l)?'checked':''}><span class="nm">Χύμα</span>${tag(ldB(l))}<span>${fmt(b.kg)} kg</span><button type="button" class="x" data-xb="${escH(l)}" title="Αφαίρεση">×</button></div></div>`;
+      h+=`<div class="cgGroup"><div class="cgHead"><span>${escH(dispL(l))}</span><span>${fmt(b.kg)} kg</span></div><div class="cgRow${ldB(l)?' ld':''}" draggable="true" data-cb="${escH(l)}"><input type="checkbox" data-cbc="${escH(l)}" ${P.cbSel.has(l)?'checked':''}><span class="nm">${b.group==='WEEE'?'ΑΗΗΕ':'Χύμα'}</span>${tag(ldB(l))}<span>${fmt(b.kg)} kg</span><button type="button" class="x" data-xb="${escH(l)}" title="Αφαίρεση">×</button></div></div>`;
     });
     let L=$('pfCargoList');L.innerHTML=h||'<div class="prepEmpty">Τσέκαρε υλικά ή μέσα και πάτα «Προσθήκη επιλεγμένων», ή σύρε τα εδώ.</div>';
     $('pfCargoCount').textContent='';
@@ -10127,7 +10137,7 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
       rows+=`<tr class="dvDG" data-dg="${escH(k)}"><td><span class="arr">${open?'▴':'▾'}</span>${escH(g.name)}</td><td class="muted">${escH(sum)}</td><td></td><td class="shipNum">${fmt(kg)} kg</td></tr>`;
       if(open)g.items.forEach(i=>{rows+=`<tr class="dvDI"><td></td><td>${escH(i.label||'Μέσο')}</td><td>${escH(i.code||'')}</td><td class="shipNum">${fmt(i.kg)} kg</td></tr>`});
     });
-    P.doneBulk.forEach(b=>{tot+=b.kg;rows+=`<tr class="dvDG"><td><span class="arr"></span>${escH(b.material_label)}</td><td class="muted">Χύμα</td><td></td><td class="shipNum">${fmt(b.kg)} kg</td></tr>`});
+    P.doneBulk.forEach(b=>{tot+=b.kg;rows+=`<tr class="dvDG"><td><span class="arr"></span>${escH(dispL(b.material_label))}</td><td class="muted">${b.category_group==='WEEE'?'ΑΗΗΕ':'Χύμα'}</td><td></td><td class="shipNum">${fmt(b.kg)} kg</td></tr>`});
     $('dvDoneRows').innerHTML=rows||'<tr><td colspan="4" class="muted">Δεν υπάρχουν γραμμές</td></tr>';
     let n=by.size+P.doneBulk.length;
     $('dvDoneFoot').innerHTML=`<tr class="shipTot"><td>Σύνολο</td><td>${n} ${n===1?'υλικό':'υλικά'} · ${pcs} ${pcsLabel(pcs)}</td><td></td><td class="shipNum">${fmt(tot)} kg</td></tr>`;
@@ -10229,6 +10239,7 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
     await loadLists();wireDrop();
     $('pfCustomer').onchange=()=>{loadFreq()};
     $('pfCarrier').onchange=loadCarrierLists;
+    $('pfPurpose').addEventListener('change',()=>syncMode(true));
     $('pfSearch').oninput=renderWh;
     $('pfAdd').onclick=addSelected;
     $('pfRemove').onclick=removeSelected;
@@ -10243,16 +10254,35 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
     document.querySelectorAll('#loadingSubSeg [data-lsub]').forEach(b=>b.classList.toggle('active',b.dataset.lsub===sub));
     $('shipHistCard').classList.toggle('hidden',sub!=='hist');
   }
+  // Αλλαγή σκοπού ↔ Ενδοδιακίνηση: η Αποθήκη δείχνει ΑΗΗΕ προς αποστολή αντί για υλικά· το φορτίο του άλλου είδους αδειάζει
+  async function syncMode(clear){
+    if(isIntra()===P.mode)return;
+    if(clear&&(P.cargo.length||P.bcart.size)){P.cargo=[];P.bcart.clear();P.bsel.clear();P.cbSel.clear();P.sel.clear();P.cSel.clear();P.loadedL.clear();P.loadedB.clear();toast('Το φορτίο άδειασε γιατί άλλαξε ο σκοπός φόρτωσης')}
+    try{await loadStock()}catch(e){msg(e.message||String(e))}
+    loadFreq();renderAll();
+  }
+  // Από τη ζωντανή ροή (Φορτώσεις): νέο δελτίο αποστολής, σκοπός Ενδοδιακίνηση, παραλήπτης όπως στην πλατφόρμα
+  async function fromFeed(o){
+    await openDraft(null);
+    let pu=$('pfPurpose');pu.value='Ενδοδιακίνηση';pu.dispatchEvent(new Event('change',{bubbles:true}));
+    let rc=(o&&o.recipient)||'',m=null;
+    if(rc){try{m=(typeof matchPickupOrg==='function'&&matchPickupOrg(rc,P.clients||[]))||resolveOrgFromLiveFeed(rc,P.clients||[])}catch(e){m=null}}
+    let cs=$('pfCustomer');
+    if(m){cs.value=m.id;cs.dispatchEvent(new Event('change',{bubbles:true}))}
+    else if(rc){let inp=cs.nextElementSibling&&cs.nextElementSibling.querySelector('.pfCbIn');if(inp)inp.value=rc;msg('Ο παραλήπτης «'+rc+'» δεν βρέθηκε στα Μητρώα (Πελάτες)· πρόσθεσέ τον από το πεδίο «Πελάτης / Παραλήπτης».')}
+    pfSyncCombos();
+    if(m&&o.comments&&!$('pfNotes').value)$('pfNotes').value=o.comments;
+  }
   async function openDraft(id){
     try{
       await ensure();await loadStock();
       let d=id?await api('/loading/prep/'+id):null;
-      reset();
+      reset();await syncMode(false);
       placeWin(WIN_NEW);
       if(d){
         P.id=d.order.id;P.status=d.order.status;P.wasDone=!!d.order.was_done;P.stage=d.order.stage||'DRAFT';
         P.da=d.order.dispatch_document_number||'';P.year=String((d.order.delivery_date||d.order.created_at||'').slice(0,4));
-        fillForm(d.order);await loadCarrierLists();
+        fillForm(d.order);await syncMode(false);await loadCarrierLists();
         let gone=[];
         if(P.status==='COMPLETED'){P.doneItems=d.items;P.doneBulk=d.bulk;P.cargo=[]}
         else{
@@ -10273,7 +10303,7 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
     }catch(e){try{msg(e.message||String(e))}catch(_){}}
   }
   document.querySelectorAll('#loadingSubSeg [data-lsub]').forEach(b=>b.onclick=()=>show(b.dataset.lsub));
-  window.PrepFortosis={show,openDraft,purposes:PURPOSES};
+  window.PrepFortosis={show,openDraft,fromFeed,purposes:PURPOSES};
 })();
 </script>
 <script id="sortForm">
@@ -15703,6 +15733,9 @@ html body .main>.content .b174H::-webkit-scrollbar,html body .b174H::-webkit-scr
   const FIRST='button,input,select,.card,.sortingKpiCard,.prodTableWrap,.tablewrap,.registryTableWrap,h2,h3,.negBar';
   function pageTop(view,cache){if(!view)return 0;if(cache.has(view))return cache.get(view);
     const c=view.closest('.content'),tf=view.querySelector('.tfBar'),ceil=tf&&tf.offsetParent?tf.getBoundingClientRect().bottom:(c?c.getBoundingClientRect().top:0),sy=c?c.scrollTop:0;
+    /* B201: η κάθετη μπάρα ξεκινά στο ύψος που ξεκινά ο (κύριος) πίνακας της σελίδας — ο μεγαλύτερος ορατός πίνακας· αν δεν υπάρχει πίνακας, όπως πριν */
+    {let best=null,ba=0;for(const e of view.querySelectorAll('.prodTableWrap,.tablewrap,.registryTableWrap,.sectionTableWrap')){if(!e.offsetParent||e.closest('.floatPanel,#floatingEditor,#sortingDetail,#receiptForm,.repPop,.hidden'))continue;const q=e.getBoundingClientRect();if(q.height<60||q.width<60)continue;const a=q.width*q.height;if(a>ba){ba=a;best=q}}
+      if(best){const v=Math.round(Math.max(best.top+sy,ceil+1));cache.set(view,v);return v}}
     let min=1e9;for(const e of view.querySelectorAll(FIRST)){if(!e.offsetParent||e.closest('.tfBar,table'))continue;const q=e.getBoundingClientRect();if(q.height<6||q.width<6)continue;const y=q.top+sy;if(y>=ceil-1&&y<min)min=y}
     const v=Math.round(min<1e9?Math.min(min,ceil+60):ceil+1);cache.set(view,v);return v}
   function sync(){q=0;const seen=new Set(),zb=document.getElementById('zoomBar'),W=document.documentElement.clientWidth,floor=innerHeight-(zb?zb.offsetHeight:0),cache=new Map();let edgeTaken=false;
