@@ -3084,9 +3084,9 @@ async function loadElectrocycle(){
 function openEcOrderDetail(o){
  let rows=[
   ['Αριθμός εντολής',o.order_no],['Αποστολέας',o.sender],['Σημείο παραλαβής',o.pickup_point],
-  ['Διεύθυνση',o.address],['Πόλη',o.city],['Τ.Κ.',o.postal_code],['Μεταφορέας',o.carrier],
-  ['Μέσο συλλογής',o.collection_medium],['Παραλήπτης',o.recipient],['Σημείο παράδοσης',o.delivery_point],
-  ['Διαδρομή εκτέλεσης',o.execution_route],['Διαδρομή παράδοσης',o.delivery_route],['Σχόλια',o.comments],
+  ['Διεύθυνση',o.address],['Μεταφορέας',o.carrier],
+  ['Μέσο συλλογής',o.collection_medium],['Παραλήπτης',o.recipient],
+  ['Διαδρομή εκτέλεσης',o.execution_route],['Σχόλια',o.comments],['Ημ/νία Λήψης',o.receive_date],['Ημ/νία Εκτέλεσης',o.exec_date],['Ημ/νία Παράδοσης',o.delivery_date],
   ['Συγχρονισμός',o.synced_at?new Date(o.synced_at).toLocaleString('el-GR'):null],
  ];
  openFloat('Στοιχεία εντολής '+(o.order_no||''),`<table style="width:100%"><tbody>${rows.map(([label,val])=>`<tr><td style="padding:6px 12px 6px 0;color:#66717c;white-space:nowrap;vertical-align:top">${esc(label)}</td><td style="padding:6px 8px 6px 16px;font-weight:600">${esc(val||'—')}</td></tr>`).join('')}</tbody></table>`);

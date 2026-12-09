@@ -2701,7 +2701,7 @@ def _ec_extra(r):
         v=a[i] if isinstance(a,list) and len(a)>i and isinstance(a[i],str) else ''
         v=v.replace('\xa0',' ').strip()
         return v or None
-    return {'recipient':g(13),'delivery_point':g(14),'delivery_address':g(15),'comments':g(17)}
+    return {'recipient':g(13),'delivery_point':g(14),'delivery_address':g(15),'comments':g(17),'receive_date':g(18),'exec_date':g(21),'delivery_date':g(23)}
 
 @app.get("/integrations/electrocycle/orders")
 def electrocycle_orders(date:str|None=Query(default=None,pattern=r'^\d{4}-\d{2}-\d{2}$'),db:Session=Depends(get_db),user=Depends(require_permission("receipt.view"))):

@@ -2144,7 +2144,8 @@ body.b4Deltio #flowBar{display:none!important}
 .b6Open .t{font-size:15px;font-weight:700}
 .b6Open .k{font-size:15px;font-weight:700;text-align:right;color:#2F5FC4}
 .b6Open .n{font-size:12.5px;color:#5b6475}
-.b6Open .p{display:flex;align-items:center;gap:8px;grid-column:1/-1}
+.b6Open{grid-template-rows:auto auto 1fr}
+.b6Open .p{display:flex;align-items:center;gap:8px;grid-column:1/-1;align-self:end}
 .b6Open .p .b6Bar{background:#E6E9EF;flex:1}
 .b6Open .p em{font-style:normal;font-size:12px;font-weight:700;color:#3d4657;min-width:44px;text-align:right}
 .b6Open.sel{border-color:#2F5FC4;box-shadow:inset 0 0 0 1px #2F5FC4}
@@ -2844,7 +2845,7 @@ html[data-pal="cur"] #b25Tp{background:#0f1e36}
   }
   function sizeIt(P){
     const full=done!==size;done=size;document.body.classList.toggle('b194Big',size>34);
-    const d=size-34,dc=Math.min(size,44)-34,df=Math.min(2.5,d*5.5/34);   // κείμενο αναφοράς: 13 → 15,5 px· όλα τα κείμενα παίρνουν την ίδια αύξηση και σταματούν μαζί
+    const d=size-34,dc=Math.min(size,44)-34,df=1+(15.5/13-1)*Math.min(1,d*5.5/34/2.5);   // κείμενο αναφοράς: 13 → 15,5 px· όλα τα κείμενα παίρνουν την ίδια αύξηση και σταματούν μαζί
     document.querySelectorAll('.topDark').forEach(t=>{if(!full&&(t.style.gridTemplateRows||d<=0))return;t.style.removeProperty('grid-template-rows'); // η πάνω γραμμή ψηλώνει μαζί με τα κουμπιά της
       if(d<=0||!t.offsetHeight)return;const rows=getComputedStyle(t).gridTemplateRows.split(' ').map(parseFloat);
       if(rows.every(r=>r>0))t.style.setProperty('grid-template-rows',rows.map(r=>(r+dc*0.8)+'px').join(' '),'important')});
@@ -2857,10 +2858,11 @@ html[data-pal="cur"] #b25Tp{background:#0f1e36}
     const T=textEls(),fresh=T.filter(e=>!FB.has(e));
     fresh.forEach(e=>{const m=parseFloat(getComputedStyle(e).fontSize)||0;let base=m;for(let a=e.parentElement;a&&a!==document.body;a=a.parentElement){if(FB.has(a)){const sa=a.style.fontSize;if(sa&&Math.abs(parseFloat(sa)-m)<0.05)base=-1;break}}FB.set(e,base)});
     boxes.forEach(e=>{const h=Number(e.dataset.bh);if(!h)return;
-      const add=e.closest('.topDark')?dc*0.8:(e.matches(LOAD)||e.closest(CARD))?d:dc;
+      const pr=e.matches('.b6Card,.b6Strip button');   // 4 κάρτες ημέρας + ημερομηνίες: +29% από 34 ως 44, μετά σταματούν
+      const add=pr?h*0.29*dc/10:e.closest('.topDark')?dc*0.8:(e.matches(LOAD)||e.closest(CARD))?d:dc;
       e.style.setProperty('min-height',(h+add)+'px','important');touched.add(e);
       if(e.matches('.b6Strip button')){e.style.setProperty('flex','1 0 '+(42*(h+add)/h).toFixed(1)+'px','important')}});   // ημερομηνίες: μεγαλώνουν και σε πλάτος, αναλογικά
-    (full?T:fresh).forEach(e=>{const f=FB.get(e);if(f>0){e.style.setProperty('font-size',(f+df).toFixed(2)+'px','important');touched.add(e)}});   // όλα τα κείμενα: ίδια αύξηση, ίδιο όριο για όλα
+    (full?T:fresh).forEach(e=>{const f=FB.get(e);if(f>0){e.style.setProperty('font-size',(f*df).toFixed(2)+'px','important');touched.add(e)}});   // όλα τα κείμενα: ίδια αύξηση, ίδιο όριο για όλα
   }
   // κείμενο που δεν χωράει: μικραίνει σταδιακά (ποτέ κάτω από το αρχικό του μέγεθος) ώστε να μην κόβεται ή να βγαίνει από την οθόνη
   function shrink(root){let ch=false;[root,...root.querySelectorAll('*')].forEach(e=>{const base=FB.get(e),cur=parseFloat(e.style.fontSize);if(base>0&&cur-0.5>=base-3.5){e.style.setProperty('font-size',(cur-0.5)+'px','important');ch=true}});return ch}
