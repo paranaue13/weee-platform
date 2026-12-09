@@ -4263,7 +4263,7 @@ function scanNegKg(){
  _negScanTimer=null;
  const groups=new Map();
  document.querySelectorAll('.negKgCell,.negativeCell').forEach(c=>{
-  if(!c.closest('table')||c.closest('#negKgMini')||c.parentElement.closest('.negKgCell,.negativeCell')||!negShown(c))return;
+  if(!c.closest('table')||c.closest('#negKgMini')||c.parentElement.closest('.negKgCell,.negativeCell')||c.closest('#readyCorrectionRow,#readyCorrectionPcRow,#prodCorrectionRow')||!negShown(c))return;
   const h=c.closest('#floatingEditor,.floatPanel,.view');if(!h)return;
   if(!groups.has(h))groups.set(h,[]);groups.get(h).push(c);
  });

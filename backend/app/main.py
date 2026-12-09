@@ -6544,7 +6544,29 @@ def loading_prep_get(order_id:str,db:Session=Depends(get_db),user=Depends(requir
         info=_prep_lot_info(db,l,cache); info['material_id']=l.material_id; info['material']=(m.official_description or m.internal_name) if m else None
         info['available']=(l.status=='AVAILABLE' or o.status=='COMPLETED'); info['loaded']=ld; items.append(info)
     done=o.status=='COMPLETED'
-    return {'order':_loading_out(db,o),'items':items,'bulk':[{'material_label':b.material_label,'category_group':b.category_group,'kg':float(b.weight_kg),'loaded':True if done else bool(b.loaded)} for b in _prep_bulk_items(db,o)]}
+    bis=_prep_bulk_items(db,o); wm=_weee_ship_map(db,user) if any(b.category_group=='WEEE' for b in bis) else {}
+    return {'order':_loading_out(db,o),'items':items,'bulk':[{'material_label':b.material_label,'category_group':b.category_group,'kg':float(b.weight_kg),'loaded':True if done else bool(b.loaded),'description':(wm.get(b.material_label[10:],{}).get('description') or '') if b.category_group=='WEEE' else ''} for b in bis]}
+
+class PrepAddWeeeIn(schemas.BaseModel):
+    code:str
+    kg:Decimal
+
+@app.post('/loading/prep/{order_id}/add-weee')
+def loading_prep_add_weee(order_id:str,data:PrepAddWeeeIn,db:Session=Depends(get_db),user:User=Depends(require_permission('loading.view'))):
+    """Ενδοδιακίνηση: προσθήκη κιλών κατηγορίας ΑΗΗΕ στο δελτίο όσο βρίσκεται στο στάδιο «Φόρτωση» (από Android)."""
+    o=_prep_order(db,order_id)
+    if _stage(o)!='LOADING': raise HTTPException(409,'Το δελτίο δεν είναι στο στάδιο «Φόρτωση»')
+    code=(data.code or '').strip()
+    if code not in WEEE_SHIP_OFFICIAL: raise HTTPException(422,'Άγνωστη κατηγορία ΑΗΗΕ')
+    if data.kg<=0: raise HTTPException(422,'Τα κιλά πρέπει να είναι θετικά')
+    x=_weee_ship_map(db,user).get(code) or {}
+    lb='ΚΑΤΗΓΟΡΙΑ '+code
+    ex=db.scalar(select(models.LoadingBulkItem).where(models.LoadingBulkItem.loading_order_id==o.id,models.LoadingBulkItem.material_label==lb))
+    if Decimal(str(x.get('current_stock') or 0))<(ex.weight_kg if ex else Decimal('0'))+data.kg: raise HTTPException(409,'Δεν υπάρχει αρκετό απόθεμα προς αποστολή')
+    if ex: ex.weight_kg=ex.weight_kg+data.kg
+    else: db.add(models.LoadingBulkItem(loading_order_id=o.id,category_group='WEEE',material_label=lb,weight_kg=data.kg,loaded=False))
+    write_audit(db,user,'loading_order',o.id,'PREP_ADD_WEEE',new={'code':code,'kg':str(data.kg)})
+    db.commit(); return {'ok':True}
 
 class PrepLoadedIn(schemas.BaseModel):
     lot_id:str|None=None
