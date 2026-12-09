@@ -2808,15 +2808,16 @@ html[data-pal="cur"] #b25Tp{background:#0f1e36}
 (function(){
   const CARD='#b30Form,#b30Sh,#p45Ov,#p49Ov,#p49Ev,#p42Mat,#p44Dlg,#p45Cal,#b194Set,.card,[role=dialog]';
   const LOAD='.b6Card,.b6Open,.b10Card,.listCard';
-  let size=34,queued=false;
+  let size=34,queued=0,done=-1;
   const touched=new Set();
   // αριθμητικό πληκτρολόγιο: ψηλώνουν οι σειρές του όσο χωράει το παράθυρο, ποτέ πλήκτρο πάνω σε πλήκτρο
   const pads=()=>[...document.querySelectorAll('button:is([data-key="⌫"],[data-k="⌫"],[data-dk="⌫"])')].map(k=>k.parentElement).filter(g=>getComputedStyle(g).display==='grid');
-  function fitPads(){
-    pads().forEach(g=>{
+  function fitPads(P){
+    (P||pads()).forEach(g=>{
       const keys=[...g.children];
-      g.style.removeProperty('grid-template-rows');keys.forEach(k=>{k.style.removeProperty('height');k.style.removeProperty('min-height')});
-      if(size<=34||!g.offsetHeight)return;
+      const key=size+'|'+innerHeight+'|'+keys.length;if(g.dataset.b194k===key)return;        // ίδιο μέγεθος/παράθυρο: δεν ξαναϋπολογίζεται
+      g.style.removeProperty('grid-template-rows');keys.forEach(k=>{k.style.removeProperty('height');k.style.removeProperty('min-height')});
+      if(size<=34||!g.offsetHeight){g.dataset.b194k=key;return}
       const root=g.closest(CARD),box=root||g.parentElement;
       const others=[...box.querySelectorAll('button')].filter(b=>!g.contains(b)&&b.dataset.bh);
       const put=(e,v)=>{e.style.setProperty('min-height',v+'px','important');touched.add(e)};
@@ -2829,21 +2830,23 @@ html[data-pal="cur"] #b25Tp{background:#0f1e36}
       for(let f=1;f>=-0.01;f-=0.05){
         g.style.setProperty('grid-template-rows',rows.map(r=>(r+full*f)+'px').join(' '),'important');
         others.forEach(b=>put(b,Number(b.dataset.bh)+full*Math.max(0,f)));
-        if(over()<=before+1)break;
-      }
+        if(over()<=before+1)break;
+      }
+      g.dataset.b194k=key;
     });
   }
-  function sizeIt(){
+  function sizeIt(P){
+    const full=done!==size;done=size;
     const d=size-34,dc=Math.min(size,44)-34,df=Math.min(1.5,d*5.5/34);
-    document.querySelectorAll('.topDark').forEach(t=>{t.style.removeProperty('grid-template-rows'); // η πάνω γραμμή ψηλώνει μαζί με τα κουμπιά της
+    document.querySelectorAll('.topDark').forEach(t=>{if(!full&&(t.style.gridTemplateRows||d<=0))return;t.style.removeProperty('grid-template-rows'); // η πάνω γραμμή ψηλώνει μαζί με τα κουμπιά της
       if(d<=0||!t.offsetHeight)return;const rows=getComputedStyle(t).gridTemplateRows.split(' ').map(parseFloat);
       if(rows.every(r=>r>0))t.style.setProperty('grid-template-rows',rows.map(r=>(r+dc*0.8)+'px').join(' '),'important')});
-    document.body.style.removeProperty('--b4-nav');
-    if(d>0){const n=parseFloat(getComputedStyle(document.body).getPropertyValue('--b4-nav'));if(n)document.body.style.setProperty('--b4-nav',(n+dc)+'px')} // η κάτω μπάρα ψηλώνει μαζί με τα κουμπιά της
+    if(full){document.body.style.removeProperty('--b4-nav');
+    if(d>0){const n=parseFloat(getComputedStyle(document.body).getPropertyValue('--b4-nav'));if(n)document.body.style.setProperty('--b4-nav',(n+dc)+'px')}} // η κάτω μπάρα ψηλώνει μαζί με τα κουμπιά της
     if(d<=0){touched.forEach(e=>{e.style.removeProperty('min-height');e.style.removeProperty('font-size')});touched.clear();return}
-    const boxes=[...document.querySelectorAll('button,[role=button],'+LOAD)].filter(e=>e.getAttribute('role')!=='switch'&&!e.classList.contains('b84Btn')&&!e.closest('#b4Nav')&&!pads().some(g=>g.contains(e)));
+    const boxes=[...document.querySelectorAll('button,[role=button],'+LOAD)].filter(e=>e.getAttribute('role')!=='switch'&&!e.classList.contains('b84Btn')&&!e.closest('#b4Nav')&&!P.some(g=>g.contains(e))&&(full||!e.dataset.bh));
     const texts=new Set();
-    document.querySelectorAll('button,button *,[role=button],[role=button] *,.topDark *,'+LOAD.split(',').map(x=>x+' *').join(',')).forEach(e=>{if(!e.closest('#p42Mat .p39g3,.b84Btn')&&!(innerWidth<400&&e.closest('#net,#who'))&&[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()))texts.add(e)});
+    document.querySelectorAll('button,button *,[role=button],[role=button] *,.topDark *,'+LOAD.split(',').map(x=>x+' *').join(',')).forEach(e=>{if(!e.closest('#p42Mat .p39g3,.b84Btn')&&!(innerWidth<400&&e.closest('#net,#who'))&&(full||!e.dataset.bf)&&[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()))texts.add(e)});
     // πρώτα όλες οι μετρήσεις, μετά οι αλλαγές (αλλιώς ένα κουμπί θα μετρούσε το ήδη μεγαλωμένο διπλανό του)
     boxes.forEach(e=>{if(!e.dataset.bh&&e.offsetHeight)e.dataset.bh=e.offsetHeight});
     texts.forEach(e=>{if(!e.dataset.bf)e.dataset.bf=parseFloat(getComputedStyle(e).fontSize)||0});
@@ -2863,8 +2866,8 @@ html[data-pal="cur"] #b25Tp{background:#0f1e36}
       });
     });
   }
-  function run(){queued=false;sizeIt();twoCols();fitPads();if(window.b84Place)window.b84Place()}
-  function later(){if(!queued){queued=true;requestAnimationFrame(run)}}
+  function run(){clearTimeout(queued);queued=0;obs.disconnect();try{const P=pads();sizeIt(P);twoCols();fitPads(P);if(window.b84Place)window.b84Place()}finally{watch()}}
+  function later(){if(!queued)queued=setTimeout(run,120)}       // πολλές αλλαγές μαζί = ένας υπολογισμός
   const who=()=>{const w=document.getElementById('who');return w?w.textContent.trim():''};
   function set(v){size=Math.min(68,Math.max(34,Number(v)||34));run()}
   window.b194Size={get:()=>size,set,save:async v=>{set(v);await api('/me/mobile-prefs',{method:'PUT',body:JSON.stringify({btn_size:size})})}};
@@ -2872,7 +2875,10 @@ html[data-pal="cur"] #b25Tp{background:#0f1e36}
   async function userChanged(){const u=who();if(u===last)return;last=u;if(!u){set(34);return}
     try{const r=await api('/me/mobile-prefs');set(r.btn_size)}catch(e){last=''}}
   const w=document.getElementById('who');if(w)new MutationObserver(userChanged).observe(w,{childList:true,characterData:true,subtree:true});
-  new MutationObserver(later).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden']});
+  // οι δικές μας αλλαγές (π.χ. το κουμπί αναίρεσης) δεν ξαναξεκινούν τον υπολογισμό: ο παρατηρητής σταματά όσο τρέχει το run
+  const obs=new MutationObserver(m=>{if(m.some(r=>r.type==='childList'?(r.addedNodes.length||r.removedNodes.length):(!r.target.closest||!r.target.closest('.b84Btn'))&&r.target.getAttribute(r.attributeName)!==r.oldValue))later()});
+  const watch=()=>obs.observe(document.body,{childList:true,subtree:true,attributes:true,attributeOldValue:true,attributeFilter:['class','hidden']});
+  watch();
   window.addEventListener('resize',later);userChanged();
 })();
 </script>
