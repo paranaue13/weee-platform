@@ -4271,9 +4271,10 @@ function scanNegKg(){
  groups.forEach((cells,h)=>{
   let st=_negChips.get(h);
   if(!st){
-   const chip=document.createElement('button');chip.type='button';chip.className='negChip';
-   st={chip,cells,cur:-1};_negChips.set(h,st);
-   chip.onclick=()=>negNext(st);
+   const chip=document.createElement('div');chip.className='negChip';
+   chip.innerHTML='<button type="button" class="negTx"></button><button type="button" class="negG" data-d="-1" title="Προηγούμενη αρνητική τιμή">‹</button><button type="button" class="negG" data-d="1" title="Επόμενη αρνητική τιμή">›</button>';
+   st={chip,cells,cur:-1,tx:chip.firstChild};_negChips.set(h,st);
+   chip.onclick=e=>{const g=e.target.closest('button');if(g)negNext(st,g.dataset.d==='-1'?-1:1)};
   }
   st.cells=cells;if(st.cur>=cells.length)st.cur=-1;
   negLabel(st);negPlace(h,st.chip);
@@ -4281,8 +4282,8 @@ function scanNegKg(){
 }
 function negLabel(st){
  const n=st.cells.length,t='⚠ Αρνητικές τιμές '+(Math.max(st.cur,0)+1)+'/'+n;
- if(st.chip.textContent!==t)st.chip.textContent=t;
- st.chip.title=(n===1?'Υπάρχει 1 αρνητική τιμή':'Υπάρχουν '+n+' αρνητικές τιμές')+' σε αυτό που βλέπεις. Πάτημα: πηγαίνει στην επόμενη.';
+ if(st.tx.textContent!==t)st.tx.textContent=t;
+ st.chip.title=(n===1?'Υπάρχει 1 αρνητική τιμή':'Υπάρχουν '+n+' αρνητικές τιμές')+' σε αυτό που βλέπεις. ‹ › : προηγούμενη / επόμενη.';
 }
 function negPlace(h,chip){
  const q=sel=>[...h.querySelectorAll(sel)].find(e=>e!==chip&&negShown(e));
@@ -4294,9 +4295,10 @@ function negPlace(h,chip){
  if(!a){if(chip.parentElement!==h)h.prepend(chip);return}
  if(chip.parentElement!==a.parentElement||chip.nextElementSibling!==a)a.parentElement.insertBefore(chip,a);
 }
-function negNext(st){
+function negNext(st,dir){
  const n=st.cells.length;if(!n)return;
- st.cur=(st.cur+1)%n;
+ dir=dir||1;
+ st.cur=dir>0?(st.cur+1)%n:(st.cur<0?n-1:(st.cur-1+n)%n);
  const c=st.cells[st.cur];if(!c.isConnected){scheduleNegScan();return}
  const box=c.closest('.prodTableWrap,.tablewrap,.registryTableWrap,.tableWrap');
  if(box&&box.scrollHeight>box.clientHeight+2){
@@ -16200,6 +16202,7 @@ html body #sortingDetail .sdBody>.card{margin-top:0!important}
       g.units.forEach(e=>{let u=e;if(e.matches('label.toggleSwitch'))u=rowOf(e);u.classList.add('pvRow');pop.appendChild(u)});
       g.tr.forEach(t=>{if(t.classList.contains('toggleRow')&&!t.children.length)t.remove()});
       upd(w)});
+    {const lw=document.querySelector('#ldActions>.pvWrap'),lp=document.querySelector('#shipHistCard>.productionTop');if(lw&&lp)lp.appendChild(lw)}      /* B200: Φορτώσεις — το «Προβολή» δεξιά από το «Νέα Φόρτωση» */
     // Παραγωγή (ανά ΑΗΗΕ): «Μόνο ενεργά» + Ανάπτυξη/Σύμπτυξη όλων
     const pw=document.getElementById('prodStockOnlyWrap'),ps=document.querySelector('#production .productionSearch');
     if(pw&&ps&&!ps.querySelector('.pvWrap')){
@@ -16834,10 +16837,21 @@ html body #app #inventory .tfBar.tfBar>.prodPeriodNav.tfR.tfR{width:243px!import
 </style>
 <style id="b193Css">
 /* chip αρνητικών τιμών */
-.negChip{flex:0 0 auto;height:40px;box-sizing:border-box;padding:0 14px;margin:0 0 0 auto;border:1px solid #DA6F01;border-radius:8px;background:#FDE3B8;color:#7A3B00;font:700 13px Roboto,Segoe UI,Arial,sans-serif;white-space:nowrap;cursor:pointer;align-self:center}
+.negChip{flex:0 0 auto;height:40px;box-sizing:border-box;display:inline-flex;align-items:stretch;padding:0;margin:0 0 0 auto;border:1px solid #DA6F01;border-radius:8px;background:#FDE3B8;color:#7A3B00;font:700 13px Roboto,Segoe UI,Arial,sans-serif;white-space:nowrap;align-self:center;overflow:hidden;box-shadow:0 2px 3px rgba(0,0,0,.15)}
+html body .negChip>button{display:flex!important;align-items:center;height:100%!important;min-height:0!important;margin:0!important;padding:0 12px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:inherit!important;font:inherit;cursor:pointer}
+html body .negChip>button:hover{background:rgba(122,59,0,.10)!important}
+html body .negChip>.negG{border-left:1px solid #E3B572!important;font-size:20px;padding:0 11px 2px!important}
 .negChip+*{margin-left:0!important}
 #readyActRow>.negChip{margin-right:0}
 .floatPanelHeader .negChip{height:32px}
+/* B200 κουμπί «Προβολή»: σταθερό πλάτος 128px, δεξιά άκρη της μπάρας, ίδιο ύψος παντού */
+html body .pvWrap>.pvBtn{width:128px!important;min-width:128px!important;max-width:128px!important;box-sizing:border-box;padding:0 8px!important;justify-content:center}
+html body .view .pvWrap>.pvBtn{height:40px!important;min-height:40px!important}
+html body #inventory .toolbar>.pvWrap,html body #inventory .invSBar>.pvWrap{order:99;margin-left:auto}
+html body #recAnalysis{position:relative}
+html body #recAnalysis .raL{padding-top:36px;box-sizing:border-box}
+html body #recAnalysis .raTg{position:absolute;right:0;top:-4px;margin:0;height:40px}
+html body #shipHistCard>.productionTop>.pvWrap{display:inline-flex!important;margin-left:0;align-self:center}
 /* Παραλαβές & Ταξινόμηση: η πάνω μπάρα δεν συμπιέζεται (ίδιο ύψος με τις άλλες καρτέλες) */
 html body .main:has(>.content #receipts:not(.hidden))>.topbar{flex-shrink:0!important}
 /* κάρτες Αποθήκης ΑΗΗΕ */

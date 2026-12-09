@@ -4722,6 +4722,10 @@ html body #p42Mat #p42bd:not(#_a){min-height:0;overflow-y:auto!important;overflo
 html body #p42Mat #p42bd>*:not(#_a){flex-shrink:0}
 body.b194Big #b4Nav{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 body.b194Big #b4Nav button{min-width:0;overflow:hidden}
+/* B200: τίποτα δεν κόβεται στα όρια του πλαισίου του — η κεφαλίδα των παραθύρων μεγαλώνει με το κουμπί «Πίσω» (ελάχιστο 61px), τα κουμπιά δεν ακουμπούν στο κάτω όριο κάρτας */
+#p42Mat .p39ttl,html body #b30Form .p39ttl,html body #b30Sh .p39ttl,#p45Ov .p39ttl,#p49Ov .ttl,#p49Ev .ttl{height:auto!important;min-height:61px!important;overflow:visible!important;padding-top:9px!important;padding-bottom:9px!important}
+#p49x .p49c{padding-bottom:3px}
+#p42bd{padding-bottom:3px}
 html body #p42Mat .p39ttl>.slot:empty:not(#_a){display:none!important}
 html body #p42Mat .p39tt>b:not(#_a){white-space:normal;line-height:1.15}
 .b194Two>*{height:auto!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:2px!important;white-space:normal!important;line-height:1.15!important;overflow-wrap:anywhere;padding:6px 8px!important}
