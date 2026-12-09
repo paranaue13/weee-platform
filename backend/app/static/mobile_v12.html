@@ -2809,7 +2809,14 @@ html[data-pal="cur"] #b25Tp{background:#0f1e36}
   const CARD='#b30Form,#b30Sh,#p45Ov,#p49Ov,#p49Ev,#p42Mat,#p44Dlg,#p45Cal,#b194Set,.card,[role=dialog]';
   const LOAD='.b6Card,.b6Open,.b10Card,.listCard';
   let size=34,queued=0,done=-1;
-  const touched=new Set();
+  const touched=new Set(),FB=new WeakMap();
+  // όλα τα στοιχεία με δικό τους κείμενο (και τα πεδία εισαγωγής), σε όλες τις οθόνες
+  function textEls(){
+    const out=new Set(),w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+    for(let n;(n=w.nextNode());){const p=n.parentElement;if(p&&n.nodeValue.trim()&&!/^(SCRIPT|STYLE|NOSCRIPT|OPTION)$/.test(p.tagName))out.add(p)}
+    document.body.querySelectorAll('input,select,textarea').forEach(e=>out.add(e));
+    return [...out].filter(e=>!e.closest('#p42Mat .p39g3,.b84Btn,#b194Set,svg'));
+  }
   // αριθμητικό πληκτρολόγιο: ψηλώνουν οι σειρές του όσο χωράει το παράθυρο, ποτέ πλήκτρο πάνω σε πλήκτρο
   const pads=()=>[...document.querySelectorAll('button:is([data-key="⌫"],[data-k="⌫"],[data-dk="⌫"])')].map(k=>k.parentElement).filter(g=>getComputedStyle(g).display==='grid');
   function fitPads(P){
@@ -2836,24 +2843,39 @@ html[data-pal="cur"] #b25Tp{background:#0f1e36}
     });
   }
   function sizeIt(P){
-    const full=done!==size;done=size;
-    const d=size-34,dc=Math.min(size,44)-34,df=Math.min(2.5,d*5.5/34);
+    const full=done!==size;done=size;document.body.classList.toggle('b194Big',size>34);
+    const d=size-34,dc=Math.min(size,44)-34,df=Math.min(2.5,d*5.5/34);   // κείμενο αναφοράς: 13 → 15,5 px· όλα τα κείμενα παίρνουν την ίδια αύξηση και σταματούν μαζί
     document.querySelectorAll('.topDark').forEach(t=>{if(!full&&(t.style.gridTemplateRows||d<=0))return;t.style.removeProperty('grid-template-rows'); // η πάνω γραμμή ψηλώνει μαζί με τα κουμπιά της
       if(d<=0||!t.offsetHeight)return;const rows=getComputedStyle(t).gridTemplateRows.split(' ').map(parseFloat);
       if(rows.every(r=>r>0))t.style.setProperty('grid-template-rows',rows.map(r=>(r+dc*0.8)+'px').join(' '),'important')});
     if(full){document.body.style.removeProperty('--b4-nav');
     if(d>0){const n=parseFloat(getComputedStyle(document.body).getPropertyValue('--b4-nav'));if(n)document.body.style.setProperty('--b4-nav',(n+dc)+'px')}} // η κάτω μπάρα ψηλώνει μαζί με τα κουμπιά της
-    if(d<=0){touched.forEach(e=>{e.style.removeProperty('min-height');e.style.removeProperty('font-size')});touched.clear();return}
+    if(d<=0){touched.forEach(e=>{e.style.removeProperty('min-height');e.style.removeProperty('font-size');e.style.removeProperty('flex')});touched.clear();return}
     const boxes=[...document.querySelectorAll('button,[role=button],'+LOAD)].filter(e=>e.getAttribute('role')!=='switch'&&!e.classList.contains('b84Btn')&&!e.closest('#b4Nav')&&!P.some(g=>g.contains(e))&&(full||!e.dataset.bh));
-    const texts=new Set();
-    document.querySelectorAll('button,button *,[role=button],[role=button] *,.topDark *,'+LOAD.split(',').map(x=>x+' *').join(',')).forEach(e=>{if(!e.closest('#p42Mat .p39g3,.b84Btn')&&!(innerWidth<400&&e.closest('#net,#who'))&&(full||!e.dataset.bf)&&[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()))texts.add(e)});
     // πρώτα όλες οι μετρήσεις, μετά οι αλλαγές (αλλιώς ένα κουμπί θα μετρούσε το ήδη μεγαλωμένο διπλανό του)
     boxes.forEach(e=>{if(!e.dataset.bh&&e.offsetHeight)e.dataset.bh=e.offsetHeight});
-    texts.forEach(e=>{if(!e.dataset.bf)e.dataset.bf=parseFloat(getComputedStyle(e).fontSize)||0});
+    const T=textEls(),fresh=T.filter(e=>!FB.has(e));
+    fresh.forEach(e=>{const m=parseFloat(getComputedStyle(e).fontSize)||0;let base=m;for(let a=e.parentElement;a&&a!==document.body;a=a.parentElement){if(FB.has(a)){const sa=a.style.fontSize;if(sa&&Math.abs(parseFloat(sa)-m)<0.05)base=-1;break}}FB.set(e,base)});
     boxes.forEach(e=>{const h=Number(e.dataset.bh);if(!h)return;
       const add=e.closest('.topDark')?dc*0.8:(e.matches(LOAD)||e.closest(CARD))?d:dc;
-      e.style.setProperty('min-height',(h+add)+'px','important');touched.add(e)});
-    texts.forEach(e=>{const f=Number(e.dataset.bf);if(f&&f<15.5){e.style.setProperty('font-size',Math.min(15.5,f+df).toFixed(2)+'px','important');touched.add(e)}});
+      e.style.setProperty('min-height',(h+add)+'px','important');touched.add(e);
+      if(e.matches('.b6Strip button')){e.style.setProperty('flex','1 0 '+(42*(h+add)/h).toFixed(1)+'px','important')}});   // ημερομηνίες: μεγαλώνουν και σε πλάτος, αναλογικά
+    (full?T:fresh).forEach(e=>{const f=FB.get(e);if(f>0){e.style.setProperty('font-size',(f+df).toFixed(2)+'px','important');touched.add(e)}});   // όλα τα κείμενα: ίδια αύξηση, ίδιο όριο για όλα
+  }
+  // κείμενο που δεν χωράει: μικραίνει σταδιακά (ποτέ κάτω από το αρχικό του μέγεθος) ώστε να μην κόβεται ή να βγαίνει από την οθόνη
+  function shrink(root){let ch=false;[root,...root.querySelectorAll('*')].forEach(e=>{const base=FB.get(e),cur=parseFloat(e.style.fontSize);if(base>0&&cur-0.5>=base-3.5){e.style.setProperty('font-size',(cur-0.5)+'px','important');ch=true}});return ch}
+  function fitText(){
+    if(size<=34)return;
+    document.querySelectorAll('button,[role=button]').forEach(b=>{
+      if(!b.offsetParent||b.scrollWidth<=b.clientWidth+1)return;
+      for(let i=0;i<10&&b.scrollWidth>b.clientWidth+1;i++)if(!shrink(b))break;
+    });
+    const w=document.getElementById('who'),n=document.getElementById('net'),r=document.getElementById('b84R');
+    if(w&&n&&r&&r.offsetParent)for(let i=0;i<8;i++){
+      if(window.b84Place)window.b84Place();
+      if(r.getBoundingClientRect().right<=n.getBoundingClientRect().left-1)break;
+      if(!(shrink(w)|shrink(n)))break;
+    }
   }
   function twoCols(){
     document.querySelectorAll('#b30Form,#b30Sh,#p45Ov,#p49Ov,#p49Ev,#p42Mat,#p44Dlg').forEach(root=>{
@@ -2866,7 +2888,7 @@ html[data-pal="cur"] #b25Tp{background:#0f1e36}
       });
     });
   }
-  function run(){clearTimeout(queued);queued=0;obs.disconnect();try{const P=pads();sizeIt(P);twoCols();fitPads(P);if(window.b84Place)window.b84Place()}finally{watch()}}
+  function run(){clearTimeout(queued);queued=0;obs.disconnect();try{const P=pads();sizeIt(P);twoCols();fitPads(P);fitText();if(window.b84Place)window.b84Place()}finally{watch()}}
   function later(){if(!queued)queued=setTimeout(run,120)}       // πολλές αλλαγές μαζί = ένας υπολογισμός
   const who=()=>{const w=document.getElementById('who');return w?w.textContent.trim():''};
   function set(v){size=Math.min(68,Math.max(34,Number(v)||34));run()}
@@ -4698,6 +4720,8 @@ html body #p42Mat .p39g3:not(#_a){grid-template-columns:repeat(3,minmax(0,1fr))!
 html body #p42Mat .p39g3>*:not(#_a){min-width:0;overflow-wrap:break-word;hyphens:auto;font-size:min(14px,3vw)!important;padding-left:2px!important;padding-right:2px!important}
 html body #p42Mat #p42bd:not(#_a){min-height:0;overflow-y:auto!important;overflow-x:hidden!important}
 html body #p42Mat #p42bd>*:not(#_a){flex-shrink:0}
+body.b194Big #b4Nav{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+body.b194Big #b4Nav button{min-width:0;overflow:hidden}
 html body #p42Mat .p39ttl>.slot:empty:not(#_a){display:none!important}
 html body #p42Mat .p39tt>b:not(#_a){white-space:normal;line-height:1.15}
 .b194Two>*{height:auto!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:2px!important;white-space:normal!important;line-height:1.15!important;overflow-wrap:anywhere;padding:6px 8px!important}
