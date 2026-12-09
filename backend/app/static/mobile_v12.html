@@ -2122,6 +2122,7 @@ body.b4Deltio #flowBar{display:none!important}
 .b6Strip{display:flex;gap:4px;overflow-x:auto;padding:2px 0 6px;margin:0 0 8px;scrollbar-width:thin}
 .b6Strip button{flex:1 0 42px;height:52px;min-height:52px;margin:0;padding:0;border:1px solid #D0D4E0;border-radius:9px;background:#fff;color:#1A1B20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:15px;font-weight:700;position:relative}
 .b6Strip button small{font-size:10px;font-weight:600;color:#6b7280}
+.b6Strip button.pad:not(.sel),#p45Strip button.pad:not(.sel){opacity:.55}
 .b6Strip button.rcv{background:#e3eef8}
 .b6Strip button.open::after{content:"";position:absolute;bottom:4px;width:6px;height:6px;border-radius:50%;background:#d97706}
 .b6Strip button.td{border-color:#2F5FC4}
@@ -2197,7 +2198,7 @@ body.b4Deltio #flowBar{display:none!important}
   if(!$('b4Nav')||window._b6)return;window._b6=1;
   const vis=id=>{const e=$(id);return !!e&&!e.classList.contains('hidden')};
   const MN=['Ιανουάριος','Φεβρουάριος','Μάρτιος','Απρίλιος','Μάιος','Ιούνιος','Ιούλιος','Αύγουστος','Σεπτέμβριος','Οκτώβριος','Νοέμβριος','Δεκέμβριος'];
-  const WD=['Κυρ','Δευ','Τρι','Τετ','Πεμ','Παρ','Σαβ'];
+  const WD=['Κυρ','Δευ','Τρι','Τετ','Πεμ','Παρ','Σαβ'],PADN=12;
   const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   const kgS=n=>Math.round(Number(n)||0).toLocaleString('el-GR');
   const pctS=p=>(Math.round(p*10)/10).toLocaleString('el-GR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';
@@ -2238,8 +2239,8 @@ body.b4Deltio #flowBar{display:none!important}
     const [y,m]=R.month.split('-').map(Number),n=new Date(y,m,0).getDate(),today=iso(new Date());
     const open={};R.open.forEach(o=>open[o.day]=o);
     let h=`<div class="b6Mon"><button type="button" data-mon="-1" aria-label="Προηγούμενος μήνας">‹</button><button type="button" class="b6MonL" data-cal="1">${MN[m-1]} ${y}</button><button type="button" data-mon="1" aria-label="Επόμενος μήνας">›</button></div><div class="b6Strip" id="b6Strip">`;
-    for(let i=1;i<=n;i++){const d=`${R.month}-${String(i).padStart(2,'0')}`,dt=new Date(y,m-1,i),x=dayInfo(d);
-      h+=`<button type="button" data-d="${d}" class="${x&&x.cls?x.cls+' ':''}${open[d]?'open ':''}${d===today?'td ':''}${d===R.day?'sel':''}">${i}<small>${WD[dt.getDay()]}</small></button>`}
+    for(let i=1-PADN;i<=n+PADN;i++){const dt=new Date(y,m-1,i),d=iso(dt),pad=dt.getMonth()!==m-1,x=dayInfo(d);
+      h+=`<button type="button" data-d="${d}" class="${pad?'pad ':''}${x&&x.cls?x.cls+' ':''}${open[d]?'open ':''}${d===today?'td ':''}${d===R.day?'sel':''}">${dt.getDate()}<small>${WD[dt.getDay()]}</small></button>`}
     h+='</div>'+`<div class="b6DayT">${esc(dayTitle(R.day))}</div>`+cardsHtml(R.day);
     if(loadDay){
       h+=window.b10DayList?b10DayList(R.rows):'';
@@ -2578,7 +2579,7 @@ html{overflow-x:clip}
   mon.firstChild.onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=document.querySelector(b.dataset.d?`#loadList .b6Mon [data-mon="${b.dataset.d}"]`:'#loadList .b6Mon [data-cal]');if(t)t.click()};
   // B11: η λωρίδα ημερών μπαίνει κάτω από τον μήνα, μέσα στην ίδια milk white μπάρα
   const days=mon.lastChild;
-  const centerDay=s=>{const sel=s&&s.querySelector('.sel');if(sel)s.scrollLeft=Math.max(0,sel.offsetLeft-s.clientWidth/2+sel.offsetWidth/2)};
+  const centerDay=s=>{window.b205Center&&window.b205Center(s)};
   days.onclick=e=>{const b=e.target.closest('button[data-d]');if(b&&window.b6PickDay)b6PickDay(b.dataset.d)};
   function moveDays(){const s=document.querySelector('#loadList #b6Strip');if(!s)return;days.replaceChildren(s);centerDay(s)}
   if($('loadList'))new MutationObserver(moveDays).observe($('loadList'),{childList:true});moveDays();
@@ -2890,7 +2891,11 @@ html[data-pal="cur"] #b25Tp{background:#0f1e36}
       });
     });
   }
-  function run(){clearTimeout(queued);queued=0;obs.disconnect();try{const P=pads();sizeIt(P);twoCols();fitPads(P);fitText();if(window.b84Place)window.b84Place()}finally{watch()}}
+  // B205: η μπάρα ημερών μένει κεντραρισμένη στην επιλεγμένη ημέρα σε κάθε αλλαγή μεγέθους
+  window.b205Center=s=>{const sel=s&&s.querySelector('.sel');if(!sel||!s.offsetParent)return;const a=sel.getBoundingClientRect(),c=s.getBoundingClientRect();if(!c.width)return;s.scrollLeft=Math.max(0,s.scrollLeft+(a.left-c.left)-(s.clientWidth-a.width)/2)};
+  const centerAll=()=>document.querySelectorAll('.b6Strip').forEach(window.b205Center);
+  window.addEventListener('resize',()=>requestAnimationFrame(centerAll));
+  function run(){clearTimeout(queued);queued=0;obs.disconnect();try{const P=pads();sizeIt(P);twoCols();fitPads(P);fitText();if(window.b84Place)window.b84Place();centerAll();requestAnimationFrame(centerAll)}finally{watch()}}
   function later(){if(!queued)queued=setTimeout(run,120)}       // πολλές αλλαγές μαζί = ένας υπολογισμός
   const who=()=>{const w=document.getElementById('who');return w?w.textContent.trim():''};
   function set(v){size=Math.min(68,Math.max(34,Number(v)||34));run()}
@@ -3901,7 +3906,7 @@ html body #app #b10Tabs #flowBar,html body #app #secProduction #flowBar,html bod
   function openList(){const ids=Q.dep?[Q.dep]:units().map(u=>u.id),r=[];ids.forEach(d=>{const l=listOf(d);l.forEach(m=>{if(isOpen(m,l))r.push(m)})});return r}
   // ---------- αρχική ----------
   function days(){const [y,mo]=Q.month.split('-').map(Number),n=new Date(y,mo,0).getDate(),td=iso(new Date());let h='';
-    for(let i=1;i<=n;i++){const d=Q.month+'-'+String(i).padStart(2,'0'),w=WD[new Date(y,mo-1,i).getDay()];h+=`<button type="button" data-d="${d}" class="${d===td?'td ':''}${d===Q.day?'sel':''}">${i}<small>${w}</small></button>`}return h}
+    for(let i=-11;i<=n+12;i++){const dt=new Date(y,mo-1,i),d=iso(dt),w=WD[dt.getDay()];h+=`<button type="button" data-d="${d}" class="${dt.getMonth()!==mo-1?'pad ':''}${d===td?'td ':''}${d===Q.day?'sel':''}">${dt.getDate()}<small>${w}</small></button>`}return h}
   function histHtml(){
     const ids=Q.dep?[Q.dep]:units().map(u=>u.id);let day=0,g='';
     ids.forEach(d=>{const l=listOf(d);if(!l.length)return;const t=l.reduce((a,m)=>a+m.kg,0);day+=t;
