@@ -3152,6 +3152,23 @@ def receipt_archive(db:Session=Depends(get_db), user=Depends(require_permission(
 def restore_receipt(receipt_id:str, db:Session=Depends(get_db), user:User=Depends(require_permission("receipt.edit"))):
     trip=db.get(InboundTrip,receipt_id)
     if not trip: raise HTTPException(404,"Η παραλαβή δεν βρέθηκε")
+    if trip.deleted_at is None: raise HTTPException(409,"Η παραλαβή δεν βρίσκεται στο αρχείο (έχει ήδη επαναφερθεί)")
+    # Διενέξεις που εμποδίζουν την επαναφορά: ίδιος αριθμός εντολής σε άλλη ενεργή παραλαβή / μέσο συλλογής που χρησιμοποιείται πλέον αλλού
+    my_loads=db.scalars(select(InboundLoad).where(InboundLoad.trip_id==receipt_id)).all()
+    for l in my_loads:
+        on=(l.order_number or '').strip()
+        if not on: continue
+        other=db.scalar(select(InboundTrip.receipt_number).join(InboundLoad,InboundLoad.trip_id==InboundTrip.id).where(InboundLoad.order_number==on,InboundLoad.trip_id!=receipt_id,InboundTrip.deleted_at.is_(None)))
+        if other: raise HTTPException(409,f"Υπάρχει ήδη παραλαβή με τον ίδιο αριθμό εντολής ({on}, παραλαβή {other})")
+    if trip.cancel_snapshot:
+        import json as _j
+        for it in _j.loads(trip.cancel_snapshot or '[]'):
+            ld=it.get('lot') or {}; mid=ld.get('collection_medium_id')
+            if not mid: continue
+            busy=db.scalar(select(WEEEStockLot.id).where(WEEEStockLot.collection_medium_id==mid,WEEEStockLot.id!=ld.get('id'),WEEEStockLot.available_weight>0))
+            if busy:
+                md=db.get(CollectionMedium,mid)
+                raise HTTPException(409,f"Το μέσο συλλογής {md.code if md else ''} χρησιμοποιείται τώρα σε άλλη παραλαβή")
     # Οι διαγραμμένες παραλαβές δεν δεσμεύουν αριθμούς ΔΠΠ -- αν κάποιος αριθμός της έχει δοθεί στο μεταξύ
     # σε άλλη παραλαβή, παίρνει νέο (επόμενο) αριθμό ώστε να μην υπάρχουν διπλοί.
     snap=trip.cancel_snapshot

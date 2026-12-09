@@ -3790,7 +3790,34 @@ $('closeReceiptTop').onclick=()=>{$('receiptForm').classList.add('hidden');reset
 $('receiptMax').onclick=()=>{let f=$('receiptForm');f.classList.remove('popupMin');f.classList.toggle('popupMax')};
 $('receiptMin').onclick=()=>toggleMin($('receiptForm'));
 $('quickCarrier').onclick=()=>quickOrg('CARRIER','carrierText','carrier');$('quickSupplier').onclick=()=>editOrgPopup('SUPPLIER','supplier',null,async o=>{$('supplier').value=o.id;$('supplierText').value=orgName(o)});$('quickDriver').onclick=quickDriver;$('quickVehicle').onclick=quickVehicle;$('quickIncomingCtr').onclick=()=>editContainerPopup(null,async c=>{let m=containerRegistry.find(x=>x.id===c.id)||c;$('incomingCtr').value=m.code||m.container_number||'';$('incomingCtrText').value=ctrChoice(m);$('incomingCtrTare').value=Math.round(Number(m.tare_weight||0));updateTareInstruction();updateComputedWeights()});$('quickOutgoingCtr').onclick=()=>editContainerPopup(null,async c=>{let m=containerRegistry.find(x=>x.id===c.id)||c;$('outgoingCtr').value=m.id||'';$('outgoingCtrText').value=ctrChoice(m);$('outgoingCtrTare').value=Math.round(Number(m.tare_weight||0));updateTareInstruction()});if($('receiptPhotos')) $('receiptPhotos').onclick=showReceiptPhotos;
-$('receiptArchiveBtn').onclick=async()=>{let rows=await api('/receipts-archive');openFloat('Αρχείο διαγραμμένων και ακυρωμένων παραλαβών',rows.length?rows.map(r=>`<div class="notice"><b>${esc(r.receipt_number)}</b> · ${new Date(r.receipt_date).toLocaleDateString('el-GR')}${r.cancelled_at?` · <span class="cancelledPill" style="display:inline-block;padding:1px 8px;border:1px solid #c62828;border-radius:10px;color:#c62828;font-weight:600;font-size:12px">Ακυρώθηκε</span> <span class="muted">${esc(r.cancel_reason||'')}</span>`:''} <button class="btn alt restoreReceipt" data-id="${r.id}">Επαναφορά</button></div>`).join(''):'<div class="muted">Δεν υπάρχουν διαγραμμένες παραλαβές.</div>');document.querySelectorAll('.restoreReceipt').forEach(b=>b.onclick=async()=>{await api('/receipts/'+b.dataset.id+'/restore',{method:'POST'});$('floatingEditor').classList.add('hidden');await loadReceiptsV2()})};
+/* B204 Αρχείο διαγραμμένων/ακυρωμένων παραλαβών: πίνακας Ημερομηνία · Αρ. εντολής + Προβολή/Επαναφορά· διενέξεις με κόκκινο μήνυμα */
+let ARCH={rows:[],id:null};
+const archNo=r=>r.receipt_number;
+function archErr(host,msg){let box=host&&host.querySelector(':scope>.archErr');if(!msg){if(box)box.remove();return}
+ if(!box){box=document.createElement('div');box.className='archErr';box.style.cssText='background:#FBE4E1;border:1px solid #D98A82;color:#8A2A20;border-radius:6px;padding:10px 12px;font-size:13px;margin:0 0 12px;display:flex;align-items:center;gap:10px';host.prepend(box)}
+ box.innerHTML='<span><b>Η επαναφορά δεν έγινε.</b> '+esc(msg)+'</span><span style="margin-left:auto;cursor:pointer;font-weight:700" class="archX">✕</span>';box.querySelector('.archX').onclick=()=>box.remove()}
+function archCloseWin(){let b=$('cancelReceipt');if(b)b.click()}
+async function archRestore(id,fromWin){
+ let host=fromWin?document.querySelector('#receiptForm .recBody')||$('receiptForm'):$('floatingEditorBody').querySelector('.archHost');
+ archErr($('floatingEditorBody').querySelector('.archHost'),'');archErr(document.querySelector('#receiptForm .recBody')||$('receiptForm'),'');
+ try{await api('/receipts/'+id+'/restore',{method:'POST'})}catch(e){archErr(host,(e&&e.message)||'Άγνωστο σφάλμα');if(host&&host.scrollTo)host.scrollTop=0;return}
+ ARCH.id=null;ARCH.rows=ARCH.rows.filter(r=>r.id!==id);
+ if(fromWin){archCloseWin();}
+ let tr=$('floatingEditorBody').querySelector('tr[data-aid="'+id+'"]');if(tr)tr.remove();
+ if(!ARCH.rows.length){let h=$('floatingEditorBody').querySelector('.archHost');if(h)h.innerHTML='<div class="muted">Δεν υπάρχουν διαγραμμένες παραλαβές.</div>'}
+ await loadReceiptsV2()}
+function archPaint(){
+ let rows=ARCH.rows;
+ let html=rows.length?`<div class="tablewrap" style="max-height:60vh;min-width:min(760px,88vw)"><table style="width:100%"><thead><tr><th style="width:130px">Ημερομηνία</th><th style="width:210px">Αρ. εντολής</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr data-aid="${r.id}"><td>${new Date(r.receipt_date).toLocaleDateString('el-GR')}</td><td><b>${esc(archNo(r))}</b>${r.cancelled_at?` <span class="cancelledPill" style="display:inline-block;padding:1px 8px;border:1px solid #c62828;border-radius:10px;color:#c62828;font-weight:600;font-size:12px" title="${esc(r.cancel_reason||'')}">Ακυρώθηκε</span>`:''}</td><td style="text-align:right;white-space:nowrap"><button class="btn alt archView" data-id="${r.id}" style="height:34px;vertical-align:middle">Προβολή</button> <button class="btn alt archRest" data-id="${r.id}" style="height:34px;vertical-align:middle;margin-left:8px">Επαναφορά</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="muted">Δεν υπάρχουν διαγραμμένες παραλαβές.</div>';
+ openFloat('Αρχείο διαγραμμένων και ακυρωμένων παραλαβών',`<div class="archHost">${html}</div>`);
+ document.querySelectorAll('.archRest').forEach(b=>b.onclick=()=>archRestore(b.dataset.id,false));
+ document.querySelectorAll('.archView').forEach(b=>b.onclick=async()=>{ARCH.id=b.dataset.id;ARCH.back=true;$('floatingEditor').classList.add('hidden');await openReceiptPopup(b.dataset.id);archMode(true)})}
+function archMode(on){let s=$('saveReceipt'),d=$('deleteReceipt');if(!s)return;
+ if(on){s.textContent='Επαναφορά';s.disabled=false;s.dataset.arch='1';if(d)d.classList.add('hidden')}
+ else if(s.dataset.arch){s.textContent='Αποθήκευση';delete s.dataset.arch}}
+document.addEventListener('click',e=>{let s=e.target.closest&&e.target.closest('#saveReceipt');if(s&&s.dataset.arch&&ARCH.id){e.stopImmediatePropagation();e.preventDefault();archRestore(ARCH.id,true)}},true);
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#cancelReceipt,#closeReceiptTop')){archMode(false);archErr(document.querySelector('#receiptForm .recBody')||$('receiptForm'),'');ARCH.id=null;if(ARCH.back){ARCH.back=false;setTimeout(archPaint,0)}}},true);
+$('receiptArchiveBtn').onclick=async()=>{ARCH.rows=await api('/receipts-archive');archPaint()};
 if($('reloadReceipts'))$('reloadReceipts').onclick=loadReceiptsV2;
 // Αναίρεση/Επανάληψη διαγραφής παραλαβής. Η διαγραφή είναι "μεταφορά στο αρχείο", άρα η αναίρεση
 // επαναφέρει την παραλαβή με την πιο πρόσφατη διαγραφή (δουλεύει και μετά από επανεκκίνηση)· η
