@@ -229,7 +229,7 @@ th{background:#dceef7}
 
 /* Build 2.5.9 unified pastel controls */
 #rtypeButtons .rtypeBtn.ok{background:var(--accent)!important;color:#fff!important;border-color:var(--accent)!important}
-#master .btn,#master .tab,#master .masterResult{filter:saturate(.72)}#master .btn{background:#bfd9e5;color:#183947}#master .btn.alt{background:#e5eef2;color:#294452}#master .tab.active{background:#b8d8e5;color:#173b49}.masterResult{background:#f5fafb}.masterResult:hover{background:#eaf5f7}
+#master .btn,#master .tab,#master .masterResult{filter:none}#master .btn{background:#bfd9e5;color:#183947}#master .btn.alt{background:#e5eef2;color:#294452}#master .tab.active{background:#b8d8e5;color:#173b49}.masterResult{background:#f5fafb}.masterResult:hover{background:#eaf5f7}
 .comboAction{display:grid;grid-template-columns:minmax(0,1fr) 32px 32px;gap:5px;align-items:center}.comboAction1{display:grid;grid-template-columns:minmax(0,1fr) 32px;gap:5px;align-items:center}.comboAction input{width:100%;min-width:0}.comboArrow{padding-right:10px!important}.comboDrop{width:32px;height:32px;border:1px solid #c8dce4;border-radius:var(--r-box);background:#edf6f8;color:#345868;font-size:14px;cursor:pointer;padding:0;line-height:1}.comboDrop:hover{background:#dfeff3;box-shadow:0 5px 12px rgba(54,82,98,.13)}.miniAdd{width:32px;height:32px;border:1px solid #c8dce4;border-radius:var(--r-box);background:#edf6f8;color:#345868;font-size:17px;cursor:pointer;padding:0}.miniAdd:hover{background:#dfeff3}.photoGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.photoCard{display:flex;flex-direction:column;gap:4px;padding:12px;border:1px solid #d6e4e9;border-radius:var(--r-box);background:#f4fafb;color:#254451;text-decoration:none}.photoCard small{color:#6b7d86}
 
 /* Build 2.5.12 popup/navigation fixes */
@@ -4299,7 +4299,7 @@ function scanNegKg(){
   let st=_negChips.get(h);
   if(!st){
    const chip=document.createElement('div');chip.className='negChip';
-   chip.innerHTML='<button type="button" class="negTx"></button><button type="button" class="negG" data-d="-1" title="Προηγούμενη αρνητική τιμή">‹</button><button type="button" class="negG" data-d="1" title="Επόμενη αρνητική τιμή">›</button>';
+   chip.innerHTML='<button type="button" class="negTx"></button><span class="negArr"><button type="button" class="negG" data-d="-1" title="Προηγούμενη αρνητική τιμή">‹</button><button type="button" class="negG" data-d="1" title="Επόμενη αρνητική τιμή">›</button></span>';
    st={chip,cells,cur:-1,tx:chip.firstChild};_negChips.set(h,st);
    chip.onclick=e=>{const g=e.target.closest('button');if(g)negNext(st,g.dataset.d==='-1'?-1:1)};
   }
@@ -13121,6 +13121,10 @@ document.addEventListener('mousedown',e=>{if(!e.target.closest||!e.target.closes
 .tfBar.tf2>.tfR{flex-wrap:wrap!important;row-gap:8px;justify-content:flex-end}
 .tfBar.tf2>.tfR.tfFirst{margin-left:auto!important}
 .tfBar.tfWrapTabs>.tfL{flex-wrap:wrap!important;row-gap:2px;overflow:visible}
+html body #app .view .tfBar.tfBar.tfScroll>.tfL.tfL{overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:auto!important;align-self:flex-start!important;box-sizing:content-box!important;height:41px!important;min-height:41px!important;margin:11px 0 -3px!important;padding-top:0!important;padding-bottom:3px!important;align-items:flex-start!important}
+html body #app .tfBar.tfScroll>.tfL::-webkit-scrollbar{height:3px!important}
+html body #app .tfBar.tfScroll>.tfL::-webkit-scrollbar-thumb{background:#B9B2A4;border-radius:3px}
+html body .tfBar.tfScroll>.tfL>*{flex:none!important}
 
 /* ===== B2-4: ΠΑΡΑΛΑΒΕΣ — λωρίδα ημερών, επιλογέας μήνα στην επάνω γραμμή, κάρτες 2×2 ===== */
 #receipts .receiptCalendarPane{display:none!important}
@@ -13151,7 +13155,7 @@ body[data-theme="dark"] #zoomBar .zmMode.on{color:#9db8ff;border-color:#33466e;b
     if(!c.offsetParent)return;
     const L=c.querySelector(TABS);if(!L)return;
     if(!c.classList.contains('tfBar'))c.classList.add('tfBar');if(!L.classList.contains('tfL'))L.classList.add('tfL');
-    if(L.style.getPropertyValue('width')!=='auto'){L.style.setProperty('width','auto','important');L.style.setProperty('max-width','none','important');L.style.setProperty('flex-grow','0','important')}
+    if(!c.classList.contains('tfScroll')&&L.style.getPropertyValue('width')!=='auto'){L.style.setProperty('width','auto','important');L.style.setProperty('max-width','none','important');L.style.setProperty('flex-grow','0','important')}
     const kids=[...c.children].filter(x=>x!==L);
     kids.forEach(x=>{if(!x.classList.contains('tfR'))x.classList.add('tfR')});
     const R=kids.filter(shown);
@@ -13160,7 +13164,7 @@ body[data-theme="dark"] #zoomBar .zmMode.on{color:#9db8ff;border-color:#33466e;b
     if(c._tfSig===sig&&!force)return;c._tfSig=sig;
     kids.forEach(x=>x.classList.toggle('tfFirst',x===R[0]));
     const z0=c.style.getPropertyValue('--tfz'),c20=c.classList.contains('tf2');
-    c.style.zoom='';c.style.removeProperty('--tfz');c.classList.remove('tf2','tfWrapTabs');L.style.setProperty('width','auto','important');L.style.setProperty('flex-basis','auto','important');c.style.setProperty('flex-wrap','nowrap','important');c.style.setProperty('display','flex','important');c.classList.add('tfMeasure');
+    c.style.zoom='';c.style.removeProperty('--tfz');c.classList.remove('tf2','tfWrapTabs','tfScroll');L.style.setProperty('flex-grow','0','important');L.style.removeProperty('min-width');L.style.setProperty('width','auto','important');L.style.setProperty('flex-basis','auto','important');c.style.setProperty('flex-wrap','nowrap','important');c.style.setProperty('display','flex','important');c.classList.add('tfMeasure');
     const cs=getComputedStyle(c),gap=parseFloat(cs.columnGap)||0;
     const avail=c.clientWidth-(parseFloat(cs.paddingLeft)||0)-(parseFloat(cs.paddingRight)||0);
     // πλάτος = πραγματικό περιεχόμενο (κάποιες λίστες καρτελών έχουν δικό τους πλάτος 100%)
@@ -13172,7 +13176,10 @@ body[data-theme="dark"] #zoomBar .zmMode.on{color:#9db8ff;border-color:#33466e;b
     c.classList.remove('tfMeasure');
     const need=wL+(R.length?gap+wR:0);
     let z='',two=false,scroll=false;
-    if(avail>0&&need>avail+1){
+    // B211: if the right-hand buttons leave room, only the tabs scroll; buttons keep the same size and place as on Receipts
+    const side=avail>0&&need>avail+1&&R.length&&avail-gap-wR>=260;
+    if(side){c.classList.add('tfScroll');L.style.setProperty('width','0','important');L.style.setProperty('flex-basis','0','important');L.style.setProperty('flex-grow','1','important');L.style.setProperty('min-width','0','important')}
+    if(!side&&avail>0&&need>avail+1){
       const r=avail/need;
       // B14: η σμίκρυνση ισχύει στο περιεχόμενο (όχι στη μπάρα), οπότε το κενό ανάμεσα μένει σταθερό
       const fx=gap*R.length,rg=R.length?(avail-fx)/(need-fx):r;   // B21: όλα τα κενά (ένα ανά ομάδα δεξιά) μένουν σταθερά, δεν σμικρύνονται
@@ -13181,7 +13188,7 @@ body[data-theme="dark"] #zoomBar .zmMode.on{color:#9db8ff;border-color:#33466e;b
         if(row>avail+1){const r2=avail/row;z=String(Math.max(0.8,Math.floor(r2*1000)/1000));if(wL*Math.max(0.8,r2)>avail+1)scroll=true}}
     }
     c.classList.toggle('tf2',two);c.classList.toggle('tfWrapTabs',scroll);c.style.zoom='';if(z)c.style.setProperty('--tfz',z);
-    const S=(k,v)=>c.style.setProperty(k,v,'important');S('display','flex');S('flex-wrap',two?'wrap':'nowrap');S('align-items','center');S('height','auto');L.style.setProperty('width',two?'100%':'auto','important');L.style.setProperty('flex-basis',two?'100%':'auto','important');
+    const S=(k,v)=>c.style.setProperty(k,v,'important');S('display','flex');S('flex-wrap',two?'wrap':'nowrap');S('align-items','center');S('height','auto');if(!side){L.style.setProperty('width',two?'100%':'auto','important');L.style.setProperty('flex-basis',two?'100%':'auto','important')}
     // B21: τελικός έλεγχος με την πραγματική θέση — αν κάτι περνά μέσα στο δεξί περιθώριο (περιθώρια κουμπιών που δεν μετρήθηκαν), μικραίνει λίγο ακόμα· ποτέ κάτω από 0,8
     if(!two&&z){for(let k=0;k<3;k++){const br=c.getBoundingClientRect(),lim=br.right-(parseFloat(getComputedStyle(c).paddingRight)||0)*kz,vis=[L,...R].filter(x=>x.getBoundingClientRect().width>0);
       const rr=Math.max(...vis.map(x=>x.getBoundingClientRect().right)),ov=(rr-lim)/kz;if(ov<=0.5)break;
@@ -13195,6 +13202,7 @@ body[data-theme="dark"] #zoomBar .zmMode.on{color:#9db8ff;border-color:#33466e;b
   const ro=window.ResizeObserver?new ResizeObserver(later):null;
   const watch=()=>{if(!ro)return;document.querySelectorAll(TOPS).forEach(c=>{if(!c._tfo){c._tfo=1;ro.observe(c)}})};
   window.addEventListener('resize',later);
+  document.addEventListener('wheel',e=>{const l=e.target.closest&&e.target.closest('.tfBar.tfScroll>.tfL,#inventory .tfBar>#invTabs');if(l&&l.scrollWidth<=l.clientWidth)return;if(l&&!e.ctrlKey&&e.deltaY){l.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
   const ct=document.querySelector('.content');
   if(ct)new MutationObserver(ms=>{if(ms.some(m=>m.target.closest&&m.target.closest(TOPS)||m.target.classList&&m.target.classList.contains('view')))later()}).observe(ct,{subtree:true,attributes:true,attributeFilter:['class','style'],childList:true});
   setInterval(()=>{if(!document.hidden){watch();later()}},1500);
@@ -16940,12 +16948,17 @@ html body #app #inventory .tfBar.tfBar>.prodPeriodNav.tfR.tfR{width:243px!import
 </style>
 <style id="b193Css">
 /* chip αρνητικών τιμών */
-.negChip{flex:0 0 auto;height:40px;box-sizing:border-box;display:inline-flex;align-items:stretch;padding:0;margin:0 0 0 auto;border:1px solid #DA6F01;border-radius:8px;background:#FDE3B8;color:#7A3B00;font:700 13px Roboto,Segoe UI,Arial,sans-serif;white-space:nowrap;align-self:center;overflow:visible;box-shadow:0 1px 1px rgba(20,34,43,.08),inset 0 1px 0 rgba(255,255,255,.6),inset 0 -1px 0 #D6D0C3}
-html body .negChip>button{display:flex!important;align-items:center;height:100%!important;min-height:0!important;margin:0!important;padding:0 12px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:inherit!important;font:inherit;cursor:pointer}
-html body .negChip>button:hover{background:rgba(122,59,0,.10)!important}
-html body .negChip>button:first-child{border-radius:7px 0 0 7px!important}
-html body .negChip>button:last-child{border-radius:0 7px 7px 0!important}
-html body .negChip>.negG{border-left:1px solid #E3B572!important;font-size:20px;padding:0 11px 2px!important}
+.negChip{flex:0 0 auto;height:40px;box-sizing:border-box;display:inline-flex;align-items:stretch;gap:6px;padding:0;margin:0 0 0 auto;border:0;background:transparent;color:#7A3B00;font:700 13px var(--font);white-space:nowrap;align-self:center;overflow:visible}
+/* B211: two separate boxes (text button + arrows box) */
+html body .negChip>.negTx,html body .negChip>.negArr{display:flex!important;align-items:stretch;box-sizing:border-box!important;height:100%!important;min-height:0!important;margin:0!important;border:1px solid #D98A1E!important;border-radius:8px!important;background:#FBE3B8!important;box-shadow:0 1px 1px rgba(20,34,43,.08),inset 0 1px 0 rgba(255,255,255,.6),inset 0 -1px 0 #D6D0C3!important}
+html body .negChip>.negTx{align-items:center;padding:0 14px!important;color:inherit!important;font:inherit;cursor:pointer;user-select:none}
+html body .negChip>.negTx:hover{background:#F3CC8B!important}
+html body .negChip>.negTx:active{transform:translateY(1px);box-shadow:0 1px 2px rgba(20,34,43,.22)!important}
+html body .negChip>.negArr{overflow:hidden}
+html body .negChip>.negArr>.negG{display:flex!important;align-items:center;justify-content:center;width:36px!important;min-width:36px!important;height:100%!important;min-height:0!important;margin:0!important;padding:0 0 2px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:inherit!important;font:inherit;font-size:20px;cursor:pointer}
+html body .negChip>.negArr>.negG+.negG{border-left:1px solid #D98A1E!important}
+html body .negChip>.negArr>.negG:hover{background:#F3CC8B!important}
+html body .negChip>.negArr>.negG:active{background:#EBBB6C!important}
 .negChip+*{margin-left:0!important}
 #readyActRow>.negChip{margin-right:0}
 .floatPanelHeader .negChip{height:32px}
@@ -16983,5 +16996,27 @@ html body .main:has(>.content.b174H)::after{display:none!important}
 /* B210: tab without period selector keeps its empty space, so the report button does not move */
 html body #ready .tfBar .productionPeriod.hidden{display:flex!important;visibility:hidden!important}
 html body #receipts .tfBar{box-shadow:none!important}
+</style>
+<style id="b211Css">
+/* B211: every page is scrollable by 1px, so Chrome snaps the top bar to the same device pixel as on Receipts (browser zoom 110% etc) */
+html body .main>.content>.view:not(.hidden){min-height:calc(100% + var(--b80H,0px) + 1px)!important}
+/* B211: the warehouse page uses the same scroll layer as the others (same pixel snapping) */
+html.b80W body .main>.content{overflow-y:auto!important}
+html.b80W body #app #weee .tfBar{position:sticky!important;top:0;z-index:35}
+/* B211: whole-pixel side margins, so no page rounds the top bar differently */
+html body .main>.content{padding-left:round(clamp(12px,1.5vw,24px),1px)!important;padding-right:round(clamp(12px,1.5vw,24px),1px)!important}
+html body #app .main>.content>.view .tfBar.tfBar{padding-left:round(clamp(12px,1.5vw,24px),1px)!important;padding-right:round(clamp(12px,1.5vw,24px),1px)!important;margin-left:calc(-1 * round(clamp(12px,1.5vw,24px),1px))!important;margin-right:calc(-1 * round(clamp(12px,1.5vw,24px),1px))!important}
+/* B211: one font everywhere (windows had their own font list and 15px fields) */
+html body :is(#floatingEditor,#receiptForm,#sortingDetail,.floatPanel),html body :is(#floatingEditor,#receiptForm,#sortingDetail,.floatPanel) :is(*:not(code):not(pre):not(kbd):not(svg):not(svg *)){font-family:var(--font)!important}
+html body :is(#floatingEditor,#receiptForm,#sortingDetail,.floatPanel) :is(input:not([type=checkbox]):not([type=radio]),select,textarea),html body #app #receiptSearch{font-size:14px!important}
+html body :is(#floatingEditor,#receiptForm,#sortingDetail,.floatPanel) button.btn{font-weight:600!important}
+html.b80W body .main>.content{padding-right:round(clamp(12px,1.5vw,24px),1px)!important}
+html body #app .main>.content>#weee.view{padding-left:round(clamp(12px,1.5vw,24px),1px)!important;padding-right:round(clamp(12px,1.5vw,24px),1px)!important;margin-left:calc(-1 * round(clamp(12px,1.5vw,24px),1px))!important;margin-right:calc(-1 * round(clamp(12px,1.5vw,24px),1px))!important}
+/* B211: narrow window: only the Inventory tabs scroll, nothing is pushed off the page */
+html body #app #inventory .tfBar.tfBar>#invTabs{flex:0 1 auto!important;min-width:0!important;overflow-x:auto!important;overflow-y:hidden!important;justify-content:flex-start!important;flex-wrap:nowrap!important}
+html body #app #inventory .tfBar>#invTabs>*{flex:none!important}
+html body #app #inventory .tfBar>#invTabs::-webkit-scrollbar{height:0}
+/* B211: Registry tabs text at the same height as the tabs of the other pages */
+html body #app #master .tfBar .mtab{padding-top:8.5px!important;padding-bottom:13.5px!important}
 </style>
 </body></html>

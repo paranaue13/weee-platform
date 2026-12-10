@@ -170,8 +170,9 @@ SCAN_JS = """()=>{
   else if(!inScroll&&(r.right>iw+1||r.left<-1))out.push('στοιχείο «'+tx(e)+'» ('+nm(e)+') εκτός οθόνης ('+Math.round(r.left)+'..'+Math.round(r.right)+' από '+iw+')')});
  // επικαλύψεις διαδραστικών στοιχείων
  const ov=new Set();
+ const seen=e=>{let r=e.getBoundingClientRect(),l=r.left,rr=r.right,p=e.parentElement;while(p&&p!==document.body){if(scrollable(p)||clipper(p)){const q=p.getBoundingClientRect();l=Math.max(l,q.left);rr=Math.min(rr,q.right)}p=p.parentElement}return {left:l,right:rr,top:r.top,bottom:r.bottom}};
  for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){const a=items[i],b=items[j];if(a.contains(b)||b.contains(a))continue;
-  const A=a.getBoundingClientRect(),B=b.getBoundingClientRect();const w=Math.min(A.right,B.right)-Math.max(A.left,B.left),h=Math.min(A.bottom,B.bottom)-Math.max(A.top,B.top);
+  const A=seen(a),B=seen(b);const w=Math.min(A.right,B.right)-Math.max(A.left,B.left),h=Math.min(A.bottom,B.bottom)-Math.max(A.top,B.top);
   if(w>3&&h>3&&!(a.closest('.pfCb')&&a.closest('.pfCb')===b.closest('.pfCb'))){const k=tx(a)+'|'+tx(b);if(!ov.has(k)){ov.add(k);out.push('επικάλυψη «'+tx(a)+'» ('+nm(a)+') με «'+tx(b)+'» ('+nm(b)+')')}}}
  // πίνακες/πλαίσια: περιεχόμενο που δεν χωράει πρέπει να έχει οριζόντιο scroll
  [...root.querySelectorAll('.prodTableWrap,.tablewrap,.registryTableWrap,.sfWrap,.sectionTableWrap,.lmWrap,.mtGrid,.shipHistWrap,.mtBody,#presWrap')].filter(vis).forEach(w=>{
