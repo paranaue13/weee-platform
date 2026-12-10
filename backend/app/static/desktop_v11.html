@@ -14460,7 +14460,8 @@ body[data-theme="dark"] .sortingKpiCard .sortingKpiIcon{background:#1d2633!impor
 .profileInfoRow small{color:var(--fg-2,#5b6475);font-size:13px}
 .profileInfoRow b{font-size:14px;overflow-wrap:anywhere}
 #ready .productionTop>.readyGroupTabsRow,#inventory .productionTop>.readyGroupTabsRow{border-bottom:0!important;align-self:flex-end!important;height:auto!important}
-#ready .productionTop>.topRight,#inventory .productionTop>:not(.readyGroupTabsRow){align-self:center!important;border-bottom:0!important}
+#ready .productionTop>.topRight,#inventory .productionTop>:not(.readyGroupTabsRow){align-self:center!important}
+#ready .productionTop>.topRight,#inventory .productionTop>.topRight{border-bottom:0!important}
 #deltioPeriodBox{display:flex;align-items:center;gap:16px;align-self:center}
 #deltioPeriodBox.hidden{display:none!important}
 #production .dkBar label.dlOnly{display:flex!important;white-space:nowrap;font-size:13px}
@@ -16977,7 +16978,10 @@ html body #weeeKpis:has(>.wk4){display:grid!important;grid-template-columns:repe
 <style id="b208Css">
 /* B208: same topbar height on every page (59px); orange corner line reaches the edge */
 html body .main>.topbar{height:59px!important;min-height:59px!important;max-height:59px!important;box-sizing:border-box!important}
-/* corner width set by script */
+/* B210: no corner patch when the page has no native scrollbar (the bar already reaches the edge) */
+html body .main:has(>.content.b174H)::after{display:none!important}
+/* B210: tab without period selector keeps its empty space, so the report button does not move */
+html body #ready .tfBar .productionPeriod.hidden{display:flex!important;visibility:hidden!important}
 html body #receipts .tfBar{box-shadow:none!important}
 </style>
 </body></html>
