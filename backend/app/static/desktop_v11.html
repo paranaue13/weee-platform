@@ -6675,8 +6675,18 @@ window.docsFolderDialog=function(msg){
 function sfBubbleInner(net,sorting){
   let n=Number(net||0),t=Number(sorting||0),diff=n-t,pc=n>0?t/n*100:0,match=Math.abs(diff)<.001,over=t>n&&n>0;
   let cls=match?'ok':(over?'over':'');
-  return `<div class="sfSum"><span><small>Καθαρό βάρος παραλαβής</small><b>${kg(n)}</b></span><span><small>Σύνολο ταξινόμησης</small><b>${kg(t)}</b></span><span class="${match?'stockPos':'stockNeg'}"><small>${over?'Πλεόνασμα':'Διαφορά'}</small><b>${kg(over?Math.abs(diff):diff)}</b></span><span class="sfPc"><small>Ολοκλήρωση</small><b>${n>0?(match?100:over?Math.max(100.1,Math.floor(pc*10)/10):Math.min(99.9,Math.floor(pc*10)/10)).toLocaleString('el-GR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%':'—'}</b></span><div class="sfBar${over?' overAll':''}"><i class="${cls}" style="width:${Math.min(100,Math.max(0,pc))}%"></i></div></div>`;
+  const tile=(c,l,v,u,x)=>`<span class="sfK4 ${c}${x?' '+x:''}"><small>${l}</small><b>${v}${u?`<i>${u}</i>`:''}</b></span>`,num=v=>String(kg(v)).replace(/\s*kg$/,'');
+  const pct=n>0?(match?100:over?Math.max(100.1,Math.floor(pc*10)/10):Math.min(99.9,Math.floor(pc*10)/10)).toLocaleString('el-GR',{minimumFractionDigits:1,maximumFractionDigits:1}):null;
+  return `<div class="sfSum sf4">${tile('g','Καθαρό βάρος παραλαβής',num(n),'kg')}${tile('g','Σύνολο ταξινόμησης',num(t),'kg')}${tile(match?'g':'r',over?'Πλεόνασμα':'Διαφορά',num(match?0:Math.abs(diff)),'kg',match?'stockPos':'stockNeg')}${tile('o','Ολοκλήρωση',pct==null?'—':pct,pct==null?'':'%','sfPc')}<div class="sfBar${over?' overAll':''}"><i class="${cls}" style="width:${Math.min(100,Math.max(0,pc))}%"></i></div></div>`;
 }
+/* Στοιχεία ελέγχου: αναδιπλούμενο πλαίσιο· κλειστό δείχνει τις επιλεγμένες ετικέτες */
+function sfCtlOpen(){return localStorage.getItem('weee.sfCtlOpen')==='1'}
+function sfCtlSummary(){const box=document.querySelector('#sortingDetail .sfCtl'),sm=box&&box.querySelector('.sfCtlSm');if(!sm)return;
+  const on=[...box.querySelectorAll('.sfCtlBd label.inlineCheck')].filter(l=>l.querySelector('input:checked')).map(l=>l.textContent.trim());
+  const h=on.length?on.map(t=>'<i>'+esc(t)+'</i>').join(''):'<em>καμία επιλογή</em>';if(sm.dataset.h!==h){sm.dataset.h=h;sm.innerHTML=h}}
+document.addEventListener('click',e=>{const h=e.target.closest&&e.target.closest('#sortingDetail .sfCtlHd');if(!h)return;const box=h.parentElement,o=!box.classList.contains('open');box.classList.toggle('open',o);h.setAttribute('aria-expanded',String(o));localStorage.setItem('weee.sfCtlOpen',o?'1':'0');if(o)box.scrollIntoView({block:'nearest',behavior:'smooth'})});
+document.addEventListener('change',()=>setTimeout(sfCtlSummary,0));
+setInterval(()=>{if(!document.hidden)sfCtlSummary()},700);
 async function openSortingDetail(loadId,sourceRow=null){
  try{
   let [d,cats,media,medTypes,medOpts]=await Promise.all([api('/sorting/'+loadId+'/detail'),api('/master/weee-display'),api('/master/media'),api('/master/medium-types'),api('/sorting/medium-options')]);
@@ -6702,7 +6712,7 @@ async function openSortingDetail(loadId,sourceRow=null){
   sd.innerHTML=`<div class="sortingPopupHeader" id="sortingPopupHandle"><div class="sortingPopupTopRow"><div class="sortingPopupTitleBlock"><h2 style="margin-bottom:9px">Φόρμα Ταξινόμησης</h2><h3 style="margin-top:0">Εντολή ${esc(d.order_number||d.receipt_number)} · <span class="dppPlain">ΔΠΠ ${esc(d.dpp_number||'—')}</span> <span class="pill ${stMeta.cls}" style="margin-left:6px">${esc(stMeta.label)}</span></h3><div class="muted" style="margin-top:4px" data-date="${esc(new Date(d.receipt_date).toLocaleDateString('el-GR'))}" data-car="${esc(d.carrier||'')}" data-sup="${esc(d.supplier||'')}">${new Date(d.receipt_date).toLocaleDateString('el-GR')} · ${esc(d.carrier||'')} · ${esc(d.supplier||'')}</div></div><div style="display:flex;gap:7px"><button type="button" class="winCtl" data-win="min" title="Ελαχιστοποίηση"><svg viewBox="0 0 16 16"><path d="M3 8h10"/></svg></button><button type="button" class="winCtl" data-win="max" title="Μεγιστοποίηση"><svg viewBox="0 0 16 16"><rect x="3.5" y="3.5" width="9" height="9" rx=".5"/></svg></button><button type="button" class="winCtl winClose" id="closeSortDetail" title="Κλείσιμο"><svg viewBox="0 0 16 16"><path d="m4 4 8 8m0-8-8 8"/></svg></button></div></div><div class="sortingPopupActions"><button class="btn alt" id="sortReopenBtn" ${canReopenSort||canRevert?'':'disabled'} title="${canReopenSort?'Επιστροφή στο Android για διόρθωση':'Διαθέσιμο όταν η ταξινόμηση είναι προς έλεγχο'}">Προς Ταξινόμηση</button><button class="btn review" id="sortMarkReview" ${canMarkReview||canRevert?'':'disabled'} title="${canMarkReview?'Χαρακτηρισμός ως προς έλεγχο':'Διαθέσιμο μόνο όσο η ταξινόμηση είναι σε εξέλιξη'}">Προς Έλεγχο</button><button class="btn alt" id="sortCorrectionBtn" ${canMarkCorrection||canRevert?'':'disabled'} title="Αλλάζει μόνο την κατάσταση σε «Προς Διόρθωση»">Προς Διόρθωση</button><button class="btn ok" id="sortCompleteBtn" ${canCompleteSort?'':'disabled'} title="${canCompleteSort?'Ολοκλήρωση ταξινόμησης':'Διαθέσιμο μόνο όταν η ταξινόμηση είναι προς έλεγχο'}">Ολοκλήρωση</button>${d.cancelled_at?`<span class="cancelledPill" title="${esc(d.cancel_reason||'')}">Ακυρώθηκε</span>`:`<button type="button" class="btn cancelRcpt" id="cancelReceiptBtn">Ακύρωση παραλαβής</button>`}<span class="exw"><button class="btn alt" id="exportSortDetail" aria-haspopup="true" aria-expanded="false">${window.REP_ICON||''} Αναφορά</button></span></div></div>
   <div class="sfBubble" id="sfBubble">${sfBubbleInner(d.net_weight,d.sorting_weight)}</div>
   
-  <div class="sdBody"><div class="sfGrid${showTable?'':' noTbl'}"><div class="sfLeft">${showTable?SF.cardHtml():''}<div class="card sfCtl"><b>Στοιχεία ελέγχου ταξινόμησης</b><div class="sortingMetaGrid"><label>Καθαρό βάρος ξένων υλικών (kg)<input id="sortForeignWeight" type="number" step="1" value="${Math.round(Number(d.foreign_weight||0))}"></label><label>Καθαρό βάρος αποβλήτων ειδικής διαχείρισης (kg)<input id="sortSpecialWeight" type="number" step="1" value="${Math.round(Number(d.special_waste_weight||0))}"></label></div><div class="toolbar"><label class="inlineCheck"><input type="checkbox" id="sortCheckSpecial" ${d.check_special?'checked':''}> Ειδικής διαχείρισης</label><label class="inlineCheck"><input type="checkbox" id="sortCheckKday" ${d.check_kday?'checked':''}> ΚΔΑΥ</label><label class="inlineCheck"><input type="checkbox" id="sortCheckNonInteger" ${d.check_non_integer?'checked':''}> Μη ακέραιο</label><label class="inlineCheck"><input type="checkbox" id="sortPure" ${d.load_pure?'checked':''}> Αμιγές</label><label class="inlineCheck" title="Αυτόματο: ενεργό όταν το καθαρό βάρος ξένων υλικών είναι πάνω από 0"><input type="checkbox" id="sortHasForeign" disabled ${Number(d.foreign_weight||0)>0?'checked':''}> Ξένα υλικά</label><span id="sortMetaMsg" style="margin-left:auto"></span></div></div></div>${showTable?'<div class="sfPanelHold" style="display:none"><div id="sfPanel" class="sfPanelInline"></div></div>':''}</div><div class="card" id="sortPhotos"><div class="spHd"><b>Φωτογραφίες φορτίου</b><span class="spActs"><button type="button" class="spAdd">+ Νέα φωτογραφία</button><button type="button" class="spFolder" title="">Άνοιγμα φακέλου</button></span><input type="file" class="spFile" accept="image/*" multiple hidden></div><div class="spBody"><div class="spNone">Φόρτωση…</div></div></div></div>`;sortPhotosPaint(loadId);
+  <div class="sdBody"><div class="sfGrid${showTable?'':' noTbl'}"><div class="sfLeft">${showTable?SF.cardHtml():''}<div class="card sfCtl${sfCtlOpen()?' open':''}"><button type="button" class="sfCtlHd" aria-expanded="${sfCtlOpen()}"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M4.5 2l5 5-5 5"/></svg><b>Στοιχεία ελέγχου ταξινόμησης</b><span class="sfCtlSm"></span></button><div class="sfCtlBd"><div class="sortingMetaGrid"><label>Καθαρό βάρος ξένων υλικών (kg)<input id="sortForeignWeight" type="number" step="1" value="${Math.round(Number(d.foreign_weight||0))}"></label><label>Καθαρό βάρος αποβλήτων ειδικής διαχείρισης (kg)<input id="sortSpecialWeight" type="number" step="1" value="${Math.round(Number(d.special_waste_weight||0))}"></label></div><div class="toolbar"><label class="inlineCheck"><input type="checkbox" id="sortCheckSpecial" ${d.check_special?'checked':''}> Ειδικής διαχείρισης</label><label class="inlineCheck"><input type="checkbox" id="sortCheckKday" ${d.check_kday?'checked':''}> ΚΔΑΥ</label><label class="inlineCheck"><input type="checkbox" id="sortCheckNonInteger" ${d.check_non_integer?'checked':''}> Μη ακέραιο</label><label class="inlineCheck"><input type="checkbox" id="sortPure" ${d.load_pure?'checked':''}> Αμιγές</label><label class="inlineCheck" title="Αυτόματο: ενεργό όταν το καθαρό βάρος ξένων υλικών είναι πάνω από 0"><input type="checkbox" id="sortHasForeign" disabled ${Number(d.foreign_weight||0)>0?'checked':''}> Ξένα υλικά</label><span id="sortMetaMsg" style="margin-left:auto"></span></div></div></div></div>${showTable?'<div class="sfPanelHold" style="display:none"><div id="sfPanel" class="sfPanelInline"></div></div>':''}</div><div class="card" id="sortPhotos"><div class="spHd"><b>Φωτογραφίες φορτίου</b><span class="spActs"><button type="button" class="spAdd">+ Νέα φωτογραφία</button><button type="button" class="spFolder" title="">Άνοιγμα φακέλου</button></span><input type="file" class="spFile" accept="image/*" multiple hidden></div><div class="spBody"><div class="spNone">Φόρτωση…</div></div></div></div>`;sfCtlSummary();sortPhotosPaint(loadId);
   const sortWrap=sd.querySelector(':scope > .tablewrap'); if(sortWrap)sortWrap.scrollTop=0;
   if(keepScroll){(sd.querySelector('.sdBody')||sd).scrollTop=keepScroll[0];let cw=sd.querySelector('.sortingCatWrap');if(cw)cw.scrollTop=keepScroll[1]}
   makeDraggable(sd,$('sortingPopupHandle'));sd.querySelector('[data-win="max"]')?.addEventListener('click',()=>{sd.classList.remove('popupMin');sd.classList.toggle('popupMax')});sd.querySelector('[data-win="min"]')?.addEventListener('click',()=>toggleMin(sd));
@@ -10405,10 +10415,10 @@ const SF=(function(){
   function entsHtml(cid){
     let sbS=S.subSel&&S.subSel[cid];      // επιλεγμένη υποκατηγορία: φαίνονται ΜΟΝΟ οι καταχωρήσεις της
     let en=S.entries.filter(e=>rid(e)===cid&&(!sbS||e.weee_category_id===sbS)).sort(byTime),ro=!!C.ro;
-    let h=`<div class="sfEg h"><span>Καταχωρήσεις (${en.length})</span><span>Απόβαρο</span><span>Μεικτό βάρος</span><span>Καθαρό βάρος</span><span></span></div>`;
+    let h=`<div class="sfEg h"><span>Καταχωρήσεις (${en.length})</span><span>Απόβαρο</span><span>Μεικτό βάρος</span><span></span><span>Καθαρό βάρος</span><span></span></div>`;
     if(!en.length)h+='<div class="sfEgNone">Καμία καταχώρηση</div>';
     en.forEach(e=>{let t=tareOf(e),g=t>0?entW(e)+t:null;
-      h+=`<div class="sfEg${S.editing[cid]===e.id?' ed':''}" data-sid="${e.id}"><span>${e.source==='PC'?'<span class="sfIc" title="Καταχώρηση από PC">💻</span> ':''}${esc2(entLabel(e))}${e.piece_count?` · <small>${e.piece_count} τεμ.</small>`:''}</span><span>${t>0?nf(t):''}</span><span>${g!=null?nf(g):''}</span><span><b>${nf(entW(e))}</b></span><span class="ac">${ro?'':`<button type="button" class="sfMini" data-edit="${e.id}" title="Επεξεργασία"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14 8l3 3"/></svg></button><button type="button" class="sfMini d" data-del="${e.id}" title="Διαγραφή"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg></button>`}</span></div>`});
+      h+=`<div class="sfEg${S.editing[cid]===e.id?' ed':''}" data-sid="${e.id}"><span>${e.source==='PC'?'<span class="sfIc" title="Καταχώρηση από PC">💻</span> ':''}${esc2(entLabel(e))}${e.piece_count?` · <small>${e.piece_count} τεμ.</small>`:''}</span><span>${t>0?nf(t):''}</span><span>${g!=null?nf(g):''}</span><span></span><span><b>${nf(entW(e))}</b></span><span class="ac">${ro?'':`<button type="button" class="sfMini" data-edit="${e.id}" title="Επεξεργασία"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14 8l3 3"/></svg></button><button type="button" class="sfMini d" data-del="${e.id}" title="Διαγραφή"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg></button>`}</span></div>`});
     return h;
   }
   function panelHead(c){
@@ -10428,16 +10438,21 @@ const SF=(function(){
       ex.innerHTML=`<tr class="sfExp"><td colspan="${n}"></td></tr>`;cb.after(ex)}
     let td=ex.querySelector('td');if(P.parentNode!==td)td.appendChild(P);
   }
+  function formTitle(cid){let id=S.editing[cid],e=id?S.entries.find(x=>x.id===id):null;return e?'Επεξεργασία καταχώρησης · '+entLabel(e):'Νέα καταχώρηση'}
+  /* οι στήλες της λίστας καταχωρήσεων παίρνουν ακριβώς τα πλάτη των στηλών του πίνακα */
+  function sfAlign(){let P=$('sfPanel'),t=$('sfTable');if(!P||!t||!t.tHead||!t.tHead.rows[0])return;let c=[...t.tHead.rows[0].cells];if(c.length<8)return;
+    let w=c.map(x=>x.getBoundingClientRect().width),k=t.offsetWidth/(t.getBoundingClientRect().width||1);w=w.map(x=>Math.round(x*k*100)/100);let v=[w[0]+w[1]+w[2],w[3],w[4],w[5],w[6],w[7]].map(x=>x+'px').join(' ');if(P.style.getPropertyValue('--sfCols')!==v)P.style.setProperty('--sfCols',v);
+    let L=$('sfList'),vw=L?L.clientWidth+'px':'';if(vw&&P.style.getPropertyValue('--sfVis')!==vw)P.style.setProperty('--sfVis',vw)}
   function renderPanel(cid,keepForm){
     let P=$('sfPanel');if(!P)return;
     let c=C.rows.find(x=>x.id===cid);if(!c){P.innerHTML='';P._for=null;placePanel(null);return}
     placePanel(cid);
     let old=P.querySelector('.sfNr');
-    if(keepForm&&old&&old.dataset.c===cid){let eg=P.querySelector('#sfEnts');if(eg)morphHtml(eg,entsHtml(cid));if(!S.editing[cid]&&old.classList.contains('ed')){old.classList.remove('ed');let a=old.querySelector('.sfAdd');if(a)a.textContent='Καταχώρηση'}return}
-    if(C.ro){P.innerHTML=`<div class="sfEnts" id="sfEnts">${entsHtml(cid)}</div>`;return}
+    if(keepForm&&old&&old.dataset.c===cid){let eg=P.querySelector('#sfEnts');if(eg)morphHtml(eg,entsHtml(cid));sfAlign();let ft=P.querySelector('.sfFt');if(ft)ft.textContent=formTitle(cid);if(!S.editing[cid]&&old.classList.contains('ed')){old.classList.remove('ed');let a=old.querySelector('.sfAdd');if(a)a.textContent='Καταχώρηση'}return}
+    if(C.ro){P.innerHTML=`<div class="sfEnts" id="sfEnts">${entsHtml(cid)}</div>`;sfAlign();return}
     if(!S.rm[cid]&&!S.bulk[cid]&&!S.bulkMed[cid]&&!S.rt[cid]){let d=defType(cid);if(d)S.rt[cid]=d}
-    P.innerHTML=`<div class="sfEnts" id="sfEnts">${entsHtml(cid)}</div><div class="sfFormBox">${newRowHtml(c)}</div>`;
-    syncClose(P.querySelector('.sfNr'));
+    P.innerHTML=`<div class="sfFormBox"><div class="sfFt">${esc2(formTitle(cid))}</div>${newRowHtml(c)}</div><div class="sfEnts" id="sfEnts">${entsHtml(cid)}</div>`;
+    syncClose(P.querySelector('.sfNr'));sfAlign();
     try{if(P._for!==cid){P._for=cid;      /* νέα επιλογή: η γραμμή της κατηγορίας ανεβαίνει ακριβώς κάτω από την επικεφαλίδα· αν η λίστα είναι μεγάλη, κυλά μέσα στον πίνακα */
       let L=$('sfList'),row=L&&L.querySelector(`tr.sfCat[data-c="${cid}"]`),th=L&&L.querySelector('thead');
       if(L&&row){let d=row.getBoundingClientRect().top-L.getBoundingClientRect().top-(th?th.getBoundingClientRect().height:0);if(Math.abs(d)>1)L.scrollTop+=d}}}catch(e){}
@@ -10471,13 +10486,13 @@ const SF=(function(){
   function groupHtml(c){
     let en=S.entries.filter(e=>rid(e)===c.id),n=en.length,sel=S.sel===c.id&&!(S.subSel&&S.subSel[c.id]);
     let net=en.reduce((s,e)=>s+entW(e),0),tare=en.reduce((s,e)=>s+tareOf(e),0),avg=c.average_weight,pcs=pcsOf(c,en);      /* Τεμάχια = άθροισμα των τεμαχίων που έχουν καταχωρηθεί στις καταχωρήσεις (κενό αν δεν υπάρχουν)· καμία εκτίμηση */
-    let main=`<tr class="sfCat${isF(c)?' f':''}${n?' has':''}${sel?' sel':''}" data-c="${c.id}"><td class="sfCd">${esc2(c.official_code)}</td><td class="sfDs">${esc2(descOf(c))}</td><td class="n sfMw">${avg!=null?esc2(Number(avg).toLocaleString('el-GR',{maximumFractionDigits:2}))+' kg':''}</td><td class="sfEns">${n?`<b>${n}</b> ${n===1?'καταχώρηση':'καταχωρήσεις'}`:''}</td><td class="n">${n?nf(net+tare):''}</td><td class="n sfPcs">${pcs||''}</td><td class="n sfSm">${n?'<b>'+nf(net)+'</b>':''}</td></tr>`;
+    let main=`<tr class="sfCat${isF(c)?' f':''}${n?' has':''}${sel?' sel':''}" data-c="${c.id}"><td class="sfCd">${esc2(c.official_code)}</td><td class="sfDs">${esc2(descOf(c))}</td><td class="n sfMw">${avg!=null?esc2(Number(avg).toLocaleString('el-GR',{maximumFractionDigits:2}))+' kg':''}</td><td class="sfEns">${n?`<span class="sfPill"><b>${n}</b> ${n===1?'καταχώρηση':'καταχωρήσεις'}</span>`:''}</td><td class="n">${n?nf(net+tare):''}</td><td class="n sfPcs">${pcs||''}</td><td class="n sfSm">${n?'<b>'+nf(net)+'</b>':''}</td><td class="sfActC"></td></tr>`;
     let subs='';
     if(sfSubOn){
       const nf2=v=>nf(v);
       subs=(C.allCats||[]).filter(x=>x.is_internal_subcategory&&x.active!==false&&String(x.parent_code||x.official_code)===String(c.official_code)&&(!S.only||S.entries.some(e=>e.weee_category_id===x.id))).map(x=>{
         let es=S.entries.filter(e=>e.weee_category_id===x.id),k=es.length,nt=es.reduce((a,e)=>a+entW(e),0),tr=es.reduce((a,e)=>a+tareOf(e),0),avg2=x.average_weight;
-        return `<tr class="sfSubR${S.subSel&&S.subSel[c.id]===x.id?' sel':''}" data-c="${c.id}" data-sub="${x.id}"><td class="sfCd"></td><td class="sfDs">${esc2(x.display_name||x.her_description||x.official_description||x.code)}</td><td class="n sfMw">${avg2!=null?esc2(Number(avg2).toLocaleString('el-GR',{maximumFractionDigits:2}))+' kg':''}</td><td class="sfEns">${k?`<b>${k}</b> ${k===1?'καταχώρηση':'καταχωρήσεις'}`:''}</td><td class="n">${k?nf2(nt+tr):''}</td><td class="n sfPcs">${pcsOf(x,es)||''}</td><td class="n sfSm">${k?'<b>'+nf2(nt)+'</b>':''}</td></tr>`}).join('');
+        return `<tr class="sfSubR${S.subSel&&S.subSel[c.id]===x.id?' sel':''}" data-c="${c.id}" data-sub="${x.id}"><td class="sfCd"></td><td class="sfDs">${esc2(x.display_name||x.her_description||x.official_description||x.code)}</td><td class="n sfMw">${avg2!=null?esc2(Number(avg2).toLocaleString('el-GR',{maximumFractionDigits:2}))+' kg':''}</td><td class="sfEns">${k?`<span class="sfPill"><b>${k}</b> ${k===1?'καταχώρηση':'καταχωρήσεις'}</span>`:''}</td><td class="n">${k?nf2(nt+tr):''}</td><td class="n sfPcs">${pcsOf(x,es)||''}</td><td class="n sfSm">${k?'<b>'+nf2(nt)+'</b>':''}</td><td class="sfActC"></td></tr>`}).join('');
     }
     return `<tbody class="sfBd" data-c="${c.id}">${main}${subs}</tbody>`;
   }
@@ -10488,13 +10503,13 @@ const SF=(function(){
     return true;
   }
   function theadHtml(){
-    return '<thead><tr><th data-wcol="code" data-pin-lock>Κωδικός</th><th data-wcol="desc" data-pin-lock>Περιγραφή</th><th data-wcol="avg" class="n">Μέσο βάρος</th><th data-wcol="ens" data-pin-lock>Καταχωρήσεις</th><th data-wcol="gross" class="n">Μεικτό βάρος</th><th data-wcol="pcs" class="n">Τεμάχια</th><th data-wcol="net" class="n" data-pin-lock>Καθαρό βάρος</th></tr></thead>';
+    return '<thead><tr><th data-wcol="code" data-pin-lock>Κωδικός</th><th data-wcol="desc" data-pin-lock>Περιγραφή</th><th data-wcol="avg" class="n">Μέσο βάρος</th><th data-wcol="ens" data-pin-lock>Καταχωρήσεις</th><th data-wcol="gross" class="n">Μεικτό βάρος</th><th data-wcol="pcs" class="n">Τεμάχια</th><th data-wcol="net" class="n" data-pin-lock>Καθαρό βάρος</th><th data-wcol="act" class="sfActC" data-pin-lock aria-label="Ενέργειες"></th></tr></thead>';
   }
   function listHtml(){
     let vis=C.rows.filter(visible),h='<table class="sfTable" id="sfTable" data-pin-allow data-pin-norows data-stk-skip data-pin-id="sorting-entries">'+theadHtml();
     h+=vis.filter(c=>!isF(c)).map(groupHtml).join('');
     let fr=vis.filter(isF);
-    if(fr.length)h+='<tbody class="sfBd sfSepB"><tr class="sfFsep"><td>Ξένα υλικά</td><td></td><td></td><td></td><td></td><td></td><td></td></tr></tbody>'+fr.map(groupHtml).join('');
+    if(fr.length)h+='<tbody class="sfBd sfSepB"><tr class="sfFsep"><td>Ξένα υλικά</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr></tbody>'+fr.map(groupHtml).join('');
     return h+'</table>';
   }
   // ΠΛΑΤΟΣ = πλάτος παραθύρου: το περίσσευμα πάει στις στήλες που ΔΕΝ έχει αλλάξει ο χρήστης (Περιγραφή, Καταχωρήσεις)· αν δεν χωράνε στο ελάχιστο → οριζόντιο scroll
@@ -10504,7 +10519,7 @@ const SF=(function(){
     if(on){let box=document.createElement('div');box.className='sfFold';[2,4,7,8,9].forEach(i=>{let w=tds[i-1].querySelector('.sfW');if(w)box.appendChild(w)});tds[0].appendChild(box);tds[0].colSpan=9;[...tds].slice(1).forEach(td=>td.hidden=true);r.dataset.fold='1'}
     else{let box=tds[0].querySelector('.sfFold');if(box){[...box.children].forEach(w=>tds[+w.dataset.h-1].appendChild(w));box.remove()}tds[0].colSpan=1;[...tds].slice(1).forEach(td=>td.hidden=false);r.dataset.fold=''}})}
   function applyLevel(){let t=$('sfTable');if(!t)return;let L=sfLevel();t.classList.toggle('sfM1',L===1);t.classList.toggle('sfM2',L===2);t.classList.remove('sfNarrow');foldRows(t,L===2)}
-  function fitSf(){let t=$('sfTable');try{applyLevel()}catch(e){}try{if(t&&window.fitTableWeighted)window.fitTableWeighted(t,{desc:{w:1.6,min:110},ens:{w:1,min:90}})}catch(e){}}
+  function fitSf(){let t=$('sfTable');try{applyLevel()}catch(e){}try{if(t&&window.fitTableWeighted)window.fitTableWeighted(t,{desc:{w:1.6,min:110},ens:{w:1,min:142}})}catch(e){}try{sfAlign()}catch(e){}}
   (function(){
     let tm=0;const sched=()=>{clearTimeout(tm);tm=setTimeout(fitSf,40)};
     window.addEventListener('resize',sched);window.addEventListener('tableLayoutChanged',e=>{let t=e&&e.detail&&e.detail.table;if(!t||t.id==='sfTable')sched()});
@@ -10516,6 +10531,7 @@ const SF=(function(){
   }
   // B109: οι γραμμές των στηλών τραβάνε μέχρι κάτω στο πλαίσιο του πίνακα (ακολουθούν τα πλάτη των στηλών)
   function sfColLines(){
+    sfAlign();
     let L=$('sfList'),t=L&&L.querySelector('table.sfTable');if(!t||!t.tHead||!t.tHead.rows[0])return;
     let ths=[...t.tHead.rows[0].cells].filter(th=>th.offsetParent),lr=L.getBoundingClientRect(),bl=parseFloat(getComputedStyle(L).borderLeftWidth)||0,zk=(L.offsetWidth&&lr.width/L.offsetWidth)||1,xs=ths.slice(0,-1).map(th=>Math.round((th.getBoundingClientRect().right-lr.left)/zk-bl-1+L.scrollLeft));      /* B143: οι γραμμές στηλών ακολουθούν το ζουμ του πίνακα */
     let img=xs.map(()=>'linear-gradient(#C9CFD6,#C9CFD6)').join(','),pos=xs.map(x=>x+'px 0').join(','),size=xs.map(()=>'1px 100%').join(',');
@@ -17045,5 +17061,76 @@ html body #receiptForm #grpReport .rnWrap>label{display:flex;flex-direction:colu
 html body #receiptForm #grpReport .rnWrap #rnotes{width:100%!important;box-sizing:border-box;margin:0!important}
 html body #receiptForm #grpReport .rnWrap>label.rnChk{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;width:max-content;margin-top:8px!important;cursor:pointer;white-space:nowrap}
 html body #receiptForm #grpReport .rnChk>input{width:20px!important;height:20px!important;min-height:0!important;margin:0!important;flex:none}
+</style>
+<style id="b214Css">
+/* B214 Ταξινόμηση: μόνο εμφάνιση */
+/* 1. τέσσερα στατιστικά */
+html body #sortingDetail .sfBubble .sfSum.sf4{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:stretch;padding:14px 18px!important}
+html body #sortingDetail .sfBubble .sfSum.sf4>span.sfK4{display:block!important;margin:0!important;padding:2px 0 0 14px!important;border-left:3px solid #1B4D5C!important;min-width:0;white-space:normal}
+html body #sortingDetail .sfBubble .sfSum.sf4>span.sfK4.r{border-left-color:#A12A22!important}
+html body #sortingDetail .sfBubble .sfSum.sf4>span.sfK4.o{border-left-color:#E08A1E!important}
+html body #sortingDetail .sfBubble .sfSum.sf4 small{display:block;font-size:12px;line-height:1.3;color:#6B7378;margin:0 0 2px}
+html body #sortingDetail .sfBubble .sfSum.sf4 b{display:block;font-size:18px;font-weight:700;line-height:1.15;white-space:nowrap}
+html body #sortingDetail .sfBubble .sfSum.sf4 b i{font-style:normal;font-size:13px;font-weight:500;color:#6B7378;margin-left:3px}
+html body #sortingDetail .sfBubble .sfSum.sf4 .r b{color:#A12A22}
+html body #sortingDetail .sfBubble .sfSum.sf4 .sfBar{grid-column:1/-1;height:9px!important;width:100%;margin:0!important}
+html body #sortingDetail .sfBubble .sfSum.sf4 .sfBar i{background:#144A52!important}
+html body #sortingDetail .sfBubble .sfSum.sf4 .sfBar i.ok{background:#1F7A44!important}
+html body #sortingDetail .sfBubble .sfSum.sf4 .sfBar.overAll i{background:#A12A22!important}
+/* 2. λίστα κατηγοριών: μόνο οριζόντιοι διαχωριστές, γραμμή 36px */
+html body #sortingDetail #sfList{background-image:none!important}
+html body #sortingDetail #sfList table.sfTable tbody.sfBd>tr>td{height:36px!important;padding-top:0!important;padding-bottom:0!important;border-left:0!important;border-right:0!important;border-bottom:1px solid #EEE7D6!important}
+html body #sortingDetail #sfList table.sfTable thead th{border-right:0!important}
+html body #sortingDetail #sfList table.sfTable :is(th,td).sfActC{width:64px;min-width:64px;padding-left:0!important;padding-right:0!important}
+html body #sortingDetail #sfList table.sfTable tbody.sfBd>tr>td:nth-child(5),html body #sortingDetail #sfList table.sfTable tbody.sfBd>tr>td.sfPcs{color:#6B7378!important;font-weight:400}
+html body #sortingDetail #sfList table.sfTable tbody.sfBd>tr>td.sfSm b{font-size:14px;font-weight:700;color:#14222B}
+html body #sortingDetail #sfList table.sfTable td.sfCd{font-weight:700;letter-spacing:.2px}
+html body #sortingDetail #sfList table.sfTable tbody tr.sel>td,html body #sortingDetail #sfList table.sfTable tbody tr.sel:hover>td{background:#E3EFEF!important}
+html body #sortingDetail #sfList table.sfTable tbody tr.sel>td:first-child{box-shadow:inset 3px 0 0 #1B4D5C!important}
+html body #sortingDetail .sfTable tr .sfEns::after{content:none!important}
+html body #sortingDetail .sfTable .sfPill{display:inline-flex;align-items:center;gap:4px;height:24px;box-sizing:border-box;padding:0 10px;border:1px solid #C9C5B8;border-radius:12px;background:#fff;color:#14222B;font-size:12px;font-weight:500;white-space:nowrap;box-shadow:0 1px 2px rgba(20,34,43,.15);vertical-align:middle}
+html body #sortingDetail .sfTable .sfPill b{font-size:12px;font-weight:700}
+html body #sortingDetail .sfTable .sfPill::after{content:"▾";margin-left:2px}
+html body #sortingDetail .sfTable tr.sel .sfPill{background:#1B4D5C;border-color:#1B4D5C;color:#fff}
+html body #sortingDetail .sfTable tr.sel .sfPill b{color:#fff}
+html body #sortingDetail .sfTable tr.sel .sfPill::after{content:"▴"}
+/* 3. καταχωρήσεις κατηγορίας: φόρμα πάνω, λίστα κάτω από τις ίδιες στήλες */
+html body #sortingDetail #sfList table.sfTable tr.sfExp>td{padding:0!important}
+html body #sortingDetail #sfList #sfPanel.sfPanelInline{padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:#FBF7EC!important;box-shadow:none!important}
+html body #sortingDetail #sfPanel .sfFormBox{background:#fff!important;border:1px solid #D9CDB0!important;border-radius:8px;margin:12px 14px!important;padding:10px 12px!important;box-shadow:none}
+html body #sortingDetail #sfPanel .sfFormBox .sfNr,html body #sortingDetail #sfPanel .sfFormBox .sfNr.ed{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important}
+html body #sortingDetail #sfList #sfPanel .sfFormBox{position:sticky;left:14px;box-sizing:border-box;width:calc(var(--sfVis,100%) - 28px);max-width:calc(100% - 28px)}
+html body #sortingDetail #sfPanel .sfFt{font-size:12px;font-weight:700;color:#1B4D5C;margin:0 0 8px}
+html body #sortingDetail #sfPanel .sfEnts{padding:0!important;margin:0!important;border:0!important;border-top:1px solid #E3D8BE!important;border-radius:0!important;background:#fff;max-height:none!important;overflow:visible!important}
+html body #sortingDetail #sfPanel .sfEg{display:grid!important;grid-template-columns:var(--sfCols,minmax(0,1fr) 120px 110px 80px 110px 64px)!important;gap:0!important;padding:0!important;margin:0;height:34px!important;min-height:34px!important;align-items:center;border:0!important;border-top:1px solid #F0EADB!important;border-radius:0!important;background:#fff;font-size:13px}
+html body #sortingDetail #sfPanel .sfEg>span{padding:0 6px!important;box-sizing:border-box;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body #sortingDetail #sfPanel .sfEg>span:nth-child(2),html body #sortingDetail #sfPanel .sfEg>span:nth-child(3){color:#6B7378}
+html body #sortingDetail #sfPanel .sfEg.h{height:28px!important;min-height:28px!important;border-top:0!important;background:#FBF7EC!important;font-size:11px;font-weight:700;color:#6B7378}
+html body #sortingDetail #sfPanel .sfEg.ed{background:#E4F2E8!important}
+html body #sortingDetail #sfPanel .sfEg>span.ac{display:flex;gap:6px;justify-content:center;align-items:center;padding:0;overflow:visible}
+html body #sortingDetail #sfPanel .sfEg .sfMini{width:26px!important;height:26px!important;min-width:26px!important;min-height:0!important;padding:0!important;margin:0;flex:none;border-radius:6px;box-shadow:0 1px 2px rgba(20,34,43,.15)}
+/* κλειστό το πλαίσιο ελέγχου: ο πίνακας παίρνει τον χώρο που ελευθερώνεται */
+html body #sortingDetail .sfLeft>.sortEntriesCard:has(~.sfCtl:not(.open)){height:max(320px,calc(var(--sdBH,500px) - 78px))!important}
+/* 4. στοιχεία ελέγχου: αναδιπλούμενο, επιλογές ως κουμπιά με τικ */
+html body #sortingDetail .sfLeft>.card.sfCtl{padding:0!important;display:block!important}
+html body #sortingDetail .sfCtl>.sfCtlHd{all:unset;display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;width:100%;box-sizing:border-box;min-height:48px;padding:6px 18px;cursor:pointer;user-select:none}
+html body #sortingDetail .sfCtl>.sfCtlHd:focus-visible{outline:2px solid #1B4D5C;outline-offset:-2px}
+html body #sortingDetail .sfCtlHd svg{flex:none;fill:none;stroke:#14222B;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+html body #sortingDetail .sfCtl.open .sfCtlHd svg{transform:rotate(90deg)}
+html body #sortingDetail .sfCtlHd b{font-size:14px;font-weight:600;margin:0}
+html body #sortingDetail .sfCtlSm{display:flex;flex-wrap:wrap;gap:6px;margin-left:8px}
+html body #sortingDetail .sfCtlSm i{font-style:normal;font-size:12px;background:#FBE3B8;border:1px solid #D98A1E;color:#7A3B00;border-radius:12px;padding:2px 9px}
+html body #sortingDetail .sfCtlSm em{font-style:normal;font-size:12px;color:#6B7378}
+html body #sortingDetail .sfCtl>.sfCtlBd{display:none;padding:12px 18px 16px;border-top:1px solid #E3E0D6}
+html body #sortingDetail .sfCtl.open>.sfCtlBd{display:block}
+html body #sortingDetail .sfCtlBd>.toolbar{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin:12px 0 0!important;padding:0!important}
+html body #sortingDetail .sfCtlBd>.toolbar>label.inlineCheck{display:flex!important;align-items:center;justify-content:center;gap:8px;height:38px!important;min-height:38px!important;box-sizing:border-box;margin:0!important;padding:0 12px!important;border:1px solid #C9C5B8!important;border-radius:8px!important;background:#fff!important;box-shadow:0 2px 3px rgba(20,34,43,.18)!important;font-size:13px;font-weight:500;color:#6B7378!important;cursor:pointer;white-space:nowrap}
+html body #sortingDetail .sfCtlBd>.toolbar>label.inlineCheck:hover{background:#F6F4EC!important}
+html body #sortingDetail .sfCtlBd>.toolbar>label.inlineCheck:active{transform:translateY(1px);box-shadow:0 1px 1px rgba(20,34,43,.2)!important}
+html body #sortingDetail .sfCtlBd>.toolbar>label.inlineCheck:has(input:checked){background:#FBE3B8!important;border:1.5px solid #D98A1E!important;color:#7A3B00!important}
+html body #sortingDetail .sfCtlBd>.toolbar>label.inlineCheck>input[type=checkbox]{appearance:none!important;-webkit-appearance:none!important;width:16px!important;height:16px!important;min-width:16px!important;min-height:0!important;flex:none;margin:0!important;border:1.5px solid #9AA2A6!important;border-radius:4px!important;background:#fff!important;box-shadow:none!important;opacity:1!important;cursor:pointer}
+html body #sortingDetail .sfCtlBd>.toolbar>label.inlineCheck>input[type=checkbox]:checked{border-color:#D98A1E!important;background:#D98A1E url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.5 5.2l2.4 2.4 4.6-5' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/10px 10px no-repeat!important}
+html body #sortingDetail .sfCtlBd>.toolbar>#sortMetaMsg:empty{display:none}
+html body #sortingDetail .sfCtlBd>.toolbar>#sortMetaMsg{align-self:center;margin:0!important}
 </style>
 </body></html>

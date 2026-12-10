@@ -3913,7 +3913,7 @@ def _sorting_export_data(db:Session, load_id:str):
         w=e.approved_weight if e.approved_weight is not None else e.raw_weight
         weights[official_code]=weights.get(official_code,Decimal('0'))+Decimal(w or 0)
         pieces[official_code]=pieces.get(official_code,0)+int(e.piece_count or 0)
-    return {'load':load,'trip':trip,'session':ses,'supplier':supplier,'carrier':carrier,'outctr':outctr,'weights':weights,'pieces':pieces,'extras':(ex:=_receipt_extras(trip.notes if trip else None)),'sender_text':_sender_address_text(db,load,ex)}
+    return {'load':load,'trip':trip,'session':ses,'supplier':supplier,'carrier':carrier,'outctr':outctr,'weights':weights,'pieces':pieces,'extras':(ex:=_receipt_extras(trip.notes if trip else None)),'sender_text':_sender_address_text(db,load,ex)+('\n* ΤΟ ΦΟΡΤΙΟ ΗΤΑΝ ΤΑΞΙΝΟΜΗΜΕΝΟ.' if ses and ses.load_pure else '')}   # ταξινομημένο λογίζεται μόνο το αμιγές φορτίο
 
 def _export_xlsx(data:dict):
     from openpyxl import load_workbook
