@@ -2997,6 +2997,7 @@ def create_receipt(data:schemas.ReceiptCreate, db:Session=Depends(get_db), user:
     if complete:
         now=datetime.now(timezone.utc); trip.status='READY_FOR_SORTING'
         for l in created_loads: l.status='READY_FOR_SORTING'; l.ready_for_sorting_at=now
+    _remember_sender_choice(db,data)
     write_audit(db,user,"receipt",trip.id,"CREATE",new={"receipt_number":trip.receipt_number,"type":trip.receipt_type,"loads":len(data.loads),"sorting_available":complete})
     _sync_receipt_visitor(db,trip,user)
     db.commit(); db.refresh(trip); return _receipt_out(db,trip)
@@ -3045,6 +3046,7 @@ def update_receipt(receipt_id:str, data:schemas.ReceiptCreate, db:Session=Depend
                 db.add(InboundLoad(trip_id=trip.id,load_sequence=i,status="READY_FOR_SORTING" if trip.status=="READY_FOR_SORTING" else "DRAFT",ready_for_sorting_at=datetime.now(timezone.utc) if trip.status=="READY_FOR_SORTING" else None,dpp_number=dpp,**vals))
         for x in existing:
             if x.load_sequence>len(data.loads): db.delete(x)
+        _remember_sender_choice(db,data)
         _ensure_unique_dpp(db,trip); write_audit(db,user,"receipt",trip.id,"UPDATE",old=old,new={"type":data.receipt_type,"loads":len(data.loads),"after_sorting_started":True}); _sync_receipt_visitor(db,trip,user); db.commit(); db.refresh(trip); return _receipt_out(db,trip)
     for x in existing: db.delete(x)
     db.flush()
@@ -3866,9 +3868,30 @@ def _receipt_extras(notes:str|None):
             return {'plainNotes':txt}
     return {'plainNotes':txt}
 
+_SENDER_KEY='sender_address_supplier:'
+def _sender_pref(db:Session, supplier_id)->bool:
+    row=db.scalar(select(models.AppSetting).where(models.AppSetting.key==_SENDER_KEY+str(supplier_id)))
+    return bool(row and row.value=='1')
+
+def _remember_sender_choice(db:Session, data):
+    """Όταν ο χρήστης πατήσει ο ίδιος το «Διεύθυνση αποστολέα», η επιλογή θυμάται για τους προμηθευτές της παραλαβής."""
+    ex=_receipt_extras(data.notes)
+    if not ex.get('senderAddressTouched'): return
+    value='1' if ex.get('senderAddress') else '0'
+    for sid in {l.supplier_id for l in data.loads if l.supplier_id}:
+        row=db.scalar(select(models.AppSetting).where(models.AppSetting.key==_SENDER_KEY+str(sid)))
+        if row: row.value=value
+        else: db.add(models.AppSetting(key=_SENDER_KEY+str(sid),value=value)); db.flush()
+
+@app.get('/settings/sender-address')
+def sender_address_suppliers(db:Session=Depends(get_db), user:User=Depends(current_user)):
+    rows=db.scalars(select(models.AppSetting).where(models.AppSetting.key.like(_SENDER_KEY+'%'),models.AppSetting.value=='1')).all()
+    return {'suppliers':[r.key[len(_SENDER_KEY):] for r in rows]}
+
 def _sender_address_text(db:Session, load, extras:dict):
     """Κελί ΥΠ/ΜΑ - ΠΟΛΗ της αναφοράς παραλαβής: συμπληρώνεται μόνο με το checkbox «Διεύθυνση αποστολέα», από τη διεύθυνση και την πόλη της εντολής."""
     feed=None
+    if extras.get('senderAddress') is None: extras['senderAddress']=_sender_pref(db,load.supplier_id)   # παραλαβή χωρίς δική της επιλογή: ισχύει ό,τι θυμάται ο προμηθευτής
     if extras.get('senderAddress') and load.order_number:
         feed=db.scalar(select(models.ElectrocycleOrder).where(models.ElectrocycleOrder.order_no==load.order_number).order_by(models.ElectrocycleOrder.source_date.desc()))
     return 'ΥΠ/ΜΑ: '+((feed.address or '') if feed else '')+'\nΠΟΛΗ: '+((feed.city or '') if feed else '')
@@ -3890,7 +3913,7 @@ def _sorting_export_data(db:Session, load_id:str):
         w=e.approved_weight if e.approved_weight is not None else e.raw_weight
         weights[official_code]=weights.get(official_code,Decimal('0'))+Decimal(w or 0)
         pieces[official_code]=pieces.get(official_code,0)+int(e.piece_count or 0)
-    return {'load':load,'trip':trip,'session':ses,'supplier':supplier,'carrier':carrier,'outctr':outctr,'weights':weights,'pieces':pieces,'extras':_receipt_extras(trip.notes if trip else None),'sender_text':_sender_address_text(db,load,_receipt_extras(trip.notes if trip else None))}
+    return {'load':load,'trip':trip,'session':ses,'supplier':supplier,'carrier':carrier,'outctr':outctr,'weights':weights,'pieces':pieces,'extras':(ex:=_receipt_extras(trip.notes if trip else None)),'sender_text':_sender_address_text(db,load,ex)}
 
 def _export_xlsx(data:dict):
     from openpyxl import load_workbook
