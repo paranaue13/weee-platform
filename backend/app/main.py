@@ -3578,8 +3578,7 @@ def _received_workbook_response(db:Session, start:datetime, end:datetime, summar
         plain=(ex.get('plainNotes','') or (ses.notes if ses else '') or '')
         import re as _re; plain=_re.sub(r'^Ιστορική εισαγωγή από .*?\.xlsx\s*','',plain,flags=_re.I)
         ws['A10']='Παρατηρήσεις - Σχόλια ανακυκλωτή'+('\n'+plain if plain.strip() else '')
-        feed=db.scalar(select(models.ElectrocycleOrder).where(models.ElectrocycleOrder.order_no==(l.order_number or '')).order_by(models.ElectrocycleOrder.source_date.desc()))
-        ws['A12']='ΥΠ/ΜΑ: '+((feed.address or '') if feed else '')+'\nΠΟΛΗ: '+((feed.city or '') if feed else '')
+        ws['A12']=data['sender_text']
         ws['G12']='ΝΑΙ' if ses and ses.check_special else 'ΌΧΙ';ws['I12']='ΝΑΙ' if ses and ses.check_kday else 'ΌΧΙ';ws['L12']='ΝΑΙ' if ses and ses.check_non_integer else 'ΌΧΙ';ws['O12']='ΝΑΙ' if ses and ses.load_pure else 'ΌΧΙ';ws['R12']='ΝΑΙ' if fw>0 else 'ΌΧΙ'
         for row in range(15,83):
             c=str(ws.cell(row=row,column=4).value or '').strip()
@@ -3867,6 +3866,13 @@ def _receipt_extras(notes:str|None):
             return {'plainNotes':txt}
     return {'plainNotes':txt}
 
+def _sender_address_text(db:Session, load, extras:dict):
+    """Κελί ΥΠ/ΜΑ - ΠΟΛΗ της αναφοράς παραλαβής: συμπληρώνεται μόνο με το checkbox «Διεύθυνση αποστολέα», από τη διεύθυνση και την πόλη της εντολής."""
+    feed=None
+    if extras.get('senderAddress') and load.order_number:
+        feed=db.scalar(select(models.ElectrocycleOrder).where(models.ElectrocycleOrder.order_no==load.order_number).order_by(models.ElectrocycleOrder.source_date.desc()))
+    return 'ΥΠ/ΜΑ: '+((feed.address or '') if feed else '')+'\nΠΟΛΗ: '+((feed.city or '') if feed else '')
+
 def _sorting_export_data(db:Session, load_id:str):
     load=db.get(models.InboundLoad,load_id)
     if not load: raise HTTPException(404,'Το φορτίο δεν βρέθηκε')
@@ -3884,7 +3890,7 @@ def _sorting_export_data(db:Session, load_id:str):
         w=e.approved_weight if e.approved_weight is not None else e.raw_weight
         weights[official_code]=weights.get(official_code,Decimal('0'))+Decimal(w or 0)
         pieces[official_code]=pieces.get(official_code,0)+int(e.piece_count or 0)
-    return {'load':load,'trip':trip,'session':ses,'supplier':supplier,'carrier':carrier,'outctr':outctr,'weights':weights,'pieces':pieces,'extras':_receipt_extras(trip.notes if trip else None)}
+    return {'load':load,'trip':trip,'session':ses,'supplier':supplier,'carrier':carrier,'outctr':outctr,'weights':weights,'pieces':pieces,'extras':_receipt_extras(trip.notes if trip else None),'sender_text':_sender_address_text(db,load,_receipt_extras(trip.notes if trip else None))}
 
 def _export_xlsx(data:dict):
     from openpyxl import load_workbook
@@ -3913,6 +3919,7 @@ def _export_xlsx(data:dict):
     ws['B9']=l.dpp_number or ''; ws['D9']=t.vehicle_registration or ''
     # A10:D11 is merged in the official template; write to the top-left cell.
     ws['A10']=ex.get('plainNotes','') or (s.notes if s else '') or ''
+    ws['A12']=data['sender_text']      # αλλιώς μένει το δοκιμαστικό κείμενο του προτύπου
     ws['G12']='ΝΑΙ' if s and s.check_special else 'ΟΧΙ'; ws['I12']='ΝΑΙ' if s and s.check_kday else 'ΟΧΙ'; ws['L12']='ΝΑΙ' if s and s.check_non_integer else 'ΟΧΙ'; ws['O12']='ΝΑΙ' if s and s.load_pure else 'ΟΧΙ'; ws['R12']='ΝΑΙ' if s and float(s.foreign_weight or 0)>0 else 'ΟΧΙ'
     for row in range(15,83):
         code=str(ws.cell(row=row,column=4).value or '').strip()
@@ -3950,6 +3957,9 @@ def _export_pdf(data:dict, db:Session):
     for code,w in sorted(data['weights'].items()):
         c=db.scalar(select(models.WEEECategory).where(models.WEEECategory.code==code))
         rows.append([code,c.description_el if c else '',str(int(round(float(w)))),str(data['pieces'].get(code,0) or '')])
+    if ex.get('senderAddress'):
+        from xml.sax.saxutils import escape
+        story+=[Spacer(1,6),Paragraph(escape(data['sender_text']).replace('\n','<br/>'),styles['Normal'])]
     wt=Table(rows,colWidths=[90,500,80,70],repeatRows=1); wt.setStyle(TableStyle([('FONTNAME',(0,0),(-1,-1),font),('FONTSIZE',(0,0),(-1,-1),7),('GRID',(0,0),(-1,-1),.3,colors.lightgrey),('BACKGROUND',(0,0),(-1,0),colors.HexColor('#DCEEF7')),('VALIGN',(0,0),(-1,-1),'TOP')])); story.append(wt)
     doc.build(story); return tmp.name
 
