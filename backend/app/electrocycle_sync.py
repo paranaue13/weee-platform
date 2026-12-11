@@ -164,7 +164,12 @@ def sync_electrocycle_orders(db: Session, target_date: date | None = None) -> di
         log.exception("electrocycle sync failed")
         return {"ok": False, "message": status.message, "count": 0}
 
-    db.execute(delete(models.ElectrocycleOrder).where(models.ElectrocycleOrder.source_date == target_iso))
+    # Παλιά ημέρα: το portal δείχνει μόνο όσες είναι ΑΚΟΜΑ εκκρεμείς, άρα δεν σβήνουμε ό,τι είχε ήδη
+    # κατέβει -- ανανεώνονται/προστίθενται μόνο όσες επέστρεψε. Σήμερα και μελλοντικές: πλήρης αντικατάσταση.
+    stale = delete(models.ElectrocycleOrder).where(models.ElectrocycleOrder.source_date == target_iso)
+    if target_date < date.today():
+        stale = stale.where(models.ElectrocycleOrder.order_no.in_([r["order_no"] for r in rows]))
+    db.execute(stale)
     for r in rows:
         db.add(models.ElectrocycleOrder(source_date=target_iso, synced_at=datetime.now(), **r))
     # last_success_at/status.message reflect the sync run itself (used by the UI's "last updated"
