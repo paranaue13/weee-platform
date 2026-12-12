@@ -17120,6 +17120,9 @@ html body #app #metrics .b110C:focus-visible{outline:2px solid var(--b3-pri,#2F5
 .pvPop .pvCol.pvAll{font-weight:600;color:#1B4D5C}
 .pvPop .pvCol.pvAll .pvCb{display:none}
 </style>
+<script id="b220Js">/* B220: the 1px helper scroll of B211 never moves the page */
+(function(){var c=document.querySelector(".main>.content");if(!c)return;c.addEventListener("scroll",function(){if(c.scrollTop>0&&c.scrollHeight-c.clientHeight<=2)c.scrollTop=0},{passive:true})})();
+</script>
 <script id="b219Js">
 /* B219 · Επαναφορά κρυμμένων στηλών/γραμμών από το «Προβολή ▾»: μενού με τικ (τικαρισμένο = εμφανίζεται), ο αριθμός των κρυμμένων δίπλα στο κουμπί. Οι κουκκίδες «+» στις κεφαλίδες δεν υπάρχουν πια. Η απόκρυψη γίνεται όπως πριν (δεξί κλικ στην κεφαλίδα/γραμμή). */
 (function(){
