@@ -9377,40 +9377,10 @@ if($('whDemoDelete'))$('whDemoDelete').onclick=async()=>{
     let need=n*MK_GAP+20,cur=hr.getBoundingClientRect().height;
     if(cur<need){hr._pinOldH=hr.style.height;hr.style.height=need+'px';hr._pinGrow=true}
   }
+  /* B219: οι πορτοκαλί κουκκίδες «+» αφαιρέθηκαν· η επαναφορά κρυμμένων γίνεται από το «Προβολή ▾» (b219Js). Εδώ μόνο καθαρίζονται τυχόν παλιές και επανέρχεται το ύψος της επικεφαλίδας. */
   function marks(t,md,colIds,rowIds){
-    let L=ensureMk();
-    hideTip();
-    /* C2: οι κουκκίδες που υπάρχουν ήδη ΔΕΝ ξαναδημιουργούνται (το στοιχείο κάτω από τον δείκτη άλλαζε μεταξύ πατήματος και αφήματος → χρειαζόταν διπλό κλικ) */
-    const oldMk=new Map([...L.children].filter(m=>m._t===t).map(m=>[m.dataset.kind+'|'+m.dataset.id,m])),keepMk=new Set();
-    const mkU=(kind,id,label,spec)=>{const k=kind+'|'+id;let m=oldMk.get(k);if(m){m._spec=spec;m.dataset.label='Εμφάνιση: '+label}else{m=mkMark(t,kind,id,label,spec);L.appendChild(m)}keepMk.add(m);return m};
-    const hid=i=>{let c=md.cols[i];return !!(c&&c.ok&&colIds.has(c.id))};
-    let maxRun=0;
-    for(let i=0;i<md.cols.length;i++){
-      if(!hid(i))continue;
-      let a=i;while(hid(i+1))i++;let b=i;
-      let j=b+1;while(j<md.cols.length&&(hid(j)||!md.cols[j].th))j++;
-      let side='L',anc=j<md.cols.length?md.cols[j].th:null;
-      if(!anc){side='R';j=a-1;while(j>=0&&(hid(j)||!md.cols[j].th))j--;anc=j>=0?md.cols[j].th:null}
-      if(!anc)continue;
-      maxRun=Math.max(maxRun,b-a+1);
-      for(let k=0;k<=b-a;k++){let c=md.cols[a+k];mkU('col',c.id,c.label||c.name,{anchor:anc,side,k,kind:'col'})}
-    }
-    growHeader(t,maxRun);
-    let rows=[...t.tBodies].flatMap(b=>[...b.rows]),isH=tr=>tr.classList.contains('pinRowHide'),vis=tr=>!isH(tr)&&getComputedStyle(tr).display!=='none';
-    for(let i=0;i<rows.length;i++){
-      if(!isH(rows[i]))continue;
-      let a=i;while(i+1<rows.length&&isH(rows[i+1]))i++;let b=i;
-      let anc=rows.slice(b+1).find(vis),side='T';
-      if(!anc){side='B';anc=rows.slice(0,a).reverse().find(vis)}
-      if(!anc)continue;
-      let dc=descCell(t,md,anc);if(!dc)continue;
-      for(let k=0;k<=b-a;k++){
-        let tr=rows[a+k],it=md.rows.find(q=>q.tr===tr);if(!it)continue;
-        mkU('row',it.id,codeDesc(t,md,tr)||it.name,{anchor:dc,side,k,kind:'row'});
-      }
-    }
-    oldMk.forEach(m=>{if(!keepMk.has(m))m.remove()});
-    layoutMarks();
+    if(mkLayer)[...mkLayer.children].filter(m=>m._t===t).forEach(m=>m.remove());
+    growHeader(t,0);
   }
   // θέση κάθε κουκκίδας από τη μετρημένη θέση του κελιού-άγκυρας· κρύβεται όταν η άγκυρα δεν φαίνεται (κάτω από κολλημένη επικεφαλίδα/στήλη/σύνολα, άλλο παράθυρο, εκτός οθόνης)
   function layoutMarks(){
@@ -9674,7 +9644,14 @@ if($('whDemoDelete'))$('whDemoDelete').onclick=async()=>{
     document.querySelectorAll('table').forEach(t=>{if(eligibleTable(t)){markHost(t);if(hasState(t))dirty.add(t)}});
     if(dirty.size)tm=setTimeout(flush,60);
   }
-  window.PinTable={configs,register:c=>configs.push(c),model,info:t=>{let m=model(t);return {id:tableId(t),elig:eligibleTable(t),colsOk:colsSupported(t),cols:m.cols.filter(c=>c.ok).length,colsAll:m.cols.length,rows:m.rows.filter(r=>r.ok).length,rowsAll:m.rows.length,dupRows:m.rows.length-new Set(m.rows.map(r=>r.name)).size}},refreshAll:()=>{document.querySelectorAll('table').forEach(t=>{if(eligibleTable(t)){t._pinModel=null;if(hasState(t)||t._pinApplied)dirty.add(t)}});if(dirty.size&&!tm)tm=setTimeout(flush,30)},showAll};
+  window.PinTable={configs,register:c=>configs.push(c),model,info:t=>{let m=model(t);return {id:tableId(t),elig:eligibleTable(t),colsOk:colsSupported(t),cols:m.cols.filter(c=>c.ok).length,colsAll:m.cols.length,rows:m.rows.filter(r=>r.ok).length,rowsAll:m.rows.length,dupRows:m.rows.length-new Set(m.rows.map(r=>r.name)).size}},refreshAll:()=>{document.querySelectorAll('table').forEach(t=>{if(eligibleTable(t)){t._pinModel=null;if(hasState(t)||t._pinApplied)dirty.add(t)}});if(dirty.size&&!tm)tm=setTimeout(flush,30)},showAll,
+    ui:{elig:eligibleTable,
+      state(t){let md=model(t),v=load(t),sc=rowScope(t),rids=v.rows[sc]||[],okc=md.cols.filter(c=>c.ok),vis=md.cols.filter(c=>!v.cols.includes(c.id)).length;
+        let cols=okc.map(c=>{let h=v.cols.includes(c.id);return {id:c.id,label:c.label||c.name,hidden:h,dis:!h&&vis<2}});
+        let rows=rids.map(id=>{let r=md.rows.find(q=>q.id===id);return r?{id,name:r.name}:null}).filter(Boolean);
+        return {cols,rows,hid:cols.filter(c=>c.hidden).length+rows.length}},
+      toggleCol(t,id){if(load(t).cols.includes(id))show(t,'col',id);else hide(t,'col',id)},
+      showRow(t,id){show(t,'row',id)},showAll}};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
 
@@ -16268,7 +16245,7 @@ html body #sortingDetail .sdBody>.card{margin-top:0!important}
 (function(){
   const SEL='label.weeeSw,label.toggleSwitch,label.dlOnly,.sfSw';
   const on=u=>{const i=u.querySelector('input[type=checkbox]');return i?i.checked:u.classList.contains('on')};
-  function upd(w){const n=[...w.querySelectorAll('.pvPop>.pvRow')].filter(on).length,b=w.querySelector('.pvBadge');b.textContent=n;b.classList.toggle('hidden',!n)}
+  function upd(w){const n=w._pvHid!=null?w._pvHid:[...w.querySelectorAll('.pvPop>.pvRow')].filter(on).length,b=w.querySelector('.pvBadge');b.textContent=n;b.classList.toggle('hidden',!n)}
   function closeAll(except){document.querySelectorAll('.pvPop:not(.hidden)').forEach(p=>{if(p!==except)p.classList.add('hidden')})}
   function build(host,beforeEl,units,actions){
     const w=document.createElement('div');w.className='pvWrap';
@@ -17127,5 +17104,98 @@ html body #app #metrics .b110C:active{transform:translateY(1px);box-shadow:0 1px
 html body #app #metrics .b110C.z{background:#F3EEE9;border-color:#D8CFC8;color:#9AA2A6;box-shadow:none;cursor:default}
 html body #app #metrics .b110C.z:hover{background:#EDE6DF}html body #app #metrics .b110C.z:active{transform:none}
 html body #app #metrics .b110C:focus-visible{outline:2px solid var(--b3-pri,#2F5FC4);outline-offset:2px}
+/* B219 · μενού «Προβολή»: στήλες με τικ + δική του scroll μπάρα πάνω από 6 επιλογές */
+.pvPop{overflow-y:auto;overscroll-behavior:contain}
+.pvPop .pvHd{margin:8px 10px 2px;font-size:11px;font-weight:700;letter-spacing:.4px;color:#6b7378;text-transform:uppercase;flex:none}
+.pvPop .pvHd:first-child{margin-top:4px}
+.pvPop .pvColsSec{display:flex;flex-direction:column;flex:none}
+.pvPop .pvCol{display:flex;align-items:center;gap:10px;min-height:36px;padding:0 10px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:500;color:#14222B;flex:none;box-sizing:border-box;user-select:none}
+.pvPop .pvCol:hover{background:#ECEEEF}
+.pvPop .pvCol .pvTx{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pvPop .pvCol .pvCb{width:16px;height:16px;border:1.5px solid #9aa2a6;border-radius:4px;display:flex;align-items:center;justify-content:center;flex:none;box-sizing:border-box;background:#fff}
+.pvPop .pvCol .pvCb svg{display:none}
+.pvPop .pvCol.on .pvCb{background:#1B4D5C;border-color:#1B4D5C}
+.pvPop .pvCol.on .pvCb svg{display:block}
+.pvPop .pvCol.dis{opacity:.45;cursor:not-allowed}
+.pvPop .pvCol.pvAll{font-weight:600;color:#1B4D5C}
+.pvPop .pvCol.pvAll .pvCb{display:none}
 </style>
+<script id="b219Js">
+/* B219 · Επαναφορά κρυμμένων στηλών/γραμμών από το «Προβολή ▾»: μενού με τικ (τικαρισμένο = εμφανίζεται), ο αριθμός των κρυμμένων δίπλα στο κουμπί. Οι κουκκίδες «+» στις κεφαλίδες δεν υπάρχουν πια. Η απόκρυψη γίνεται όπως πριν (δεξί κλικ στην κεφαλίδα/γραμμή). */
+(function(){
+  const U=()=>window.PinTable&&window.PinTable.ui;
+  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const CK='<svg width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 5.2l2.4 2.4 4.6-5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function tablesFor(w){
+    let a=w.parentElement;
+    while(a&&a!==document.body){
+      const ts=[...a.querySelectorAll('table')].filter(t=>t.offsetParent&&U().elig(t)&&!t.closest('.pvPop'));
+      if(ts.length)return ts;
+      a=a.parentElement;
+    }
+    return [];
+  }
+  function title(t,i,n){
+    if(n<2)return '';
+    const h=t.closest('.weeeSec,.card,section');const e=h&&h.querySelector('.weeeSecHd b,.weeeSecHd,h3,h2,b');
+    return ((e&&e.textContent||'').replace(/Προβολή.*$/,'').trim().slice(0,40))||('Πίνακας '+(i+1));
+  }
+  function render(w){
+    const ts=tablesFor(w),pop=w.querySelector('.pvPop');if(!pop)return;
+    let sec=pop.querySelector(':scope>.pvColsSec');
+    if(!ts.length){if(sec){sec.remove();const h=pop.querySelector(':scope>.pvHdEm');if(h)h.remove()}delete w._pvHid;return}
+    let hid=0,html='';
+    ts.forEach((t,i)=>{
+      let st;try{st=U().state(t)}catch(e){return}
+      hid+=st.hid;
+      const tt=title(t,i,ts.length);
+      if(!st.cols.length&&!st.rows.length)return;
+      html+=`<div class="pvHd">${tt?esc(tt)+' · ':''}Στήλες</div>`;
+      st.cols.forEach(c=>{html+=`<div class="pvCol${c.hidden?'':' on'}${c.dis?' dis':''}" data-k="col" data-i="${i}" data-id="${esc(c.id)}"><span class="pvCb">${CK}</span><span class="pvTx">${esc(c.label)}</span></div>`});
+      if(st.rows.length){
+        html+=`<div class="pvHd">Κρυμμένες γραμμές</div>`;
+        st.rows.forEach(r=>{html+=`<div class="pvCol" data-k="row" data-i="${i}" data-id="${esc(r.id)}"><span class="pvCb">${CK}</span><span class="pvTx">${esc(r.name)}</span></div>`});
+      }
+      if(st.hid)html+=`<div class="pvCol pvAll" data-k="all" data-i="${i}"><span class="pvTx">Εμφάνιση όλων</span></div>`;
+    });
+    if(!sec){sec=document.createElement('div');sec.className='pvColsSec';pop.insertBefore(sec,pop.firstChild)}
+    if(sec._h!==html){sec._h=html;sec.innerHTML=html}
+    // επικεφαλίδα «Εμφάνιση» πάνω από τους διακόπτες της σελίδας (μόνο αν υπάρχουν)
+    const others=[...pop.children].some(e=>e.classList.contains('pvRow')||e.classList.contains('pvAct'));
+    let hd=pop.querySelector(':scope>.pvHdEm');
+    if(others&&html){if(!hd){hd=document.createElement('div');hd.className='pvHd pvHdEm';hd.textContent='Εμφάνιση';sec.after(hd)}}
+    else if(hd)hd.remove();
+    sec.style.display=html?'':'none';
+    w._pvHid=hid;w._pvTs=ts;
+    const b=w.querySelector('.pvBadge');if(b){b.textContent=hid;b.classList.toggle('hidden',!hid)}
+  }
+  function fitMax(w){
+    const pop=w.querySelector('.pvPop');if(!pop||pop.classList.contains('hidden'))return;
+    pop.style.maxHeight='';
+    const rows=[...pop.querySelectorAll('.pvRow,.pvCol,.pvAct')].filter(e=>e.offsetParent);
+    if(rows.length<=6)return;
+    const cs=getComputedStyle(pop),pt=parseFloat(cs.paddingTop)||0;
+    const last=rows[5],pr=pop.getBoundingClientRect(),lr=last.getBoundingClientRect();
+    pop.style.maxHeight=Math.ceil(lr.bottom-pr.top+pt+2)+'px';
+  }
+  function all(){document.querySelectorAll('.pvWrap').forEach(w=>{try{render(w)}catch(e){}})}
+  document.addEventListener('click',e=>{
+    const c=e.target.closest&&e.target.closest('.pvPop .pvCol');
+    if(c){
+      e.stopPropagation();e.preventDefault();
+      const w=c.closest('.pvWrap'),ts=w&&w._pvTs,t=ts&&ts[+c.dataset.i];if(!t||c.classList.contains('dis'))return;
+      const k=c.dataset.k;
+      if(k==='col')U().toggleCol(t,c.dataset.id);else if(k==='row')U().showRow(t,c.dataset.id);else U().showAll(t);
+      render(w);fitMax(w);return}
+    const b=e.target.closest&&e.target.closest('.pvBtn');
+    if(b){const w=b.closest('.pvWrap');try{render(w)}catch(x){}setTimeout(()=>fitMax(w),0)}
+  },true);
+  let q=0;const sched=()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;try{all()}catch(e){}})};
+  new MutationObserver(ms=>{if(ms.some(m=>m.addedNodes.length&&[...m.addedNodes].some(n=>n.nodeType===1&&!(n.classList&&(n.classList.contains('pvColsSec')||n.classList.contains('pinMk')))&&(n.matches('.pvWrap,table')||!!n.querySelector('.pvWrap,table')))))sched()}).observe(document.body,{childList:true,subtree:true});
+  window.addEventListener('tableLayoutChanged',sched);
+  setInterval(()=>{if(!document.hidden)all()},1500);
+  sched();
+})();
+</script>
+
 </body></html>
