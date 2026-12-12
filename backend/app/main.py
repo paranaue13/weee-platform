@@ -5840,6 +5840,56 @@ def _device_rows(db:Session, start, end, unit_id:str|None=None):
                 "state":state,"employee_id":eid,"employee_name":emps.get(eid)})
     return out
 
+_GR_MONTHS_GEN=['Ιανουαρίου','Φεβρουαρίου','Μαρτίου','Απριλίου','Μαΐου','Ιουνίου','Ιουλίου','Αυγούστου','Σεπτεμβρίου','Οκτωβρίου','Νοεμβρίου','Δεκεμβρίου']
+
+@app.get('/production/recycling-report')
+def production_recycling_report(month:str=Query(pattern=r'^\d{4}-\d{2}$'), fmt:str=Query(default='xlsx',pattern='^(xlsx|pdf)$'), db:Session=Depends(get_db), user=Depends(require_permission('production.view'))):
+    """Αναφορά προς ανακυκλωτή (2 σελίδες): «6 ΚΑΤ» = όλη η επεξεργασία του μήνα εκτός HERMES, «6 ΚΑΤ (HERMES)» = μόνο HERMES.
+    Συμπληρώνεται ΜΟΝΟ η στήλη Ο (ΒΑΡΟΣ) ανά κωδικό ΑΗΗΕ από την Παραγωγή του μήνα (καταχωρήσεις + διορθώσεις)·
+    οι εσωτερικές υποκατηγορίες (INT-…) προστίθενται στον κωδικό-γονέα τους. Όλα τα υπόλοιπα είναι τύποι του προτύπου."""
+    from openpyxl import load_workbook
+    from tempfile import NamedTemporaryFile
+    from starlette.background import BackgroundTask
+    import os
+    y,m=int(month[:4]),int(month[5:7])
+    if not 1<=m<=12: raise HTTPException(422,'Μη έγκυρος μήνας')
+    start=datetime(y,m,1); end=datetime(y+(m==12),(m%12)+1,1)
+    cats={c.id:c for c in db.scalars(select(WEEECategory)).all()}
+    def code_of(cid):
+        c=cats.get(cid)
+        if not c: return None
+        return (c.parent_code if c.is_internal_subcategory and c.parent_code else c.code)
+    w_other={}; w_herm={}
+    for cid,grp,w in db.execute(select(ProductionWorkEntry.weee_category_id,ProductionWorkEntry.supplier_group,func.sum(ProductionWorkEntry.weight_kg)).where(ProductionWorkEntry.active==True,ProductionWorkEntry.work_date>=start,ProductionWorkEntry.work_date<end).group_by(ProductionWorkEntry.weee_category_id,ProductionWorkEntry.supplier_group)).all():
+        cd=code_of(cid)
+        if cd is None: continue
+        d=w_herm if grp=='HERMES' else w_other
+        d[cd]=d.get(cd,0)+float(w or 0)
+    for ce in db.scalars(select(models.MaterialCorrectionEntry).where(models.MaterialCorrectionEntry.material_label.like('ΠΑΡΑΓΩΓΗ:%'),models.MaterialCorrectionEntry.work_date>=start,models.MaterialCorrectionEntry.work_date<end)).all():
+        cd=code_of(ce.material_label.split(':',1)[1])
+        if cd is not None: w_other[cd]=w_other.get(cd,0)+float(ce.weight_kg_delta or 0)
+    wb=load_workbook(Path(__file__).parent/'templates'/'recycling_report_template.xlsx')
+    label=f'Επεξεργασία {_GR_MONTHS_GEN[m-1]} {y}'
+    for ws,data,title in ((wb.worksheets[0],w_other,label),(wb.worksheets[1],w_herm,label+' - HERMES I.K.E.')):
+        ws['A9']=title
+        for r in range(14,79):
+            code=str(ws.cell(r,4).value or '').strip()
+            if not code: continue
+            v=int(round(data.get(code,0)))
+            ws.cell(r,15).value=v if v else None
+    try: wb.calculation.fullCalcOnLoad=True
+    except Exception: pass
+    fname=f'Επεξεργασία ΑΗΗΕ - {m}.{y}.xlsx'
+    tmp=NamedTemporaryFile(delete=False,suffix='.xlsx');tmp.close();wb.save(tmp.name)
+    if fmt=='pdf':
+        from .xlsx_pdf import xlsx_to_pdf
+        pdf=NamedTemporaryFile(delete=False,suffix='.pdf');pdf.close();xlsx_to_pdf(tmp.name,pdf.name);os.unlink(tmp.name)
+        fname=fname[:-5]+'.pdf';archive_export_copy(db,pdf.name,fname,start.date(),None)
+        return FileResponse(pdf.name,media_type='application/pdf',filename=fname,background=BackgroundTask(os.unlink,pdf.name))
+    from .xlsx_cache import add_cached_values; add_cached_values(tmp.name)
+    archive_export_copy(db,tmp.name,fname,start.date(),None)
+    return FileResponse(tmp.name,media_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',filename=fname,background=BackgroundTask(os.unlink,tmp.name))
+
 @app.get('/production/device-list')
 def production_device_list(date:str=Query(...), unit_id:str|None=Query(default=None), db:Session=Depends(get_db), user=Depends(require_permission('production.view'))):
     """Συσκευές (μέσα με ΑΗΗΕ) που μπήκαν σε τμήματα την ημέρα, μία-μία. weight_kg = καθαρή παραγωγή (στάλθηκαν − υπόλοιπο). Κοινά για Windows και Android."""

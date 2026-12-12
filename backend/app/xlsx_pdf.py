@@ -399,6 +399,8 @@ def xlsx_to_pdf(xlsx_path: str, pdf_path: str) -> None:
                     cell = ws.cell(sr, sc)
                     v = ev.value(ws, sr, sc)
                     txt = _fmt(v, cell.number_format)
+                    if ws.sheet_view.showZeros is False and isinstance(v, (int, float)) and not isinstance(v, bool) and v == 0:
+                        continue  # όπως στο Excel: «Εμφάνιση μηδενικών» κλειστό στο φύλλο
                     if not txt:
                         continue
                     x, y, w, hh = rect_of(r, c)
@@ -411,6 +413,28 @@ def xlsx_to_pdf(xlsx_path: str, pdf_path: str) -> None:
                     vert = al.vertical or "bottom"
                     wrap = bool(al.wrap_text) or "\n" in txt
                     pad = 2
+                    if al.textRotation == 90:  # κατακόρυφο κείμενο (διαβάζεται από κάτω προς τα πάνω), κεντραρισμένο στο κελί
+                        rl = []
+                        for part in txt.split("\n"):
+                            rl += simpleSplit(part, fname, size, max(4, hh - 2 * pad)) or [""]
+                        rlh = size * 1.18
+                        rx0 = x + (w - rlh * len(rl)) / 2
+                        cv.saveState()
+                        rp = cv.beginPath()
+                        rp.rect(x, y, w, hh)
+                        cv.clipPath(rp, stroke=0, fill=0)
+                        cv.setFillColor(HexColor("#" + fcol))
+                        cv.setFont(fname, size)
+                        for i, ln in enumerate(rl):
+                            tw = cv.stringWidth(ln, fname, size)
+                            cv.saveState()
+                            cv.translate(rx0 + rlh * i + size * 0.95, y + (hh + tw) / 2)
+                            cv.scale(1, -1)
+                            cv.rotate(90)
+                            cv.drawString(0, 0, ln)
+                            cv.restoreState()
+                        cv.restoreState()
+                        continue
                     if wrap:
                         lines = []
                         for part in txt.split("\n"):

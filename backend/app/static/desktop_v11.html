@@ -12648,7 +12648,16 @@ document.addEventListener('mousedown',e=>{if(!e.target.closest||!e.target.closes
   };
   function close(){if(pop){pop.remove();pop=null}document.removeEventListener('mousedown',outside,true)}
   function outside(e){if(pop&&!pop.contains(e.target)&&!(cur&&cur.contains(e.target)))close()}
+  async function saveResp(r){
+    if(!r.ok){let d={};try{d=await r.json()}catch(e){}if(r.status===507&&window.docsFolderDialog)window.docsFolderDialog(d.detail);throw new Error(d.detail||('Σφάλμα '+r.status))}
+    let blob=await r.blob(),name='report',cd=r.headers.get('content-disposition')||'',m=cd.match(/filename\*=UTF-8''([^;]+)|filename="?([^;"]+)/i);
+    if(m)name=decodeURIComponent(m[1]||m[2]);
+    let u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500);
+  }
   async function download(fmt,cfg,sheets){
+    const sp=sheets.filter(s=>s.special==='recycling');sheets=sheets.filter(s=>!s.special);
+    for(const s of sp)await saveResp(await fetch('/production/recycling-report?month='+s.month+'&fmt='+fmt,{headers:token?{Authorization:'Bearer '+token}:{}}));
+    if(!sheets.length)return;
     const body={format:fmt,title:cfg.title,subtitle:cfg.subtitle?cfg.subtitle():'',filename:cfg.filename||cfg.title,sheets};
     let r=await fetch('/reports/tables',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body)});
     if(!r.ok){let d={};try{d=await r.json()}catch(e){}if(r.status===507&&window.docsFolderDialog)window.docsFolderDialog(d.detail);throw new Error(d.detail||('Σφάλμα '+r.status))}
@@ -12662,7 +12671,7 @@ document.addEventListener('mousedown',e=>{if(!e.target.closest||!e.target.closes
     if(pop&&cur===btn){close();return}
     close();cur=btn;
     const saved=RP.saved();
-    const parts=(cfg.tabs||cfg.choices).map((t,i)=>({key:cfg.title+':'+(t.key||i),label:t.label,get:t.get,def:!cfg.choices||i===0}));
+    const parts=(cfg.tabs||cfg.choices).map((t,i)=>({key:cfg.title+':'+(t.key||i),label:t.label,get:t.get,def:t.def!==undefined?t.def:(!cfg.choices||i===0)}));
     pop=document.createElement('div');pop.className='repPop rp2';pop.setAttribute('role','dialog');
     pop.innerHTML=RP.html(cfg.subtitle?cfg.subtitle():'',[{key:'own',label:cfg.title,items:parts.map(t=>({key:t.key,label:t.label,on:saved[t.key]===undefined?t.def:saved[t.key]}))}],cfg.menuTitle);
     document.body.appendChild(pop);
@@ -12696,7 +12705,8 @@ document.addEventListener('mousedown',e=>{if(!e.target.closest||!e.target.closes
     menuTitle:'Αναφορά Επεξεργασίας',title:'Παραγωγή',filename:'Παραγωγή',subtitle:()=>(document.getElementById('prodPeriodTitle')||{}).textContent||'',
     tabs:[
       {key:'weee',label:'Παραγωγή ανά ΑΗΗΕ',get:async()=>reportSheetFromTable(document.querySelector('#productionWeeePanel table.prodTable'),'Παραγωγή ανά ΑΗΗΕ')},
-      {key:'people',label:'Παραγωγή ανά Τμήμα / Άτομο',get:async()=>window.__ppvExport?await window.__ppvExport():null}
+      {key:'people',label:'Παραγωγή ανά Τμήμα / Άτομο',get:async()=>window.__ppvExport?await window.__ppvExport():null},
+      {key:'recycling',label:'Αναφορά προς ανακύκλωση (2 σελίδες)',def:false,get:async()=>({special:'recycling',month:String(prodRange().startISO).slice(0,7),rows:[1]})}
     ]
   });
 })();
