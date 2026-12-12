@@ -3469,12 +3469,12 @@ $('presBody').onclick=async e=>{
 };
 function paintHomeDate(){let d=new Date(),w=new Intl.DateTimeFormat('el-GR',{weekday:'long'}).format(d);$('homeDate').textContent=w.charAt(0).toUpperCase()+w.slice(1)+' '+String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear()}
 function homeChkPaint(){
-  let m=document.getElementById('metrics');if(!m)return;let card=m.children[1];if(!card)return;
-  let c=window.__homeChk||{lg:0,cr:0},old=card.querySelector(':scope>.b110Cs');
-  if(!c.lg&&!c.cr){if(old)old.remove();delete card.dataset.b110;return}
+  let m=document.getElementById('metrics');if(!m)return;let card=m.children[1];if(!card||!window.__homeChk)return;
+  let c=window.__homeChk,old=card.querySelector(':scope>.b110Cs');
   card.dataset.b110='2';
-  let slot=(n,t,k)=>n?`<div class="b110S"><span class="b110L">${t}</span><span class="b110C ${k}"><b>${n}</b></span></div>`:'';
-  let html=slot(c.lg,'Για έλεγχο','b110O')+slot(c.cr,'Για διόρθωση','b110R');
+  /* B218: και τα δύο κουμπιά υπάρχουν πάντα, στις ίδιες θέσεις· με 0 είναι αχνά και δεν πατιούνται */
+  let slot=(n,t,k,st)=>`<div class="b110S${n?'':' z'}"><span class="b110L">${t}</span><button type="button" class="b110C ${k}${n?'':' z'}" data-stage="${st}" aria-label="${t}: ${n||0}"${n?'':' aria-disabled="true"'}><b>${n||0}</b></button></div>`;
+  let html=slot(c.lg,'Για έλεγχο','b110O','LOGISTICS_REVIEW')+slot(c.cr,'Για διόρθωση','b110R','CORRECTION');
   if(old){if(old.innerHTML!==html)old.innerHTML=html}else{let n=document.createElement('div');n.className='b110Cs';n.innerHTML=html;card.appendChild(n)}
 }
 async function loadDashboard(){paintHomeDate();loadPresenceCounts();let d=await api('/dashboard/operations');let arr=[['Παραλαβές ημέρας',`${d.today_received||0}/${(d.today_received||0)+(d.today_remaining||0)}`],[d.sorting_in_progress===1?'Ταξινόμηση σε εξέλιξη':'Ταξινομήσεις σε εξέλιξη',d.sorting_in_progress],['Προγραμματισμένες φορτώσεις',d.open_loadings]];{const cs=[...$('metrics').querySelectorAll(':scope>.homeKpi')];
@@ -13035,13 +13035,13 @@ document.addEventListener('mousedown',e=>{if(!e.target.closest||!e.target.closes
   }
 
   // ---- Αρχική: «Ταξινόμηση σε εξέλιξη» → η παλαιότερη εντολή που ταξινομείται, στην καρτέλα Ταξινόμηση ----
-  window.uniOpenOldestSorting=async function(){
+  window.uniOpenOldestSorting=async function(stage){
     // Πάει στην οθόνη «Παραλαβές & Ταξινόμηση», στην πιο παλιά ΗΜΕΡΑ με ανοιχτή (μη ολοκληρωμένη) ταξινόμηση. Δεν ανοίγει καμία φόρμα.
     clearApiCache('/sorting/review-queue');
     let rq=[];try{rq=await api('/sorting/review-queue')}catch(e){}
     const oldest=f=>rq.filter(f).sort((a,b)=>String(a.receipt_date).localeCompare(String(b.receipt_date)))[0];
-    let open=oldest(r=>stageStatus(r.status)==='LOGISTICS_REVIEW')||oldest(r=>r.status==='SORTING_IN_PROGRESS');      /* B117: πρώτα η πιο παλιά ημέρα με ταξινόμηση «Προς Έλεγχο»· αλλιώς όπως πριν */
-    if(!open){show('receipts');return}
+    let open=stage?oldest(r=>stageStatus(r.status)===stage):(oldest(r=>stageStatus(r.status)==='LOGISTICS_REVIEW')||oldest(r=>r.status==='SORTING_IN_PROGRESS'));      /* B117: πρώτα η πιο παλιά ημέρα με ταξινόμηση «Προς Έλεγχο»· αλλιώς όπως πριν */
+    if(!open){if(!stage)show('receipts');return}
     let day=String(open.receipt_date).slice(0,10);
     receiptNav.day=day;receiptNav.year=+day.slice(0,4);receiptNav.month=+day.slice(5,7);receiptCalCursor=new Date(receiptNav.year,receiptNav.month-1,1);
     receiptMode='days';U.chips.clear();
@@ -14436,7 +14436,8 @@ body[data-theme="dark"] .sortingKpiCard .sortingKpiIcon{background:#1d2633!impor
     feather:'<path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><path d="M16 8 2 22"/><path d="M17.5 15H9"/>',
     sigma:'<path d="M18 7V4H6l6 8-6 8h12v-3"/>'};
   window.B5IC={C48,I24};
-  const svg=k=>k==='container'?`<svg class="b5Ic" viewBox="0 0 48 48" stroke-width="3.6">${C48}</svg>`:`<svg class="b5Ic" viewBox="0 0 24 24" stroke-width="1.8">${I24[k]}</svg>`;
+  const FK='<svg class="b5Fk" viewBox="-1 5 58 52"><g fill="#8A3B12"><rect x="8" y="9" width="3" height="39"/><rect x="13" y="7" width="4" height="41"/><rect x="8" y="7" width="12" height="2.5"/><rect x="1" y="46" width="15" height="2.4"/><path d="M17 47V36l6-5h26q4 0 4 4v12z"/><path d="M39.5 31l.8-14q.2-2.2 2.4-2.2h1.6q2 0 1.9 2.2L45 31z"/><rect x="32" y="27.5" width="12" height="3.5" rx="1.2"/></g><g fill="none" stroke="#8A3B12" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M23 31l5-18q.7-2.4 3-2.4h15V30"/><path d="M29 31l3-9" stroke-width="3"/><path d="M27.5 20.5l8.5 3.8" stroke-width="3.2"/></g><g fill="#8A3B12"><circle cx="26" cy="49" r="7"/><circle cx="45" cy="49" r="7"/></g><g fill="#fff"><circle cx="26" cy="49" r="2.8"/><circle cx="45" cy="49" r="2.8"/></g></svg>';
+  const svg=k=>k==='forklift'?FK:k==='container'?`<svg class="b5Ic" viewBox="0 0 48 48" stroke-width="3.6">${C48}</svg>`:`<svg class="b5Ic" viewBox="0 0 24 24" stroke-width="1.8">${I24[k]}</svg>`;
   function setIcon(card,k,cls,strong){
     const ic=card.querySelector('.sortingKpiIcon');if(!ic)return;
     if(ic.dataset.b5!==k){ic.dataset.b5=k;ic.innerHTML=svg(k)}
@@ -14466,7 +14467,7 @@ body[data-theme="dark"] .sortingKpiCard .sortingKpiIcon{background:#1d2633!impor
       else if(/^Παραλαβές/.test(l))setIcon(c,'container','k1')});
     // Αρχική
     document.querySelectorAll('#metrics .homeKpi').forEach((c,i)=>{const l=lab(c);
-      if(/Παραλαβ/.test(l))setIcon(c,'container','k1');else if(/Ταξινομ/.test(l))setIcon(c,'factory','k3');else if(/φορτώσ/i.test(l))setIcon(c,'truck','k2')});
+      if(/Παραλαβ/.test(l))setIcon(c,'container','k1');else if(/Ταξινομ/.test(l))setIcon(c,'forklift','k3');else if(/φορτώσ/i.test(l))setIcon(c,'truck','k2')});
     fitPres();
   }
   // Παρουσιολόγιο: το πλαίσιο του πίνακα γεμίζει ως κάτω, ώστε η οριζόντια μπάρα να είναι πάντα ορατή
@@ -15755,7 +15756,7 @@ html body #sortingDetail .sfSw.on i::after{left:14px}
 html body #app #metrics .card.homeKpi,html body #app #dashboard .pbtn{background-clip:padding-box!important;box-sizing:border-box;border-style:solid!important;border-width:1px 1px 2px 1px!important;box-shadow:inset 0 1px 0 #fff,0 2px 3px rgba(20,34,43,.14)!important}
 html body #app #metrics .card.homeKpi{padding:15px 19px 14px!important}
 html body #app #dashboard .pbtn{padding-top:2px!important}
-html body #app #metrics .card.homeKpi{background-image:linear-gradient(rgba(255,255,255,.62),rgba(255,255,255,0) 75%)!important}
+html body #app #metrics .card.homeKpi{background-image:linear-gradient(rgba(255,255,255,.55),rgba(255,255,255,0) 75%)!important}
 html body #app #metrics .card.homeKpi:nth-child(1){border-color:#F3B85E #F3B85E #B9AE9A #F3B85E!important}
 html body #app #metrics .card.homeKpi:nth-child(2){border-color:#D9A27C #D9A27C #B7A598 #D9A27C!important}
 html body #app #metrics .card.homeKpi:nth-child(3){border-color:#C2B77E #C2B77E #AFAA8A #C2B77E!important}
@@ -16074,57 +16075,20 @@ html[data-pal="aut"] body #receipts .ovCards .sortingKpiCard.ovCardSel{border:2p
 <style id="b110Css">
 /* B110 · Αρχική: η «Κατάσταση ημερών» μπαίνει στο κουμπί «Ταξινομήσεις σε εξέλιξη» (πορτοκαλί = περιμένει Logistics, κόκκινο = περιμένει Διοίκηση) */
 #dashboardDayStatus{display:none!important}
-#metrics>:nth-child(2){position:relative}
-#metrics .b110Cs{position:absolute;right:20px;top:15px;display:flex;gap:14px}      /* έξω από τη ροή: δεν αλλάζει το ύψος της κάρτας */
-#metrics>[data-b110]{height:99px;box-sizing:border-box}      /* το ύψος της κάρτας δεν αλλάζει· ο τίτλος παίρνει περιθώριο δεξιά ώστε να μη μπαίνει κάτω από τα pill */
-#metrics>[data-b110="2"] .sortingKpiText{padding-right:258px}
-#metrics>[data-b110="1"] .sortingKpiText{padding-right:132px}
-#metrics .b110S{width:112px;display:flex;flex-direction:column;align-items:center}
-@media (max-width:1500px){
-#metrics .b110Cs{right:12px;gap:6px}
-#metrics .b110S{width:78px}
-#metrics .b110L{font-size:12.5px!important}
-#metrics .b110C{padding:0 10px!important;min-width:46px!important}
-#metrics>[data-b110="2"] .sortingKpiText{padding-right:172px}
-#metrics>[data-b110="1"] .sortingKpiText{padding-right:92px}
-#metrics>[data-b110] .sortingKpiText small{font-size:12.5px;line-height:1.15}
-}
-#metrics .b110L{font-size:16px;font-weight:600;line-height:20px;white-space:nowrap;color:var(--fg,#14222B)}
-#metrics .b110C{margin-top:4px;height:38px;border-radius:19px;border:1px solid;display:flex;align-items:center;justify-content:center;padding:0 18px;min-width:56px;font-weight:600;font-size:15px;box-sizing:border-box}
-#metrics .b110C b{font-size:19px;font-weight:600}
-#metrics .b110O{background:#FDE6BD;border-color:#F0CE8E;color:#6B4510}
-#metrics .b110R{background:#F8D4D0;border-color:#D96A60;color:#8C1F18}
+
 </style>
 <script id="b110Js">
-(function(){const m=document.getElementById('metrics');if(!m)return;let t=0;new MutationObserver(()=>{if(t)return;t=setTimeout(()=>{t=0;try{homeChkPaint()}catch(e){}},60)}).observe(m,{childList:true,subtree:true})})();
+(function(){const m=document.getElementById('metrics');if(!m)return;let t=0;new MutationObserver(()=>{if(t)return;t=setTimeout(()=>{t=0;try{homeChkPaint()}catch(e){}},60)}).observe(m,{childList:true,subtree:true});
+  /* B218: τα «Για έλεγχο»/«Για διόρθωση» είναι κουμπιά: ανοίγουν την πιο παλιά ημέρα με ταξινόμηση σε αυτή την κατάσταση· με 0 δεν κάνουν τίποτα */
+  m.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.b110C');if(!b)return;e.stopPropagation();if(b.classList.contains('z'))return;if(window.uniOpenOldestSorting)window.uniOpenOldestSorting(b.dataset.stage)},true);
+  m.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest&&e.target.closest('.b110C'))e.stopPropagation()},true)})();
 </script>
 <style id="b122Css">
 /* B122 · Αρχική: 3 κάρτες ακριβώς όπως στο mockup (ύψος 93px, περιεχόμενο 28px από το αριστερό άκρο, τίτλοι 16px semi-bold, αριθμοί 30px) */
 html body #app #metrics .card.homeKpi{height:93px!important;min-height:0!important;box-sizing:border-box!important;padding:14px 20px 14px 28px!important;align-items:center}
 html body #app #metrics .card.homeKpi .sortingKpiText small{font-size:16px!important;font-weight:600!important;line-height:20px!important;color:var(--fg,#14222B)}
 html body #app #metrics .card.homeKpi .sortingKpiText b{font-size:30px!important;font-weight:500!important;line-height:38px!important;margin-top:4px!important;display:block}
-#metrics .b110Cs{position:absolute;right:20px;top:50%;transform:translateY(-50%);display:flex;gap:14px;width:238px;justify-content:center}
-#metrics .b110L{font-size:16px!important;font-weight:600!important;line-height:20px}
-#metrics .b110C{margin-top:4px;height:38px;padding:0 18px}
-#metrics .b110C b{font-size:16px!important;font-weight:600}
-html body #metrics>[data-b110] .sortingKpiText{padding-right:0!important}
-html body #metrics>[data-b110] .sortingKpiText small{white-space:nowrap!important}
-@media (max-width:1850px){
-#metrics .b110Cs{width:202px;gap:10px}
-#metrics .b110S{width:96px}
-}
-@media (max-width:1500px){
-#metrics .b110Cs{width:134px;gap:6px}
-#metrics .b110S{width:64px}
-#metrics .b110L{font-size:11.5px!important;line-height:14px}
-#metrics .b110C{padding:0 6px!important;min-width:36px!important;height:32px}
-#metrics .b110C b{font-size:14px!important}
-html body #app #metrics .card.homeKpi{padding-left:20px!important;padding-right:14px!important}
-html body #app #metrics .card.homeKpi .sortingKpiIcon{width:36px!important;height:36px!important}
-html body #metrics>[data-b110] .sortingKpiText{padding-right:146px!important}
-html body #app #metrics .card.homeKpi .sortingKpiText small{white-space:normal!important;font-size:13px!important;line-height:15px!important}
-html body #app #metrics .card.homeKpi .sortingKpiText b{font-size:26px!important;line-height:30px!important}
-}
+
 </style>
 <style id="b125Css">
 /* B125 · Αναφορά: popup 350px όπως στο mockup (τίτλος, πορτοκαλί γραμμή, Περίοδος, ενότητες με τικ, κουμπιά Excel / PDF) */
@@ -16233,18 +16197,7 @@ body.sideAuto:not([data-menupos]) .side:not(:hover) .sideQuick button{width:40px
 .sideQuick button svg path{stroke-linecap:butt}
 /* B139-6 · Αρχική: στενή κάρτα (≤340px) — κρύβεται το εικονίδιο, κείμενα 14px, ο τίτλος σε δύο γραμμές χωρίς να ακουμπά τα «Για…» */
 html body #app #metrics .card.homeKpi{container-type:inline-size}
-@container (max-width:340px){
- html body #app #metrics .card.homeKpi>.sortingKpiIcon{display:none!important}
- html body #app #metrics .card.homeKpi .sortingKpiText{margin-left:-8px}
- html body #app #metrics .card.homeKpi .sortingKpiText small{font-size:14px!important;line-height:18px!important;white-space:normal!important}
- html body #app #metrics .card.homeKpi .sortingKpiText b{font-size:28px!important}
- html body #app #metrics .card.homeKpi[data-b110="2"] .sortingKpiText{padding-right:176px!important}
- html body #app #metrics .b110Cs{width:172px!important;gap:4px!important;right:20px!important}
- html body #app #metrics .b110S{width:84px!important}
- html body #app #metrics .b110L{font-size:14px!important;line-height:18px!important}
- html body #app #metrics .b110C{min-width:44px!important;height:36px!important;padding:0 8px!important}
- html body #app #metrics .b110C b{font-size:15px!important}
-}
+
 </style>
 <style id="b140Css">
 /* B140 → B158: η υπογράμμιση της ενεργής καρτέλας κάθεται ΑΚΡΙΒΩΣ ΠΑΝΩ από την πορτοκαλί γραμμή (κολλητά, όπως στα Μητρώα)· η πορτοκαλί γραμμή φαίνεται ολόκληρη */
@@ -17136,5 +17089,43 @@ html body #sortingDetail .sfCtlBd>.toolbar>label.inlineCheck>input[type=checkbox
 html body #sortingDetail .sfCtlBd>.toolbar>label.inlineCheck>input[type=checkbox]:checked{border-color:#D98A1E!important;background:#D98A1E url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.5 5.2l2.4 2.4 4.6-5' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/10px 10px no-repeat!important}
 html body #sortingDetail .sfCtlBd>.toolbar>#sortMetaMsg:empty{display:none}
 html body #sortingDetail .sfCtlBd>.toolbar>#sortMetaMsg{align-self:center;margin:0!important}
+</style>
+<style id="b218Css">
+/* B218 · κάρτες συνόλων: ΕΝΑ κοινό στυλ για Αρχική, Παραγωγή, Αποθήκη ΑΗΗΕ, Παραλαβές (χρώματα, κουτάκι εικονιδίου ~40% του ύψους, κενά 10px/16px) */
+html body #app :is(#metrics,#productionKpis,#receiptStats,#weeeKpis)>:is(:nth-child(4n+1),:nth-child(4n+4)){--zBg:#FBE7C2;--zBd:#F3B85E}
+html body #app :is(#metrics,#productionKpis,#receiptStats,#weeeKpis)>:nth-child(4n+2){--zBg:#F4D9C6;--zBd:#D9A27C}
+html body #app :is(#metrics,#productionKpis,#receiptStats,#weeeKpis)>:nth-child(4n+3){--zBg:#E9E2C4;--zBd:#C2B77E}
+html body #app #productionKpis{--zIc:26px}
+html body #app #weeeKpis{--zIc:48px}
+html body #app #receiptStats{--zIc:47px}
+html body #app #metrics{--zIc:58px}
+html body #app #receipts #receiptStats,html body #app :is(#productionKpis,#weeeKpis){gap:10px!important}
+html body #app #weeeKpis:has(>.wk4){grid-template-columns:repeat(auto-fit,minmax(250px,1fr))!important}
+html body #app #metrics{gap:16px!important}
+html body #app :is(#productionKpis,#receiptStats,#metrics)>.sortingKpiCard>.sortingKpiIcon,html body #app #weeeKpis>.wk4>i{width:var(--zIc)!important;height:var(--zIc)!important}
+html body #app :is(#productionKpis,#receiptStats,#metrics)>.sortingKpiCard>.sortingKpiIcon svg:not(.b5Fk),html body #app #weeeKpis>.wk4>i svg{width:calc(var(--zIc)*.55)!important;height:calc(var(--zIc)*.55)!important}
+html body #app #receiptStats>.uK2{grid-template-columns:var(--zIc) minmax(0,1fr)!important}
+/* Αποθήκη ΑΗΗΕ: ακριβώς τα χρώματα/η διαβάθμιση/το περίγραμμα των άλλων καρτών */
+html body #app #weeeKpis>.wk4{background-color:var(--zBg)!important;background-image:linear-gradient(rgba(255,255,255,.55),rgba(255,255,255,0) 75%)!important;border:1px solid transparent!important;outline:1px solid var(--zBd);outline-offset:-1px;border-radius:8px!important;background-clip:border-box}
+/* Αρχική */
+html body #app #metrics .card.homeKpi{gap:16px!important;height:auto!important;min-height:93px!important;flex-wrap:wrap;row-gap:6px!important}
+html body #app #metrics .card.homeKpi .sortingKpiText{flex:1 1 0;min-width:90px}
+html body #app #metrics .card.homeKpi .sortingKpiText{gap:0}
+html body #app #metrics .card.homeKpi .sortingKpiText small{line-height:24px!important;font-size:clamp(12px,4.4cqw,16px)!important;overflow-wrap:anywhere}
+html body #app #metrics .card.homeKpi .sortingKpiText b{line-height:40px!important;margin-top:0!important;padding:0!important}
+html body #app #metrics>.homeKpi .sortingKpiIcon svg.b5Fk{width:calc(var(--zIc)*.83)!important;height:auto!important;fill:none;stroke:none}
+html body #app #metrics .b110Cs{position:static!important;transform:none!important;width:auto!important;display:flex;gap:10px;flex:none;margin-left:auto;align-items:flex-start}
+html body #app #metrics .b110S{display:flex;flex-direction:column;align-items:center;width:94px}
+html body #app #metrics .b110S:first-child{width:74px}
+html body #app #metrics .b110L{font-size:15px!important;line-height:24px!important;font-weight:500!important;white-space:nowrap;color:var(--fg,#14222B)}
+html body #app #metrics .b110S.z .b110L{color:#9AA2A6}
+html body #app #metrics .b110C{width:62px;height:38px;margin-top:2px;padding:0;border-radius:19px;border:1px solid;display:flex;align-items:center;justify-content:center;font:inherit;font-weight:600;cursor:pointer;box-shadow:0 2px 3px rgba(20,34,43,.22);transition:background .1s}
+html body #app #metrics .b110C b{font-size:15px;font-weight:600;line-height:1}
+html body #app #metrics .b110O{background:#FBE8B8;border-color:#E3B455;color:#7A3B00}html body #app #metrics .b110O:hover{background:#F7D98E}
+html body #app #metrics .b110R{background:#F9D5D2;border-color:#D98A82;color:#9E2A1F}html body #app #metrics .b110R:hover{background:#F4BDB8}
+html body #app #metrics .b110C:active{transform:translateY(1px);box-shadow:0 1px 1px rgba(20,34,43,.25)}
+html body #app #metrics .b110C.z{background:#F3EEE9;border-color:#D8CFC8;color:#9AA2A6;box-shadow:none;cursor:default}
+html body #app #metrics .b110C.z:hover{background:#EDE6DF}html body #app #metrics .b110C.z:active{transform:none}
+html body #app #metrics .b110C:focus-visible{outline:2px solid var(--b3-pri,#2F5FC4);outline-offset:2px}
 </style>
 </body></html>
