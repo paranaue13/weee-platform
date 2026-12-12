@@ -3480,7 +3480,7 @@ function homeChkPaint(){
 async function loadDashboard(){paintHomeDate();loadPresenceCounts();let d=await api('/dashboard/operations');let arr=[['Παραλαβές ημέρας',`${d.today_received||0}/${(d.today_received||0)+(d.today_remaining||0)}`],[d.sorting_in_progress===1?'Ταξινόμηση σε εξέλιξη':'Ταξινομήσεις σε εξέλιξη',d.sorting_in_progress],['Προγραμματισμένες φορτώσεις',d.open_loadings]];{const cs=[...$('metrics').querySelectorAll(':scope>.homeKpi')];
     /* οι κάρτες υπάρχουν ήδη: αλλάζουν μόνο τίτλος/αριθμός (η ζωντανή ανανέωση έγραφε τον τίτλο πάνω στη θέση του εικονιδίου) */
     if(cs.length===arr.length&&cs.every(c=>c.querySelector('.sortingKpiText>small')&&c.querySelector('.sortingKpiText>b')))cs.forEach((c,i)=>{[['small',arr[i][0]],['b',arr[i][1]]].forEach(([t,v])=>{const e=c.querySelector('.sortingKpiText>'+t);if(e.textContent!==String(v))e.textContent=v})});
-    else $('metrics').innerHTML=arr.map(x=>`<div class="card metric" style="cursor:pointer" role="link" tabindex="0"><span class="muted">${x[0]}</span><b>${x[1]}</b></div>`).join('')}
+    else{const t=document.createElement('div');t.innerHTML=arr.map(x=>`<div class="card metric" style="cursor:pointer" role="link" tabindex="0"><span class="muted">${x[0]}</span><b>${x[1]}</b></div>`).join('');$('metrics').replaceChildren(...t.childNodes)}}
 
   // Σύνδεσμοι: Παραλαβές ημέρας -> Παραλαβές (σημερινή ημέρα) · Ταξινόμηση σε εξέλιξη -> Ταξινόμηση · Προγραμματισμένες φορτώσεις -> Φορτώσεις
   const goTo=[()=>{let d=new Date();receiptNav.day=localISODate(d);receiptNav.year=d.getFullYear();receiptNav.month=d.getMonth()+1;receiptCalCursor=new Date(d.getFullYear(),d.getMonth(),1);show('receipts')},()=>(window.uniOpenOldestSorting?window.uniOpenOldestSorting():show('sortingReview')),()=>show('loading')];
@@ -14386,7 +14386,7 @@ body[data-theme="dark"] #metrics .card.homeKpi.k1{background:#173044!important}b
   function restyle(){
     const cs=[...m.querySelectorAll(':scope>.card.metric')];if(!cs.length)return;
     cs.forEach((c,i)=>{const lab=c.querySelector('span'),val=c.querySelector('b');if(!lab||!val)return;const [k,ic]=MAP[i]||MAP[0];
-      c.className='card metric sortingKpiCard homeKpi '+k;c.innerHTML=`<span class="sortingKpiIcon"><svg viewBox="0 0 24 24">${ic}</svg></span><span class="sortingKpiText"><small>${lab.innerHTML}</small><b>${val.innerHTML}</b></span>`});
+      c.className='card metric sortingKpiCard homeKpi '+k;const t=document.createElement('div');t.innerHTML=`<span class="sortingKpiIcon"><svg viewBox="0 0 24 24">${ic}</svg></span><span class="sortingKpiText"><small>${lab.innerHTML}</small><b>${val.innerHTML}</b></span>`;c.replaceChildren(...t.childNodes)/* όχι c.innerHTML: στη ζωντανή ανανέωση «ζωγραφίζει» πάνω στα παλιά στοιχεία και ο τίτλος έπεφτε μέσα στο εικονίδιο */});
   }
   new MutationObserver(restyle).observe(m,{childList:true});restyle();
 })();
