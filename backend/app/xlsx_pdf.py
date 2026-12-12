@@ -390,6 +390,7 @@ def xlsx_to_pdf(xlsx_path: str, pdf_path: str) -> None:
                             x, y, w, hh = rect_of(r, c)
                             cv.setFillColor(HexColor("#" + col))
                             cv.rect(x, y, w, hh, stroke=0, fill=1)
+            ovl = set()  # κελιά πάνω από τα οποία «χύνεται» κείμενο γειτονικού κελιού (δεν σχεδιάζεται το όριο ανάμεσα)
             # 2) κείμενο
             for r in chunk:
                 for c in cols:
@@ -451,6 +452,15 @@ def xlsx_to_pdf(xlsx_path: str, pdf_path: str) -> None:
                         while cc in colset and (r, cc) not in covered and ev.value(ws, r, cc) in (None, "") and (r, cc) not in merged and c + 1 <= cc and ext < 3 * pw:
                             ext += cw[cc]
                             cc += 1
+                    if not wrap and horiz in ("left", "general") and ext > w:
+                        need = cv.stringWidth(lines[0], fname, size) + 2 * pad
+                        if ext >= w + 2 * cw[c + 1] and (r, c + 1) not in merged:
+                            ovl.add((r, c + 1))  # πεδίο περιγραφής: πολλά κενά κελιά δεξιά, το όριο μετά το πρώτο δεν σχεδιάζεται
+                        acc, cc = w, c + 1
+                        while acc < need and cc in colset and acc < ext:
+                            ovl.add((r, cc))
+                            acc += cw[cc]
+                            cc += 1
                     cv.saveState()
                     p = cv.beginPath()
                     p.rect(x, y, ext if horiz == "left" else w, hh)
@@ -475,6 +485,8 @@ def xlsx_to_pdf(xlsx_path: str, pdf_path: str) -> None:
                     x, y, w, hh = rect_of(r, c)
                     bl, br_, bt, bb_ = edges(r, c)
                     for side, sd, (xa, ya, xb, yb) in (("left", bl, (x, y, x, y + hh)), ("right", br_, (x + w, y, x + w, y + hh)), ("top", bt, (x, y, x + w, y)), ("bottom", bb_, (x, y + hh, x + w, y + hh))):
+                        if (side == "left" and (r, c) in ovl) or (side == "right" and (r, c + 1) in ovl):
+                            continue
                         if sd is not None and sd.style:
                             cv.setStrokeColor(HexColor("#" + (_rgb(sd.color, "000000") or "000000")))
                             cv.setLineWidth({"thin": 0.5, "hair": 0.3, "medium": 1.1, "thick": 1.6, "double": 1.2}.get(sd.style, 0.5))
