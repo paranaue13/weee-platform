@@ -7870,7 +7870,8 @@ document.addEventListener('click',e=>{document.querySelectorAll('.receiptMoreMen
   // ελάχιστο πλάτος ανά στήλη ώστε να μη κόβεται περιεχόμενο (μετριέται στην οθόνη, δεν αποθηκεύεται)
   const stockNeed={};
   const stockVis=t=>[...t.querySelectorAll('thead tr:first-child th')].filter(th=>getComputedStyle(th).display!=='none');
-  const stockW=th=>Math.max(stockBase(th),stockNeed[th.dataset.wcol]||0);
+  const stockAdj={};
+  const stockW=th=>Math.max(stockBase(th)-(stockAdj[th.dataset.wcol]||0),stockNeed[th.dataset.wcol]||0);
   function stockColsSum(table){return stockVis(table).reduce((a,th)=>a+stockW(th),0)}
   const stockScale=el=>{let r=el.getBoundingClientRect().width;return el.offsetWidth>0&&r>0?r/el.offsetWidth:1};
   // ζωγραφίζει τις στήλες με κοινό συντελεστή f· ο πίνακας με λιγότερες στήλες δίνει τη διαφορά στην τελευταία του, ώστε οι δύο πίνακες να τελειώνουν μαζί
@@ -7895,8 +7896,15 @@ document.addEventListener('click',e=>{document.querySelectorAll('.receiptMoreMen
     let sib=table.id==='weeeProcessTable'?document.getElementById('weeeShipTable'):table.id==='weeeShipTable'?document.getElementById('weeeProcessTable'):null;
     let pair=[table,sib].filter(Boolean);
     pair.forEach(t=>t.style.tableLayout='fixed');
+    for(const k in stockAdj)delete stockAdj[k];
     let S=Math.max(...pair.map(stockColsSum)),wrap=table.parentElement,avail=0;
     if(wrap&&table.offsetParent)avail=wrap.clientWidth*stockScale(wrap)/stockScale(table);
+    // B223: αν οι στήλες (αποθηκευμένα πλάτη/περιεχόμενο) ξεπερνούν το πλαίσιο, στενεύουν αναλογικά οι στήλες που έχουν περιθώριο (ποτέ κάτω από το περιεχόμενό τους) ώστε ο πίνακας να χωράει με ορατό δεξί περιθώριο
+    if(avail>0&&S>avail+0.5){
+      let src=pair.map(t=>({t,s:stockColsSum(t)})).sort((x,y)=>y.s-x.s)[0].t,room={},tot=0;
+      stockVis(src).forEach(th=>{let k=th.dataset.wcol,r=Math.max(0,stockBase(th)-Math.max(stockNeed[k]||0,70));room[k]=r;tot+=r});
+      if(tot>0){let ratio=Math.min(1,(S-avail)/tot);for(const k in room)stockAdj[k]=room[k]*ratio;S=Math.max(...pair.map(stockColsSum))}
+    }
     let f=avail>S?avail/S:1,target=Math.floor(S*f);
     pair.forEach(t=>stockPaint(t,f,target));
     if(!again&&table.offsetParent&&pair.map(stockMeasure).some(Boolean))applyStockSharedWidths(table,true);
