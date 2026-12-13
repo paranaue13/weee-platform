@@ -7898,7 +7898,7 @@ document.addEventListener('click',e=>{document.querySelectorAll('.receiptMoreMen
     pair.forEach(t=>t.style.tableLayout='fixed');
     for(const k in stockAdj)delete stockAdj[k];
     let S=Math.max(...pair.map(stockColsSum)),wrap=table.parentElement,avail=0;
-    if(wrap&&table.offsetParent)avail=wrap.clientWidth*stockScale(wrap)/stockScale(table);
+    if(wrap&&table.offsetParent)avail=(wrap.clientWidth-2)*stockScale(wrap)/stockScale(table);   /* -2px: να μένει ορατό το δεξί περίγραμμα του πλαισίου (και με κλασματικό ζουμ) */
     // B223: αν οι στήλες (αποθηκευμένα πλάτη/περιεχόμενο) ξεπερνούν το πλαίσιο, στενεύουν αναλογικά οι στήλες που έχουν περιθώριο (ποτέ κάτω από το περιεχόμενό τους) ώστε ο πίνακας να χωράει με ορατό δεξί περιθώριο
     if(avail>0&&S>avail+0.5){
       let src=pair.map(t=>({t,s:stockColsSum(t)})).sort((x,y)=>y.s-x.s)[0].t,room={},tot=0;
