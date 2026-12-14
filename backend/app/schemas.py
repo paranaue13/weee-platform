@@ -673,6 +673,7 @@ class LoadingOrderOut(BaseModel):
     write_pieces: bool = False
     was_done: bool = False
     payment_term: str|None = None
+    loading_title: str|None = None
     plan_kg: Decimal|None = None
     marked_kg: Decimal|None = None
     plan_pcs: int|None = None
@@ -849,6 +850,7 @@ class LoadingPrepIn(BaseModel):
     stage: str|None = None
     write_pieces: bool|None = None
     payment_term: str|None = None
+    loading_title: str|None = None
 
 class MediumBulkIds(BaseModel):
     ids: list[str]
