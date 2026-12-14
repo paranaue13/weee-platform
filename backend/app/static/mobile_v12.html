@@ -536,6 +536,7 @@ async function loadProdToday(){
     let [h,en]=await Promise.all([api('/production/device-history?days=60'+uq),api(`/production/work-entries?start=${iso0}&end=${iso1}`)]);
     ptHist=h;ptEntries=Object.fromEntries(en.filter(e=>e.transfer_id).map(e=>[e.transfer_id,e]));
     try{prodTodayMedia=await api('/production/transfer-media?days=60')}catch(e){prodTodayMedia={}}
+    {let sg=JSON.stringify([ptHist,en,prodTodayMedia,ptUnit,ptSel,ptMode,typeof prodDelArmed==='undefined'?0:prodDelArmed,Math.floor(Date.now()/60000)]);if(sg===window.__ptSig&&$('prodTodayList')&&$('prodTodayList').childElementCount)return;window.__ptSig=sg}   /* B229: τα ίδια δεδομένα δεν ξαναζωγραφίζουν τη λίστα */
     renderProdToday();
   }catch(err){$('prodTodayList').innerHTML='<div class="error">Σφάλμα φόρτωσης</div>'}
 }
@@ -612,8 +613,20 @@ $('prodTodayList').onclick=async e=>{
     }catch(err){$('ptMsg').textContent=err?.message||String(err)}
   }
 };
-setInterval(()=>{if(!OB.pending()&&$('secProduction')&&$('secProduction').offsetParent&&!ptMode&&!document.hidden){loadProdToday()}},15000);
+setInterval(()=>{if(!OB.pending()&&$('secProduction')&&$('secProduction').offsetParent&&!ptMode&&!document.hidden){LRW(loadProdToday())}},15000);
 /* Κανάλι άμεσης ειδοποίησης (/events): ό,τι αλλάζει από άλλη οθόνη φαίνεται σε 1–2″. ΔΕΝ διακόπτει ανοιχτή φόρμα/πληκτρολόγηση/φύλλο, ΔΕΝ μετακινεί το scroll. Ξανασυνδέεται μόνο του (και με νέο token όταν λήξει). Εφεδρική ανανέωση ανά 15″. */
+/* B229: αυτόματες ανανεώσεις (ανά 5-15″ και από το /events): αν το νέο περιεχόμενο ενός πλαισίου είναι ΙΔΙΟ με το τωρινό, δεν ξαναγράφεται καθόλου (τίποτα δεν αναβοσβήνει, δεν χάνεται scroll/πάτημα). Ισχύει ΜΟΝΟ όσο τρέχει αυτόματη ανανέωση (LRW). */
+window.__LR=0;
+function LRW(p){__LR++;let d=()=>{__LR=Math.max(0,__LR-1)};try{return Promise.resolve(p).then(r=>{d();return r},e=>{d();throw e})}catch(e){d();throw e}}
+(function(){
+  const dsc=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');if(!dsc||!dsc.set)return;
+  Object.defineProperty(Element.prototype,'innerHTML',{configurable:true,enumerable:dsc.enumerable,get:dsc.get,set:function(v){
+    if(window.__LR>0&&typeof v==='string'&&this.nodeType===1&&!/^(SCRIPT|STYLE|TEXTAREA|SELECT)$/.test(this.tagName)){
+      try{let t=document.createElement(this.tagName);dsc.set.call(t,v);if(t.innerHTML===dsc.get.call(this))return}catch(e){}
+    }
+    dsc.set.call(this,v);
+  }});
+})();
 function liveBusyA(){
   if(document.hidden||OB.pending())return true;
   let ae=document.activeElement;if(ae&&/INPUT|SELECT|TEXTAREA/.test(ae.tagName))return true;
@@ -626,7 +639,7 @@ async function liveRefreshA(topics){
   if(topics&&topics.some(x=>['masters','settings','misc'].includes(x)))MATDESCA.load();
   if(liveABusy||liveBusyA())return;
   let has=(...k)=>!topics||k.some(x=>topics.includes(x));
-  liveABusy=true;
+  liveABusy=true;__LR++;
   try{
     let y=window.scrollY;
     if($('deltioPanel')&&$('deltioPanel').offsetParent&&has('attendance','masters','production','misc','settings'))await loadDeltioAndroid();
@@ -637,7 +650,7 @@ async function liveRefreshA(topics){
     if($('secMaterials')&&$('secMaterials').offsetParent&&mt.tab==='export'&&!mtDirty()&&has('misc','inventory','production'))await loadMatHist();
     if($('secMaterials')&&$('secMaterials').offsetParent&&mt.tab==='stock'&&has('misc','inventory','production'))await mtStockRender(true);   /* η ανοιχτή λεπτομέρεια (mt.whOpen) μένει */
     window.scrollTo(0,y);
-  }catch(e){}finally{liveABusy=false}
+  }catch(e){}finally{liveABusy=false;__LR=Math.max(0,__LR-1)}
 }
 /* Εμφάνιση περιγραφής υλικών (Επίσημη / Σύντομη) -- ρύθμιση στον server «Android (όλα τα κινητά)»: αντικαθιστά ΜΟΝΟ το ορατό κείμενο όταν ταιριάζει ακριβώς με όνομα υλικού που έχει σύντομη περιγραφή */
 // Σύγκριση ονομάτων υλικών: λατινικά γράμματα που μοιάζουν με ελληνικά (Α Β Ε Ζ Η Ι Κ Μ Ν Ο Ρ Τ Υ Χ) = το ίδιο γράμμα («ΙΝΟΧ» = «INOX»)· το «+» μένει σημαντικό. Δεν αλλάζει κανένα αποθηκευμένο όνομα.
@@ -726,7 +739,7 @@ function flMat(g){let n=g.categories.map(c=>{let o=flCat(c.category_id);return o
 try{let c=JSON.parse(localStorage.getItem('flCache1')||'null');if(c){flMedia=c.media||[];flHist=c.hist||flHist;flTH=c.th||[];if(!prodUnits.length)prodUnits=c.units||[];if(!prodEmps.length)prodEmps=c.emps||[]}}catch(e){}
 function flSaveCache(){try{localStorage.setItem('flCache1',JSON.stringify({media:flMedia,hist:flHist,th:flTH,units:prodUnits,emps:prodEmps}))}catch(e){}}
 async function flLoad(force){
-  if(flMedia.length||prodUnits.length)flRender();
+  if((flMedia.length||prodUnits.length)&&!(window.__LR>0&&force))flRender();   /* B229: στην αυτόματη ανανέωση δεν ζωγραφίζει δύο φορές */
   if(!force&&Date.now()-flLoadedAt<30000)return;
   try{
     if(!prodMastersLoaded){let [units,emps]=await Promise.all([api('/master/org-units'),api('/master/employees')]);androidApplyMasters(units,emps)}
@@ -737,6 +750,7 @@ async function flLoad(force){
     he.forEach(r=>{let w=String(r.work_date||'').slice(0,10)>=recent?3:1,u=r.org_unit_id,c=r.weee_category_id;(flHist.dc[u]=flHist.dc[u]||{})[c]=((flHist.dc[u]||{})[c]||0)+w;(flHist.cd[c]=flHist.cd[c]||{})[u]=((flHist.cd[c]||{})[u]||0)+w;flHist.cc[c]=(flHist.cc[c]||0)+w});
     flLoadedAt=Date.now();flSaveCache();
   }catch(err){if(flMedia.length&&prodUnits.length){$('prodMsg').className='muted';$('prodMsg').textContent='Χωρίς σύνδεση με τον server – εμφανίζεται η τελευταία γνωστή λίστα.'}else{$('prodMsg').className='error';$('prodMsg').textContent='Σφάλμα φόρτωσης: '+(err?.message||err)}}
+  {let sg=JSON.stringify([flMedia,flTH,flHist,prodUnits.length,prodEmps.length]);if(window.__LR>0&&sg===window.__flSig&&$('flowArea')&&$('flowArea').childElementCount)return;window.__flSig=sg}
   flRender();
 }
 function flOpt(attrs,title,sub,top){return `<button type="button" class="btn alt flOpt${top?' flTop':''}" ${attrs}>${top?'<span class="flTag">ΠΙΘΑΝΟ</span>':''}${esc(title)}${sub?`<small>${esc(sub)}</small>`:''}</button>`}
@@ -1001,6 +1015,7 @@ async function loadDeltioAndroid(){
   deltioDate=$('deltioDateInput').value;
   try{let [att,entries]=await Promise.all([api('/production/attendance/effective?date='+deltioDate),api(`/production/work-entries?start=${deltioDate}&end=${deltioDate}`)]);deltioAttendance=att;deltioEntries=entries}catch(err){}
   try{dlSched=await api('/settings/schedule')}catch(err){}
+  {let sg=JSON.stringify([deltioAttendance,deltioEntries,dlSched,deltioDate,prodUnits.length,prodEmps.length,Math.floor(Date.now()/60000)]);if(sg===window.__dlSig&&$('deltioSummary')&&$('deltioSummary').childElementCount)return;window.__dlSig=sg}   /* B229 */
   renderDeltioSummary();dlAfterLoad();
 }
 $('deltioDateInput').onchange=loadDeltioAndroid;
@@ -1536,7 +1551,7 @@ $('dlScrim').onclick=e=>{
   }
 };
 $('deltioEmpEditClose').onclick=async()=>{await deltioSaveEmpEditFields();$('deltioEmpEdit').classList.add('hidden');$('deltioPanel').classList.remove('hidden');loadDeltioAndroid()};
-setInterval(()=>{if(!OB.pending()&&$('deltioPanel')&&$('deltioPanel').offsetParent&&$('dlScrim').classList.contains('hidden')&&!document.hidden&&!($('dlMain').contains(document.activeElement)&&document.activeElement.tagName==='INPUT'))loadDeltioAndroid()},8000);
+setInterval(()=>{if(!OB.pending()&&$('deltioPanel')&&$('deltioPanel').offsetParent&&$('dlScrim').classList.contains('hidden')&&!document.hidden&&!($('dlMain').contains(document.activeElement)&&document.activeElement.tagName==='INPUT'))LRW(loadDeltioAndroid())},8000);
 // ================= ΥΛΙΚΑ: Εξαγωγή / Αποθήκη / Απογραφή =================
 let mt={tab:'export',catalog:null,w:null,openInv:[],nextCode:null,stock:null,count:null,countNew:false};
 const mtKg=n=>Number(n||0).toLocaleString('el-GR',{maximumFractionDigits:3}),mtNum=v=>{let x=Number(String(v??'').replace(',','.'));return Number.isFinite(x)?x:NaN};
@@ -1827,7 +1842,7 @@ document.querySelectorAll('.matStart').forEach(b=>{let o=b.onclick;b.onclick=ev=
   if(window.WeeeNative&&WeeeNative.hasServerBar&&WeeeNative.hasServerBar())$('net').style.display='none';
   // ONLINE = ό,τι έκανε το κουμπί SERVER (διεύθυνση server) όταν τρέχει μέσα στην εφαρμογή Android· στον browser ελέγχει τη σύνδεση
   $('net').onclick=()=>{if(window.WeeeNative&&WeeeNative.editServer)WeeeNative.editServer();else api('/health').then(()=>setNet(true)).catch(()=>setNet(false))};
-  window.setNet=function(on){$('net').classList.toggle('off',!on);$('netTxt').textContent=on?'SERVER':'OFFLINE'};
+  window.setNet=function(on){$('net').classList.toggle('off',!on);let t=on?'SERVER':'OFFLINE',e=$('netTxt');if(e.textContent!==t)e.textContent=t};   /* B229: δεν ξαναγράφεται ίδιο κείμενο (πυροδοτούσε ανακατάταξη των κουμπιών σε κάθε αίτημα) */
   window.addEventListener('online',()=>setNet(true));window.addEventListener('offline',()=>setNet(false));
   let _f=window.fetch.bind(window);window.fetch=function(){return _f.apply(null,arguments).then(r=>{setNet(true);return r},e=>{setNet(false);throw e})};
   $('refreshBtn').onclick=()=>{
@@ -4473,7 +4488,7 @@ html body #b30Sh #b30Msg:empty{display:none}
   let tm=0;const later=()=>{clearTimeout(tm);tm=setTimeout(load,400)};
   try{const _api=api;api=function(path,opt){const p=_api.apply(this,arguments);try{const m=String((opt&&opt.method)||'GET').toUpperCase(),pp=String(path);if(m!=='GET'&&pp.indexOf('/history/')<0&&pp.indexOf('/auth/')<0)Promise.resolve(p).then(later,()=>{})}catch(e){}return p}}catch(e){}
   D.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-b4s],#refreshBtn'))later()},true);
-  window.addEventListener('resize',place);setInterval(()=>{place();if(!D.hidden)load()},15000);
+  window.addEventListener('resize',place);setInterval(()=>{place();if(!D.hidden)LRW(load())},15000);
   const w=D.getElementById('who');if(w)new MutationObserver(()=>{place();later()}).observe(w,{childList:true,characterData:true,subtree:true});
   const n=D.getElementById('netTxt');if(n)new MutationObserver(place).observe(n,{childList:true,characterData:true,subtree:true});
   place();later();window.b84Place=place;
