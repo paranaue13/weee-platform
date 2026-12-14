@@ -4998,7 +4998,7 @@ async function dkOpen(kind,one){
   try{clearApiCache();let [m,h]=await Promise.all([api('/inventory/weee/media-with-stock'),dkHist()]),out=[],cats=prodState.cats||[];
     m.forEach(g=>g.categories.forEach(c=>{let ct=cats.find(k=>k.id===c.category_id);if(!ct||!isProducedWeeeCat(ct))return;
       out.push({id:(g.medium_id||'bulk')+'|'+c.category_id,mid:g.medium_id||null,tcode:g.medium_id?g.medium_type_code:'BULK',tname:g.medium_id?g.medium_type:'Χύμα',code:g.medium_id?g.medium_code:'Χύμα',cat:c.category_id,kg:Number(c.weight)||0})}));
-    let dp=deltioState.dp;if(!dp||dp.kind!=='new')return;dp.stk=out;dp.hist=h;dp.type=out.length?out[0].tcode:null;dkPaintNew()}
+    let dp=deltioState.dp;if(!dp||dp.kind!=='new')return;dp.stk=out;dp.hist=h;dp.type=null;dkPaintNew()}
   catch(e){let dp=deltioState.dp;if(dp){dp.stk=[];dp.err=e.message||String(e);dkPaintNew()}}
 }
 async function dkHist(){try{let d=new Date(deltioState.date+'T00:00:00'),s=new Date(d.getTime()-30*864e5),iso=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
@@ -5018,7 +5018,7 @@ function dkPaintNew(){let dp=deltioState.dp;if(!dp||dp.kind!=='new')return;
     sg=`<div class="dkLb" style="color:#1F7547">ΠΡΟΤΑΣΗ ΓΙΑ ΤΟ ΤΜΗΜΑ ΠΟΥ ΕΠΙΛΕΞΕΣ · τι παίρνει συνήθως</div>`+(ms.length?ms.map((x,n)=>`<div class="dkAv sg${dp.sel&&dp.sel.id===x.id?' on':''}" data-dks="${x.id}"><b>${esc(x.tname)} ${x.mid?esc(x.code):''}</b><span>${esc(dkCatName(x.cat))}</span><em>${n===0?'πιο συχνό':'συχνό'} · ${deltioKg(x.kg)} kg</em></div>`).join(''):'<div class="dkEm">Δεν υπάρχει ιστορικό ή διαθέσιμο μέσο για προτάσεις. Διάλεξε από παρακάτω.</div>')}
   let ty=types.map(t=>`<button type="button" class="dkMb${dp.type===t.c?' on':''}" data-dkt="${t.c}">${esc(t.n)}</button>`).join('');
   let bulk=dp.type==='BULK',av=(stk||[]).filter(x=>x.tcode===dp.type).map(x=>`<div class="dkAv${dp.sel&&dp.sel.id===x.id?' on':''}" data-dks="${x.id}"><b>${bulk?'Χύμα':esc(x.tname)+' '+esc(x.code)}</b><span>${esc(dkCatName(x.cat))}</span><em>${deltioKg(x.kg)} kg διαθέσιμα</em></div>`).join('');
-  let k3=stk===null?'<div class="dkEm">Φόρτωση…</div>':(av||'<div class="dkEm">Δεν υπάρχουν διαθέσιμα μέσα αυτού του τύπου.</div>');
+  let k3=stk===null?'<div class="dkEm">Φόρτωση…</div>':(!dp.type?'<div class="dkEm">Επίλεξε πρώτα τύπο μέσου.</div>':(av||'<div class="dkEm">Δεν υπάρχουν διαθέσιμα μέσα αυτού του τύπου.</div>'));
   let kgOk=!dp.sel||dp.kg===''||dkOk(dp);
   let k4=dp.sel?`<div class="dkRow"><div class="dkKgBox${kgOk?'':' bad'}" id="dkKgBox"><input type="number" step="0.001" min="0" id="dkKg" value="${esc(String(dp.kg))}"><span>kg</span></div><span style="font-size:12px;color:#6a7488">έως ${deltioKg(dp.sel.kg)} kg. Αν δώσεις λιγότερα, το υπόλοιπο μένει στην Αποθήκη ΑΗΗΕ.</span></div>`:'<div class="dkEm">Επίλεξε πρώτα μέσο.</div>';
   let emps=dp.unit?(prodState.employees||[]).filter(e=>e.active!==false&&!dkIsMgmt(e)&&(e.org_unit_ids||[]).includes(dp.unit)).sort((a,b)=>a.full_name.localeCompare(b.full_name,'el')):null;
