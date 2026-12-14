@@ -2245,7 +2245,7 @@ body.b4Deltio #flowBar{display:none!important}
   function cardsHtml(d){
     const x=dayInfo(d),T=x?x.types:{};
     const one=(t,name,v,tot)=>{const p=v.kg>0?v.sk/v.kg*100:0;
-      return `<div class="b6Card${tot?' tot':''}${(R.flt||'TOT')===t?' sel':''}" data-flt="${t}" role="button" tabindex="0" aria-pressed="${(R.flt||'TOT')===t}"><span class="ic">${ICN[t]}</span><b>${name}</b><span>${v.n} · ${kgS(v.kg)} kg</span><div class="b6Bar"><i style="width:${Math.min(100,p)}%"></i></div><small>Ταξ. ${pctS(p)}</small></div>`};
+      return `<div class="b6Card${tot?' tot':''}${(R.flt||'TOT')===t?' sel':''}" data-flt="${t}" role="button" tabindex="0" aria-pressed="${(R.flt||'TOT')===t}"><span class="ic">${ICN[t]}</span><b>${name}</b><span>${v.n||v.kg?`${v.n} · ${kgS(v.kg)} kg`:'-'}</span><div class="b6Bar"><i style="width:${Math.min(100,p)}%"></i></div><small${v.n||v.kg?'':' style="visibility:hidden"'}>Ταξινόμηση ${pctS(p)}</small></div>`};
     const vs=TYPES.map(([t])=>T[t]||{n:0,kg:0,sk:0}),tot=vs.reduce((a,v)=>({n:a.n+v.n,kg:a.kg+v.kg,sk:a.sk+v.sk}),{n:0,kg:0,sk:0});
     return '<div class="b6Cards">'+TYPES.map(([t,n],i)=>one(t,n,vs[i])).join('')+one('TOT','Σύνολο ημέρας',tot,true)+'</div>';
   }
@@ -4232,7 +4232,7 @@ html body #b30Sh .p39m .p39k3 button{height:46px!important;min-height:0!importan
     const body=(pr.length?`<div class="lb" style="margin:0">Μέσα με υλικό από την παραγωγή</div>`+pr.map(p=>`<button type="button" class="btn tile" data-a="pmed" data-id="${p.item_id}" style="height:${H}px;padding:2px 8px"><b>${esc(p.medium)}${p.medium_code?' · '+esc(p.medium_code):''} · ${kgf(p.kg)} kg</b><small>${esc(p.department)}</small></button>`).join(''):'')
      +`<div class="mdg" style="grid-template-columns:repeat(${fs.length},1fr)">${fs.map(x=>`<button type="button" class="btn md${x.form===X.form?' sel':''}" data-a="form" data-f="${x.form}" style="height:${H}px"${X.edit&&x.form!==X.form?' disabled':''}>${esc(x.label)}</button>`).join('')}</div>`
      +(bulk?'':`<div class="mdg" style="grid-template-columns:1fr 1fr"><button type="button" class="btn md${X.mode==='g'?' sel':''}" data-a="mode" data-m="g" style="height:${H}px">Μικτό</button><button type="button" class="btn md${X.mode==='n'?' sel':''}" data-a="mode" data-m="n" style="height:${H}px">Καθαρό</button></div>`)
-     +`<div class="fz">${fields}</div><div class="inf">${c.bad?'<span class="er">Το μικτό βάρος δεν ξεπερνά το απόβαρο.</span>':(X.err?'<span class="er">'+esc(X.err)+'</span>':'')}</div>`
+     +`<div class="fz">${fields}</div><div class="inf${!c.bad&&!X.err&&f&&c.g>0&&c.net>0?' hs':''}">${c.bad?'<span class="er">Το μικτό βάρος δεν ξεπερνά το απόβαρο.</span>':(X.err?'<span class="er">'+esc(X.err)+'</span>':(f&&c.g>0&&c.net>0?`<div class="smz"><div><b>${esc(f.label)}${code?' · '+esc(code):''}</b>${bulk?'':`<small>Απόβαρο ${kgf(c.t)} kg · Μικτό ${kgf(X.mode==='g'?c.g:c.g+c.t)} kg</small>`}</div><em>${kgf(c.net)} kg</em></div>`:''))}</div>`
      +`<div class="kg" style="grid-template-rows:repeat(4,${H}px)">${['1','2','3','4','5','6','7','8','9',',','0','⌫'].map(k=>`<button type="button" class="btn" data-a="key" data-k="${k}">${kpL(k)}</button>`).join('')}</div>`
      ;
     const acts=`<div class="acts" style="height:${H}px"><button type="button" class="aw btn" data-a="close" style="color:#A52A22">Άκυρο</button><button type="button" class="a3" data-a="go"${c.ok?'':' disabled'}>${X.edit?'Αλλαγή':'Εξαγωγή'}</button></div>`;
@@ -4552,15 +4552,57 @@ html body #b30Sh #b30Msg:empty{display:none}
     let d;try{d=await api('/inventory/weee/media-remaining?official_code='+encodeURIComponent(r.official_code)+'&end='+end)}catch(e){ov.innerHTML='<div class="d"><div class="b111Hd"><button type="button" class="p39bk" data-b111x="1">‹ Πίσω</button></div><div class="error" style="margin-top:12px">Σφάλμα φόρτωσης: '+E(e&&e.message||e)+'</div></div>';return}
     cur.media=d.media||[];paintPopup();
   }
+  const today=()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0')};
+  const hd=(back,h1,h2,right)=>'<div class="b111Hd"><button type="button" class="p39bk" '+back+'>‹ Πίσω</button>'+(right?'<div class="t">'+h1+'</div><div class="k">'+right+'</div>':'<div class="b232T"><div class="t">'+h1+'</div>'+(h2?'<div class="s">'+h2+'</div>':'')+'</div>')+'</div>';
+  const mname=()=>{const x=cur.sel>=0?cur.media[cur.sel]:null;return x?x.type+' · '+x.code:'Χύμα'};
   function paintPopup(){
-    if(!cur)return;const r=cur.row,m=cur.media,total=Number(r.current_stock),sum=m.reduce((a,x)=>a+Number(x.kg||0),0),bulk=Math.round((total-sum)*1000)/1000;
+    if(!cur)return;const r=cur.row,m=cur.media,total=Number(r.current_stock),nm=E(r.her_description||r.description);
+    if(cur.step==='dep'){
+      const us=(typeof prodUnits!=='undefined'?prodUnits:[]).slice().sort((a,b)=>(a.sort_order||0)-(b.sort_order||0));
+      ov.innerHTML='<div class="d">'+hd('data-b111bk="1"','Επιλογή τμήματος',nm+' · '+E(mname())+' · '+num(cur.kg||0)+' kg')+'<div class="p39l">Τμήμα</div><div class="b232g">'+us.map(u=>'<button type="button" class="b232b" data-b111d="'+E(u.id)+'">'+E(u.name_el||u.code)+'</button>').join('')+'</div>'+(cur.err?'<div class="error" style="margin-top:10px">'+E(cur.err)+'</div>':'')+'</div>';
+      ov.hidden=false;return}
+    if(cur.step==='cf'){
+      const u=(typeof prodUnits!=='undefined'?prodUnits:[]).find(x=>x.id===cur.dep),ws=(typeof prodEmps!=='undefined'?prodEmps:[]).filter(e=>(e.org_unit_ids||[]).includes(cur.dep)).sort((a,b)=>a.full_name.localeCompare(b.full_name,'el')),hr=x=>{const v=(cur.hours||{})[x];return v==null?'':Math.floor(v/60)+'ω '+String(v%60).padStart(2,'0')+'λ'},w=ws.find(e=>e.id===cur.who);
+      const d=today().split('-').reverse().join('/');
+      ov.innerHTML='<div class="d">'+hd('data-b111bk="1"','Επιβεβαίωση','Έλεγξε και στείλε σε παραγωγή')+'<div class="b232sm"><div><span>Τμήμα</span><b>'+E(u?(u.name_el||u.code):'')+'</b></div><div><span>Ημερομηνία</span><b>'+d+'</b></div><div><span>Μέσο</span><b>'+E(mname())+'</b></div><div><span>Υλικό</span><b>'+nm+'</b></div><div><span>Για</span><b>'+(w?E(w.full_name):'Όλο το τμήμα')+'</b></div><div><span>Βάρος</span><b class="big">'+num(cur.kg)+' kg</b></div></div>'
+        +'<div class="p39l">Εργαζόμενοι · σε ποιον πάει η λήψη</div><div class="b111M tap b232w'+(!cur.who?' on':'')+'" data-b111w=""><span><b>Όλο το τμήμα</b><br><small>Χωρίς συγκεκριμένο εργαζόμενο</small></span></div>'+ws.map(e=>'<div class="b111M tap b232w'+(cur.who===e.id?' on':'')+'" data-b111w="'+E(e.id)+'"><span><b>'+E(e.full_name)+'</b></span><span class="kg">'+hr(e.id)+'</span></div>').join('')
+        +(cur.err?'<div class="error" style="margin-top:10px">'+E(cur.err)+'</div>':'')+'<button type="button" class="b232go" data-b111go="1"'+(busy?' disabled':'')+'>Αποστολή σε παραγωγή</button></div>';
+      ov.hidden=false;return}
+    const sum=m.reduce((a,x)=>a+Number(x.kg||0),0),bulk=Math.round((total-sum)*1000)/1000;
     const types={},order=[];m.forEach(x=>{if(!(x.type in types)){types[x.type]=0;order.push(x.type)}types[x.type]++});
-    ov.innerHTML='<div class="d"><div class="b111Hd"><button type="button" class="p39bk" data-b111x="1">‹ Πίσω</button><div class="t">'+E(r.her_description||r.description)+'</div><div class="k">'+num(total)+' kg</div></div>'
+    ov.innerHTML='<div class="d"><div class="b111Hd"><button type="button" class="p39bk" data-b111x="1">‹ Πίσω</button><div class="t">'+nm+'</div><div class="k">'+num(total)+' kg</div></div>'
       +'<div class="b111N">'+m.length+(m.length===1?' μέσο':' μέσα')+'</div>'+(order.length?'<div class="b111Ty">'+order.map(t=>E(t)+': '+types[t]).join(' · ')+'</div>':'')
-      +m.map((x,i)=>'<div class="b111M tap" data-b111m2="'+i+'"><span>'+E(x.type)+' · '+E(x.code)+'</span>'+(x.full?'<span class="pl">Γεμάτο</span>':'')+'<span class="kg">'+num(x.kg)+' kg</span></div>').join('')
-      +(bulk>0.0005?'<div class="b111M"><span>Χύμα</span><span class="kg">'+num(bulk)+' kg</span></div>':'')+'</div>';
+      +m.map((x,i)=>'<div class="b111M tap" data-b111m2="'+i+'"><span>'+E(x.type)+' · '+E(x.code)+'</span>'+(x.full?'<span class="pl">Γεμάτο</span>':'')+'<span class="kg">'+num(x.kg)+' kg &nbsp;›</span></div>').join('')
+      +(bulk>0.0005?'<div class="b111M tap" data-b111m2="-1" data-kg="'+bulk+'"><span>Χύμα</span><span class="kg">'+num(bulk)+' kg &nbsp;›</span></div>':'')+'</div>';
     ov.hidden=false;
   }
+  async function pickMed(i){
+    if(!cur||busy)return;cur.sel=i;cur.err='';cur.who='';const x=i>=0?cur.media[i]:null;
+    const r=cur.row,total=Number(r.current_stock),sum=cur.media.reduce((a,y)=>a+Number(y.kg||0),0);
+    cur.kg=x?Number(x.kg):Math.round((total-sum)*1000)/1000;cur.step='dep';paintPopup();
+  }
+  async function pickDep(id){
+    if(!cur||busy)return;cur.dep=id;cur.err='';cur.who='';
+    try{cur.hours={};const a=await api('/production/attendance/effective?date='+today());a.forEach(x=>{cur.hours[x.employee_id]=x.net_minutes})}catch(e){}
+    cur.step='cf';paintPopup();
+  }
+  async function sendProd(){
+    if(!cur||busy)return;busy=true;cur.err='';paintPopup();
+    try{
+      const r=cur.row,mid=cur.sel>=0?cur.media[cur.sel].medium_id:null;
+      const d=await api('/inventory/weee/category/'+r.id+'/positions'),g=(d.positions||[]).find(p=>(p.medium_id||null)===(mid||null));
+      if(!g)throw new Error('Το μέσο δεν έχει πλέον διαθέσιμο απόθεμα για αυτό το υλικό');
+      const kg=Number(g.net_weight);if(!(kg>0))throw new Error('Δεν υπάρχει διαθέσιμο απόθεμα');
+      const items=g.lots.map(l=>({stock_lot_id:l.lot_id,weight:null}));
+      const now=new Date(),t=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+':'+String(now.getSeconds()).padStart(2,'0');
+      const emp=(typeof prodEmps!=='undefined'?prodEmps:[]).find(e=>e.id===cur.who);
+      await api('/production/transfers',{method:'POST',body:JSON.stringify({destination_org_unit_id:cur.dep,items,notes:emp?('Χειριστής: '+emp.full_name):null,work_entry:{work_date:today()+'T'+t,employee_id:cur.who||null,weee_category_id:r.id,weight_kg:kg,source:'ANDROID'}})});
+      const u=(typeof prodUnits!=='undefined'?prodUnits:[]).find(x=>x.id===cur.dep);
+      closeAll();busy=false;toast('Στάλθηκε σε παραγωγή · '+(u?(u.name_el||u.code):''));
+      try{await procRender(true)}catch(e){}
+    }catch(e){busy=false;if(cur){cur.err=e&&e.message||String(e);paintPopup()}}
+  }
+  function toast(m){let t=D.getElementById('b232Toast');if(!t){t=D.createElement('div');t.id='b232Toast';D.body.appendChild(t)}t.textContent=m;t.hidden=false;clearTimeout(t._t);t._t=setTimeout(()=>{t.hidden=true},2500)}
   function askFull(i){
     const x=cur&&cur.media[i];if(!x)return;const nm=x.type+' · '+x.code;
     cf.innerHTML='<div class="d"><div class="q">'+(x.full?'Να αφαιρεθεί από το μέσο '+E(nm)+' η ένδειξη γεμάτο;':'Να αλλάξει η ένδειξη του μέσου '+E(nm)+' σε γεμάτο;')+'</div><div class="a"><button type="button" class="c" data-b111n="1">Άκυρο</button><button type="button" class="g" data-b111ok="'+i+'">Επιβεβαίωση</button></div></div>';cf.hidden=false;
@@ -4574,9 +4616,9 @@ html body #b30Sh #b30Msg:empty{display:none}
   D.addEventListener('click',e=>{
     const t=e.target;if(!t.closest)return;
     const m=t.closest('[data-b111m]');if(m&&D.getElementById('matArea')&&D.getElementById('matArea').contains(m)){const k=m.dataset.b111m;if(k===mode)return;mode=k;if(typeof mtStockRender==='function')mtStockRender();return}
-    const c=t.closest('[data-b111c]');if(c){cur={row:rows[+c.dataset.b111c],media:[]};ov.innerHTML='<div class="d"><div class="muted">Φόρτωση…</div></div>';ov.hidden=false;loadPopup();return}
+    const c=t.closest('[data-b111c]');if(c){cur={row:rows[+c.dataset.b111c],media:[],step:'list'};ov.innerHTML='<div class="d"><div class="muted">Φόρτωση…</div></div>';ov.hidden=false;loadPopup();return}
     if(cf.contains(t)||t===cf){const ok=t.closest('[data-b111ok]');if(ok){doFull(+ok.dataset.b111ok);return}if(t===cf||t.closest('[data-b111n]')){cf.hidden=true;cf.innerHTML=''}return}
-    if(ov.contains(t)||t===ov){if(t.closest('[data-b111x]')||t===ov){closeAll();return}const mm=t.closest('[data-b111m2]');if(mm){askFull(+mm.dataset.b111m2)}return}
+    if(ov.contains(t)||t===ov){if(t.closest('[data-b111x]')||t===ov){closeAll();return}if(t.closest('[data-b111bk]')){if(cur){cur.err='';cur.step=cur.step==='cf'?'dep':'list';paintPopup()}return}const mm=t.closest('[data-b111m2]');if(mm){pickMed(+mm.dataset.b111m2);return}const dd=t.closest('[data-b111d]');if(dd){pickDep(dd.dataset.b111d);return}const ww=t.closest('[data-b111w]');if(ww&&cur){cur.who=ww.dataset.b111w;paintPopup();return}if(t.closest('[data-b111go]')){sendProd()}return}
     if(t.closest('[data-b4s]'))closeAll();
   },true);
   D.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
@@ -4781,5 +4823,28 @@ html body #app .b6Card[data-flt="CONTAINER"] .ic{background:var(--zi-cont) cente
 html body #app .b6Card[data-flt="CURTAIN_TRAILER"] .ic{background:var(--zi-truck) center/contain no-repeat!important;border-radius:0!important}html body #app .b6Card[data-flt="CURTAIN_TRAILER"] .ic svg{display:none!important}
 html body #app .b6Card[data-flt="SMALL_POINTS"] .ic{background:var(--zi-small) center/contain no-repeat!important;border-radius:0!important}html body #app .b6Card[data-flt="SMALL_POINTS"] .ic svg{display:none!important}
 html body #app .b6Card[data-flt="TOT"] .ic{background:var(--zi-sigma) center/contain no-repeat!important;border-radius:0!important}html body #app .b6Card[data-flt="TOT"] .ic svg{display:none!important}
+</style>
+<style id="b232Css">html body #app .p39l,html body .p39l{position:relative;padding:8px 12px;margin:10px 0 6px!important;background:linear-gradient(#DCE4E8,#EDF1F3)!important;border-radius:8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 2px 4px rgba(52,86,104,.25);color:#1a1a1a!important;font-size:15px;font-weight:700}</style>
+<style id="b232Css2">
+#b111Ov .b232T{min-width:0}#b111Ov .b232T .t{font-size:19px;font-weight:700}#b111Ov .b232T .s{font-size:14px;color:#5B6670;margin-top:2px}
+#b111Ov .b232g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#b111Ov .b232b{font:inherit;min-height:62px;padding:8px;font-size:16px;font-weight:700;color:#14222B;text-align:center;background:linear-gradient(#fff,#F6F6F4);border:1px solid #E3E0D8;border-bottom:2px solid #DDD6C8;border-radius:6px;cursor:pointer}
+#b111Ov .b232sm{border:1px solid #E3E0D8;border-radius:6px;padding:4px 14px;margin:12px 0 6px}#b111Ov .b232sm>div{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid #EEE;font-size:15px;color:#666}#b111Ov .b232sm>div:first-child{border:0}#b111Ov .b232sm b{color:#111}#b111Ov .b232sm b.big{color:#1F7A4A;font-size:20px}
+#b111Ov .b232w{height:auto;min-height:46px;padding-top:8px;padding-bottom:8px}#b111Ov .b232w small{color:#5B6670;font-size:13px}
+#b111Ov .b232w.on{background:#DEE8E8;box-shadow:inset 0 0 0 1px #0E4A57}
+#b111Ov .b232go{display:flex;align-items:center;justify-content:center;width:100%;height:58px;margin:14px 0 4px;font:inherit;font-size:18px;font-weight:700;color:#fff;background:#1F7A4A;border:0;border-radius:6px;cursor:pointer}#b111Ov .b232go:disabled{opacity:.5}
+#b232Toast{width:max-content;max-width:90%;text-align:center;position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:400;background:#1F7A4A;color:#fff;padding:12px 20px;border-radius:8px;font-size:16px;font-weight:700}#b232Toast[hidden]{display:none}
+</style>
+<style id="b232Css3">
+#p49Ov .inf.hs{flex:none;margin:0}
+#p49Ov .smz{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#E4F1E6;border:2px solid #2E7D4F;border-radius:8px;padding:3px 12px;box-sizing:border-box}
+#p49Ov .smz b{display:block;font-size:15px;line-height:17px;color:#14222B}#p49Ov .smz small{display:block;white-space:nowrap;font-size:12.5px;line-height:15px;color:#444}
+#p49Ov .smz em{font-style:normal;font-weight:700;font-size:18px;color:#1F6E3E;white-space:nowrap}
+#p49Ov .mo{padding-bottom:18px}
+#p49Ov .bd{padding-bottom:4px}
+#p49Ov .mo>.acts{margin-bottom:2px}
+#p49Ov .mo.auto .acts,#p49Ev .mo.auto .acts{height:auto!important;min-height:50px}
+#p49Ov .mo.auto .acts button,#p49Ev .mo.auto .acts button{min-height:50px}
+#p49Ov .mo.auto .bd,#p49Ev .mo.auto .bd{padding-bottom:4px}
 </style>
 </body></html>
