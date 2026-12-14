@@ -5883,7 +5883,7 @@ def production_recycling_report(month:str=Query(pattern=r'^\d{4}-\d{2}$'), fmt:s
     tmp=NamedTemporaryFile(delete=False,suffix='.xlsx');tmp.close();wb.save(tmp.name)
     if fmt=='pdf':
         from .xlsx_pdf import xlsx_to_pdf
-        pdf=NamedTemporaryFile(delete=False,suffix='.pdf');pdf.close();xlsx_to_pdf(tmp.name,pdf.name);os.unlink(tmp.name)
+        pdf=NamedTemporaryFile(delete=False,suffix='.pdf');pdf.close();xlsx_to_pdf(tmp.name,pdf.name,font='calibri');os.unlink(tmp.name)
         fname=fname[:-5]+'.pdf';archive_export_copy(db,pdf.name,fname,start.date(),None)
         return FileResponse(pdf.name,media_type='application/pdf',filename=fname,background=BackgroundTask(os.unlink,pdf.name))
     from .xlsx_cache import add_cached_values; add_cached_values(tmp.name)

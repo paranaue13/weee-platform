@@ -16,8 +16,19 @@ _THEME = ["FFFFFF", "000000", "E7E6E6", "44546A", "4472C4", "ED7D31", "A5A5A5", 
 _FONT = None
 
 
-def _fonts():
+def _fonts(family=None):
     global _FONT
+    if family == "calibri":     # όπως στο Excel: Calibri (αν υπάρχει στο σύστημα)
+        from reportlab.pdfbase import pdfmetrics
+        from reportlab.pdfbase.ttfonts import TTFont
+        d = "C:/Windows/Fonts/"
+        if os.path.exists(d + "calibri.ttf"):
+            try:
+                pdfmetrics.registerFont(TTFont("XPCal", d + "calibri.ttf"))
+                pdfmetrics.registerFont(TTFont("XPCalB", d + "calibrib.ttf" if os.path.exists(d + "calibrib.ttf") else d + "calibri.ttf"))
+                return ("XPCal", "XPCalB")
+            except Exception:
+                pass
     if _FONT:
         return _FONT
     from reportlab.pdfbase import pdfmetrics
@@ -288,13 +299,14 @@ def _bbox(ws):
     return 1, 1, r2, c2
 
 
-def xlsx_to_pdf(xlsx_path: str, pdf_path: str) -> None:
+def xlsx_to_pdf(xlsx_path: str, pdf_path: str, font: str | None = None) -> None:
     from reportlab.lib.pagesizes import A4, landscape
     from reportlab.lib.utils import simpleSplit
     from reportlab.lib.colors import HexColor
     from reportlab.pdfgen import canvas
 
-    reg, bold = _fonts()
+    reg, bold = _fonts(font)
+    fscale = 1.05 if reg == "XPCal" else 0.78
     wb = load_workbook(xlsx_path)
     ev = _Eval(wb)
     cv = canvas.Canvas(pdf_path)
@@ -390,6 +402,23 @@ def xlsx_to_pdf(xlsx_path: str, pdf_path: str) -> None:
                             x, y, w, hh = rect_of(r, c)
                             cv.setFillColor(HexColor("#" + col))
                             cv.rect(x, y, w, hh, stroke=0, fill=1)
+                    elif cell.fill is not None and cell.fill.fill_type in ("gray0625", "gray125", "lightGray", "mediumGray", "darkGray", "lightUp", "lightDown", "lightGrid", "lightTrellis"):
+                        # γραμμοσκίαση (π.χ. «γκρι τελίτσες» σε κελιά που δεν συμπληρώνονται): πυκνό πλέγμα από μικρές τελείες
+                        x, y, w, hh = rect_of(r, c)
+                        cv.saveState()
+                        pp = cv.beginPath()
+                        pp.rect(x, y, w, hh)
+                        cv.clipPath(pp, stroke=0, fill=0)
+                        cv.setFillColor(HexColor("#" + (_rgb(cell.fill.fgColor, "808080") or "808080")))
+                        step = 1.6 if cell.fill.fill_type in ("gray0625", "gray125") else 2.4
+                        yy = y + step / 2
+                        while yy < y + hh:
+                            xx = x + step / 2
+                            while xx < x + w:
+                                cv.rect(xx, yy, 0.5, 0.5, stroke=0, fill=1)
+                                xx += step
+                            yy += step
+                        cv.restoreState()
             ovl = set()  # κελιά πάνω από τα οποία «χύνεται» κείμενο γειτονικού κελιού (δεν σχεδιάζεται το όριο ανάμεσα)
             # 2) κείμενο
             for r in chunk:
@@ -406,7 +435,7 @@ def xlsx_to_pdf(xlsx_path: str, pdf_path: str) -> None:
                         continue
                     x, y, w, hh = rect_of(r, c)
                     f = cell.font
-                    size = float(f.sz or 11) * 0.78
+                    size = float(f.sz or 11) * fscale
                     fname = bold if f.b else reg
                     fcol = _rgb(f.color, "000000") or "000000"
                     al = cell.alignment
@@ -489,8 +518,11 @@ def xlsx_to_pdf(xlsx_path: str, pdf_path: str) -> None:
                             continue
                         if sd is not None and sd.style:
                             cv.setStrokeColor(HexColor("#" + (_rgb(sd.color, "000000") or "000000")))
-                            cv.setLineWidth({"thin": 0.5, "hair": 0.3, "medium": 1.1, "thick": 1.6, "double": 1.2}.get(sd.style, 0.5))
+                            cv.setLineWidth({"thin": 0.5, "hair": 0.3, "medium": 1.1, "thick": 1.6, "double": 1.2, "dashed": 0.5, "dotted": 0.5, "dashDot": 0.5, "dashDotDot": 0.5, "slantDashDot": 0.6, "mediumDashed": 1.0, "mediumDashDot": 1.0, "mediumDashDotDot": 1.0}.get(sd.style, 0.5))
+                            dash = {"dashed": [3, 1.6], "mediumDashed": [3, 1.6], "dotted": [0.7, 0.9], "hair": [0.5, 0.5], "dashDot": [3, 1.2, 0.7, 1.2], "mediumDashDot": [3, 1.2, 0.7, 1.2], "slantDashDot": [3, 1.2, 0.7, 1.2], "dashDotDot": [3, 1, 0.7, 1, 0.7, 1], "mediumDashDotDot": [3, 1, 0.7, 1, 0.7, 1]}.get(sd.style)
+                            cv.setDash(dash) if dash else cv.setDash()
                             cv.line(xa, ya, xb, yb)
+                            cv.setDash()
             cv.restoreState()
             cv.showPage()
             pages += 1
