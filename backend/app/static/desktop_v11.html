@@ -7898,7 +7898,7 @@ document.addEventListener('click',e=>{document.querySelectorAll('.receiptMoreMen
     pair.forEach(t=>t.style.tableLayout='fixed');
     for(const k in stockAdj)delete stockAdj[k];
     let S=Math.max(...pair.map(stockColsSum)),wrap=table.parentElement,avail=0;
-    if(wrap&&table.offsetParent)avail=(wrap.clientWidth-2)*stockScale(wrap)/stockScale(table);   /* -2px: να μένει ορατό το δεξί περίγραμμα του πλαισίου (και με κλασματικό ζουμ) */
+    if(wrap&&table.offsetParent)avail=wrap.clientWidth*stockScale(wrap)/stockScale(table);
     // B223: αν οι στήλες (αποθηκευμένα πλάτη/περιεχόμενο) ξεπερνούν το πλαίσιο, στενεύουν αναλογικά οι στήλες που έχουν περιθώριο (ποτέ κάτω από το περιεχόμενό τους) ώστε ο πίνακας να χωράει με ορατό δεξί περιθώριο
     if(avail>0&&S>avail+0.5){
       let src=pair.map(t=>({t,s:stockColsSum(t)})).sort((x,y)=>y.s-x.s)[0].t,room={},tot=0;
@@ -17165,6 +17165,22 @@ html body #app #metrics .b110C b{margin:2px 0 0!important;padding:0!important;tr
 </style>
 <script id="b220Js">/* B220: the 1px helper scroll of B211 never moves the page */
 (function(){var c=document.querySelector(".main>.content");if(!c)return;c.addEventListener("scroll",function(){if(c.scrollTop>0&&c.scrollHeight-c.clientHeight<=2)c.scrollTop=0},{passive:true})})();
+</script>
+<style id="b226Css">html body #weee .sectionTableWrap.wkStuck table>thead>tr:first-child>th{border-radius:0!important}</style>
+<script id="b226Js">
+/* B226: όταν η κεφαλίδα του πίνακα Αποθήκης ΑΗΗΕ είναι «κολλημένη» (έχει φύγει από τη φυσική της θέση), οι γωνίες της γίνονται τετράγωνες ώστε να μη φαίνεται λευκό από τις γραμμές που περνούν από κάτω */
+(function(){
+  let raf=0;
+  function upd(){raf=0;document.querySelectorAll('#weee .sectionTableWrap').forEach(w=>{
+    if(!w.offsetParent){w.classList.remove('wkStuck');return}
+    const th=w.querySelector('thead th');if(!th)return;
+    const stuck=th.getBoundingClientRect().top>w.getBoundingClientRect().top+3;
+    if(w.classList.contains('wkStuck')!==stuck)w.classList.toggle('wkStuck',stuck);
+  })}
+  function q(){if(!raf)raf=requestAnimationFrame(upd)}
+  document.addEventListener('scroll',q,{capture:true,passive:true});
+  window.addEventListener('resize',q);
+})();
 </script>
 <script id="b219Js">
 /* B219 · Επαναφορά κρυμμένων στηλών/γραμμών από το «Προβολή ▾»: μενού με τικ (τικαρισμένο = εμφανίζεται), ο αριθμός των κρυμμένων δίπλα στο κουμπί. Οι κουκκίδες «+» στις κεφαλίδες δεν υπάρχουν πια. Η απόκρυψη γίνεται όπως πριν (δεξί κλικ στην κεφαλίδα/γραμμή). */
