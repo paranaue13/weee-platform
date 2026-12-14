@@ -373,7 +373,7 @@ _READ_CACHE_PATHS = {"/receipts", "/sorting/review-queue", "/production/material
     "/mat/label-maps/effective", "/reports/inventory-count", "/master/weee-display", "/master/container-registry", "/master/containers",
     "/master/organizations", "/master/employees", "/master/org-units", "/master/media", "/master/medium-types", "/inventory/weee-dashboard",
     "/inventory/ready-materials", "/inventory/material-corrections", "/production/work-entries", "/dashboard/operations",
-    "/materials/short-names", "/settings/material-desc", "/integrations/electrocycle/orders"}
+    "/materials/short-names", "/settings/material-desc", "/integrations/electrocycle/orders", "/inventory/weee/media-with-stock", "/mat/commercial-names", "/loading/orders"}
 _RC: dict = {}
 _RC_TTL = 60.0; _RC_MAX_ITEMS = 120; _RC_MAX_BYTES = 12 * 1024 * 1024
 
@@ -4808,7 +4808,8 @@ def weee_dashboard(month:str|None=Query(default=None,pattern=r'^\d{4}-\d{2}$'), 
     # consumption of WEEE (historical Excel, Android forklift or Windows).
     opening={}; current={}; outgoing={}
     processed_opening={}; processed_period={}; processed_period_hermes={}
-    prod_rows=db.scalars(select(ProductionWorkEntry).where(ProductionWorkEntry.active==True,ProductionWorkEntry.work_date<end)).all()
+    _all_pe=db.scalars(select(ProductionWorkEntry).where(ProductionWorkEntry.active==True)).all()   # B228: μία φόρτωση αντί για δύο
+    prod_rows=[pe for pe in _all_pe if pe.work_date is not None and pe.work_date<end]
     for pe in prod_rows:
         w=float(pe.weight_kg or 0); cid=pe.weee_category_id
         if pe.work_date<start: processed_opening[cid]=processed_opening.get(cid,0)+w
@@ -4824,7 +4825,8 @@ def weee_dashboard(month:str|None=Query(default=None,pattern=r'^\d{4}-\d{2}$'), 
         if ce.work_date<start: processed_opening[cid]=processed_opening.get(cid,0)+w
         else: processed_period[cid]=processed_period.get(cid,0)+w
     # One joined query instead of thousands of db.get() calls: critical for date-to-date navigation speed.
-    movements=db.execute(select(StockMovement,WEEEStockLot,InboundTrip).join(WEEEStockLot,StockMovement.lot_id==WEEEStockLot.id).join(InboundLoad,WEEEStockLot.inbound_load_id==InboundLoad.id).join(InboundTrip,InboundLoad.trip_id==InboundTrip.id).where(StockMovement.domain=='WEEE',StockMovement.created_at<end,InboundTrip.deleted_at.is_(None)).order_by(StockMovement.created_at)).all()
+    all_movements=db.execute(select(StockMovement,WEEEStockLot,InboundTrip).join(WEEEStockLot,StockMovement.lot_id==WEEEStockLot.id).join(InboundLoad,WEEEStockLot.inbound_load_id==InboundLoad.id).join(InboundTrip,InboundLoad.trip_id==InboundTrip.id).where(StockMovement.domain=='WEEE',InboundTrip.deleted_at.is_(None))).all()   # B228: φορτώνεται ΜΙΑ φορά και φιλτράρεται στη μνήμη
+    movements=sorted((r for r in all_movements if r[0].created_at is not None and r[0].created_at<end),key=lambda r:r[0].created_at)
     # Μεταφορά προς παραγωγή: η εγγραφή παραγωγής (στήλη «Επεξεργασία») είναι η αφαίρεση του καθολικού. Η κίνηση TO_PRODUCTION/CANCEL της ίδιας μεταφοράς
     # δεν ξαναμετράει (αλλιώς αφαιρούσε ΔΙΠΛΑ). Στα μέσα συλλογής (physical, ανά μερίδιο) συνεχίζει να μετράει.
     _dup_tr=set(db.scalars(select(ProductionWorkEntry.transfer_id).where(ProductionWorkEntry.transfer_id.is_not(None)).distinct()).all())
@@ -4864,7 +4866,7 @@ def weee_dashboard(month:str|None=Query(default=None,pattern=r'^\d{4}-\d{2}$'), 
         fam=family_of[c.id]
         documented_opening_family[fam]=documented_opening_family.get(fam,0.0)+documented_opening.get(c.code,0.0)
     carry_in={}; undocumented_gap_family={}
-    all_movements=db.execute(select(StockMovement,WEEEStockLot,InboundTrip).join(WEEEStockLot,StockMovement.lot_id==WEEEStockLot.id).join(InboundLoad,WEEEStockLot.inbound_load_id==InboundLoad.id).join(InboundTrip,InboundLoad.trip_id==InboundTrip.id).where(StockMovement.domain=='WEEE',InboundTrip.deleted_at.is_(None))).all()
+    pass
     events={}
     for mv,lot,trip in all_movements:
         if _dup(mv): continue
@@ -4872,7 +4874,7 @@ def weee_dashboard(month:str|None=Query(default=None,pattern=r'^\d{4}-\d{2}$'), 
         delta=_mv_sign(mv.movement_type)*float(mv.weight or 0)
         fam=family_of.get(lot.weee_category_id,lot.weee_category_id)
         events.setdefault(fam,[]).append((event_at,delta))
-    for pe in db.scalars(select(ProductionWorkEntry).where(ProductionWorkEntry.active==True)).all():
+    for pe in _all_pe:
         fam=family_of.get(pe.weee_category_id,pe.weee_category_id)
         events.setdefault(fam,[]).append((pe.work_date,-float(pe.weight_kg or 0)))
     for _cid,_wd,_w in _lotless_ship:
@@ -4926,7 +4928,7 @@ def weee_dashboard(month:str|None=Query(default=None,pattern=r'^\d{4}-\d{2}$'), 
     show_types=sorted([t for t in db.scalars(select(CollectionMediumType)).all() if t.active and t.code!='BULK' and (t.usage or 'BOTH')!='OUT'],key=lambda t:(_order.index(t.code) if t.code in _order else 90,t.name_el))
     show_ids={t.id for t in show_types}
     med_sum={}
-    for mv,lot,trip in db.execute(select(StockMovement,WEEEStockLot,InboundTrip).join(WEEEStockLot,StockMovement.lot_id==WEEEStockLot.id).join(InboundLoad,WEEEStockLot.inbound_load_id==InboundLoad.id).join(InboundTrip,InboundLoad.trip_id==InboundTrip.id).where(StockMovement.domain=='WEEE',WEEEStockLot.collection_medium_id.is_not(None),InboundTrip.deleted_at.is_(None))).all():
+    for mv,lot,trip in [r for r in all_movements if r[1].collection_medium_id is not None]:
         tid=med_type_of.get(lot.collection_medium_id)
         if tid not in show_ids or lot.weee_category_id not in family_of: continue
         ev=trip.receipt_date if mv.movement_type=='SORTING_IN' else mv.created_at
