@@ -620,9 +620,11 @@ window.__LR=0;
 function LRW(p){__LR++;let d=()=>{__LR=Math.max(0,__LR-1)};try{return Promise.resolve(p).then(r=>{d();return r},e=>{d();throw e})}catch(e){d();throw e}}
 (function(){
   const dsc=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');if(!dsc||!dsc.set)return;
+  const last=new WeakMap();   /* το τελευταίο HTML που γράφτηκε σε κάθε στοιχείο (πριν τις μετέπειτα διακοσμήσεις/μεγέθη) */
   Object.defineProperty(Element.prototype,'innerHTML',{configurable:true,enumerable:dsc.enumerable,get:dsc.get,set:function(v){
-    if(window.__LR>0&&typeof v==='string'&&this.nodeType===1&&!/^(SCRIPT|STYLE|TEXTAREA|SELECT)$/.test(this.tagName)){
-      try{let t=document.createElement(this.tagName);dsc.set.call(t,v);if(t.innerHTML===dsc.get.call(this))return}catch(e){}
+    if(typeof v==='string'&&this.nodeType===1&&!/^(SCRIPT|STYLE|TEXTAREA|SELECT)$/.test(this.tagName)){
+      if(window.__LR>0&&last.get(this)===v&&(v===''||this.childNodes.length>0))return;
+      dsc.set.call(this,v);last.set(this,v);return;
     }
     dsc.set.call(this,v);
   }});
