@@ -13482,7 +13482,7 @@ html body #app :is(#receiptDayStrip,#deltioDayStrip) .receiptCalendarDay.selecte
 .pinCm{position:fixed;z-index:99999;background:#fff;border:1px solid #CFCAD0;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.25);padding:5px 0;font-size:13px;min-width:200px;color:#14222B}
 .pinCm div{padding:7px 14px;cursor:pointer}.pinCm div:hover{background:#EEF3F8}.pinCm div.dis{opacity:.4;pointer-events:none}.pinCm hr{border:0;border-top:1px solid #E4E7EB;margin:4px 0}
 /* B73-4: λεπτή κάθετη γραμμή πάντα ορατή στο δεξί άκρο κάθε επικεφαλίδας· έντονη στο πέρασμα του ποντικιού */
-html body :is(.tablewrap table,.prodTable,#sfTable) thead th:not(#b73x){background-image:linear-gradient(#BFB391,#BFB391)!important;background-repeat:no-repeat!important;background-size:1px 70%!important;background-position:right center!important}
+/* B238: χωρίς την έξτρα κάθετη γραμμή δίπλα στις γραμμές στηλών· μένει μόνο η διαγράμμιση του πίνακα */html body :is(.tablewrap table,.prodTable,#sfTable) thead th:not(#b73x){background-size:0 0!important;background-repeat:no-repeat!important}
 .colResizeLine{width:3px!important;margin-left:-1px;background:#144A52!important;border-radius:2px}
 .colResizeLine.drag{background:#144A52!important}
 </style>
@@ -16575,6 +16575,7 @@ html body .perWin .perOpt.sel{background:var(--accent,#3f5f8f);border-color:var(
 .perWin .perCalH{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:500}html body .perWin .perCalH .perOpt{width:40px;height:32px}
 .perWin .perCal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}html body .perWin .perCal .perOpt{height:34px;font-weight:500}.perWin .perCal small{font-size:11px;opacity:.7}
 .perWin .perFt{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px;font-size:13px}
+/* B238: φακός αριστερά, ημερομηνία δεξιά */html body #app .perLens{order:8!important}html body #app .prodPeriodNav,html body #app #recDayNav,html body #app #invYearNav{order:9!important}
 </style>
 <script id="b171Js">
 /* B171: ένα κοινό παράθυρο «Επιλογή περιόδου». Οι σελίδες κρατούν τη δική τους λογική: το παράθυρο διαβάζει τα (κρυμμένα) κουμπιά Μήνας/Τρίμηνο/Έτος/Εύρος της σελίδας και τη συνάρτηση επιλογής του τίτλου περιόδου. */
@@ -16956,7 +16957,7 @@ html body #app :is(#uniReportBtn,#weeeReportBtn,#productionExcel,#invReportBtn):
 html body #app :is(#uniReportBtn,#weeeReportBtn,#productionExcel,#invReportBtn) svg{flex:none!important;width:16px!important;height:16px!important;margin:0!important;position:static!important;transform:none!important}
 html .content #inventory>.tfBar>.tfR.tfR{transform:translateY(2px)!important}
 /* B188 Απογραφή: ο επιλογέας έτους πιάνει τον ίδιο χώρο με τον μήνα+φακό των άλλων σελίδων, ώστε η «Αναφορά» να πέφτει στο ίδιο σημείο */
-html body #app #inventory .tfBar.tfBar>.prodPeriodNav.tfR.tfR{width:243px!important;min-width:243px!important;box-sizing:border-box!important;justify-content:space-between!important;margin-right:50px!important}
+html body #app #inventory .tfBar.tfBar>.prodPeriodNav.tfR.tfR{width:243px!important;min-width:243px!important;box-sizing:border-box!important;justify-content:space-between!important;margin-right:0!important}html body #app #inventory .tfBar.tfBar>#invReportBtn{margin-right:50px!important}
 </style>
 <style id="b193Css">
 /* chip αρνητικών τιμών */
