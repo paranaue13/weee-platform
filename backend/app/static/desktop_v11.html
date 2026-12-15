@@ -17196,7 +17196,7 @@ html body #app #metrics .b110C b{margin:2px 0 0!important;padding:0!important;tr
 <script id="b220Js">/* B220: the 1px helper scroll of B211 never moves the page */
 (function(){var c=document.querySelector(".main>.content");if(!c)return;c.addEventListener("scroll",function(){if(c.scrollTop>0&&c.scrollHeight-c.clientHeight<=2)c.scrollTop=0},{passive:true})})();
 </script>
-<style id="b226Css">html body #weee .sectionTableWrap.wkStuck table>thead>tr:first-child>th{border-radius:0!important}</style>
+<style id="b226Css">html body #weee .sectionTableWrap.wkStuck table>thead>tr:first-child>th{border-radius:0!important}html body #weee .sectionTableWrap::after{content:"";position:absolute;top:0;bottom:0;right:-1px;width:1px;background:var(--line);pointer-events:none;z-index:6}</style>
 <script id="b228Js">
 /* B228: προφόρτωση δεδομένων των καρτελών αμέσως μετά την είσοδο (ένα-ένα, χωρίς να βαραίνει) ώστε το πρώτο άνοιγμα να βρίσκει έτοιμα δεδομένα.
    Οι σχεδόν σταθερές λίστες (εργαζόμενοι, τμήματα, ονόματα ΑΗΗΕ/υλικών) μένουν στη μνήμη 5′· κάθε εγγραφή τις ξαναφορτώνει (api → clearApiCache). */
