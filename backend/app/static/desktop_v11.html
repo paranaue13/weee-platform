@@ -15539,6 +15539,8 @@ html body #receiptForm .recFoot>.floatPanelActions{margin:0!important;padding:0!
 /* ===== B24 (8–10): Αποθήκη ΑΗΗΕ — όσο κυλάτε (ροδέλα / σύρσιμο μπάρας / πληκτρολόγιο) η κίνηση είναι ελεύθερη και ομαλή·
    όταν σταματήσετε, ο πίνακας στοιχίζεται απαλά στην πλησιέστερη γραμμή (καμία μισή γραμμή κάτω από τη σταθερή κεφαλίδα) ===== */
 #weeeBody.rowSnap.b24Free{scroll-snap-type:none!important}
+/* B246: το δεξί περίγραμμα του πίνακα δεν πέφτει πάνω στην άκρη κοπής της περιοχής scroll (χανόταν με ζουμ) */
+html body #weee #weeeBody .sectionTableWrap{width:calc(100% - 2px)!important}
 </style>
 <script id="b24WeeeJs">
 (function(){
@@ -15549,6 +15551,7 @@ html body #receiptForm .recFoot>.floatPanelActions{margin:0!important;padding:0!
   function settle(){
     if(down){t=setTimeout(settle,150);return}
     const st=B.scrollTop,top=B.getBoundingClientRect().top;let best=null,bd=1e9;
+    if(st>0&&st>=B.scrollHeight-B.clientHeight-1)return;      /* B246: στο τέρμα καμία στοίχιση (μένει b24Free ώστε ούτε το scroll-snap να τραβά πίσω) */
     B.querySelectorAll('table.snapT>tbody>tr>td:first-child').forEach(c=>{if(!c.offsetParent)return;
       const pad=parseFloat(getComputedStyle(c).scrollMarginTop)||0,r=c.getBoundingClientRect(),d=(r.top-top)-pad;   // d = πόσο πρέπει να κυλήσει για να έρθει ακριβώς κάτω από την κεφαλίδα
       if(Math.abs(d)<Math.abs(bd)){bd=d;best=c}});
