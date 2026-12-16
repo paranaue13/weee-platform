@@ -6631,6 +6631,21 @@ def loading_prep_update(order_id:str,data:schemas.LoadingPrepIn,db:Session=Depen
     write_audit(db,user,'loading_order',o.id,'PREP_UPDATE',new={'items':len(data.lot_ids),'bulk':len(data.bulk_items)})
     db.commit(); return _loading_out(db,o)
 
+@app.put('/loading/prep/{order_id}/cargo',response_model=schemas.LoadingOrderOut)
+def loading_prep_cargo(order_id:str,data:schemas.LoadingPrepCargoIn,db:Session=Depends(get_db),user:User=Depends(require_permission('loading.view'))):
+    """B245: αυτόματη αποθήκευση των υλικών του δελτίου (μόνο οι αλλαγές), ώστε να φαίνονται αμέσως στο Android χωρίς «Αποθήκευση».
+    Ό,τι πρόσθεσε στο μεταξύ άλλη συσκευή δεν χάνεται."""
+    o=_prep_order(db,order_id)
+    cur=[it.ready_material_lot_id for it in db.scalars(select(models.LoadingPlanItem).where(models.LoadingPlanItem.loading_order_id==o.id)).all()]
+    if data.add_lots or data.remove_lots: _prep_replace_items(db,o,[x for x in cur if x not in set(data.remove_lots)]+data.add_lots)
+    if data.bulk_set or data.bulk_remove:
+        bulk={b.material_label:b.weight_kg for b in _prep_bulk_items(db,o)}
+        for lb in data.bulk_remove: bulk.pop(lb,None)
+        for x in data.bulk_set: bulk[x.material_label]=x.weight_kg
+        _prep_replace_bulk(db,o,[schemas.LoadingBulkIn(material_label=k,weight_kg=v) for k,v in bulk.items()])
+    write_audit(db,user,'loading_order',o.id,'PREP_CARGO',new={'add':len(data.add_lots),'remove':len(data.remove_lots),'bulk':len(data.bulk_set),'bulk_remove':len(data.bulk_remove)})
+    db.commit(); return _loading_out(db,o)
+
 @app.get('/loading/prep/{order_id}')
 def loading_prep_get(order_id:str,db:Session=Depends(get_db),user=Depends(require_permission('loading.view'))):
     o=db.get(LoadingOrder,order_id)

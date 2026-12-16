@@ -637,9 +637,12 @@ function liveBusyA(){
   return false;
 }
 let liveABusy=false;
+/* B245: αν η ανανέωση αναβληθεί (πεδίο σε χρήση / ανοιχτό παράθυρο), ξαναδοκιμάζεται σύντομα αντί να χαθεί */
+let liveWaitA=new Set(),liveWaitAT=0;
+function liveLaterA(topics){topics.forEach(t=>liveWaitA.add(t));if(!liveWaitAT)liveWaitAT=setTimeout(()=>{liveWaitAT=0;const t=[...liveWaitA];liveWaitA.clear();liveRefreshA(t)},700)}
 async function liveRefreshA(topics){
   if(topics&&topics.some(x=>['masters','settings','misc'].includes(x)))MATDESCA.load();
-  if(liveABusy||liveBusyA())return;
+  if(liveABusy||liveBusyA()){if(topics)liveLaterA(topics);return}
   let has=(...k)=>!topics||k.some(x=>topics.includes(x));
   liveABusy=true;__LR++;
   try{
@@ -651,6 +654,10 @@ async function liveRefreshA(topics){
     if($('secReceiving')&&$('secReceiving').offsetParent&&$('loads')&&!$('loads').classList.contains('hidden')&&has('sorting','inventory','misc'))await loadLoads(true);   /* B69: λίστα Παραλαβών ανανεώνεται μόνη της */
     if($('secMaterials')&&$('secMaterials').offsetParent&&mt.tab==='export'&&!mtDirty()&&has('misc','inventory','production'))await loadMatHist();
     if($('secMaterials')&&$('secMaterials').offsetParent&&mt.tab==='stock'&&has('misc','inventory','production'))await mtStockRender(true);   /* η ανοιχτή λεπτομέρεια (mt.whOpen) μένει */
+    if(topics){      /* B245: και Φορτώσεις, ανοιχτή ταξινόμηση, Απογραφή */
+      if(window.ldLive)await window.ldLive();
+      if($('secReceiving')&&$('secReceiving').offsetParent&&cur&&!$('work').classList.contains('hidden')&&$('entry').classList.contains('hidden')&&has('sorting','inventory','misc')){await refresh();await loadCtrl()}
+    }
     window.scrollTo(0,y);
   }catch(e){}finally{liveABusy=false;__LR=Math.max(0,__LR-1)}
 }
@@ -2913,7 +2920,9 @@ html[data-pal="cur"] #b25Tp{background:#0f1e36}
   const centerAll=()=>document.querySelectorAll('.b6Strip').forEach(window.b205Center);
   window.addEventListener('resize',()=>requestAnimationFrame(centerAll));
   function run(){clearTimeout(queued);queued=0;obs.disconnect();try{const P=pads();sizeIt(P);twoCols();fitPads(P);fitText();if(window.b84Place)window.b84Place();centerAll();requestAnimationFrame(centerAll)}finally{watch()}}
-  function later(){if(!queued)queued=setTimeout(run,120)}       // πολλές αλλαγές μαζί = ένας υπολογισμός
+  /* B245: το επιλεγμένο μέγεθος εφαρμόζεται αμέσως, πριν ζωγραφιστεί το καρέ, ώστε η σελίδα να μη μικραίνει/μεγαλώνει στιγμιαία· όριο ασφαλείας αν κάτι ξαναζωγραφίζει ασταμάτητα */
+  let burst=0;
+  function later(){if(burst===0)requestAnimationFrame(()=>{burst=0});if(burst++<8){if(size>34)run();else if(!queued)queued=setTimeout(run,120)}else if(!queued)queued=setTimeout(run,120)}
   const who=()=>{const w=document.getElementById('who');return w?w.textContent.trim():''};
   function set(v){size=Math.min(68,Math.max(34,Number(v)||34));run()}
   window.b194Size={get:()=>size,set,save:async v=>{set(v);await api('/me/mobile-prefs',{method:'PUT',body:JSON.stringify({btn_size:size})})}};
@@ -4805,10 +4814,20 @@ html body #b30Sh #b30Msg:empty{display:none}
       try{await api('/loading/prep/'+D.order.id+'/add-lot',{method:'POST',body:JSON.stringify({lot_id:b.dataset.add})});D=await api('/loading/prep/'+D.order.id);stock=await api('/loading/prep/stock');view='detail';render();window.scrollTo(0,0)}
       catch(err){$('ldMsg').textContent=(err&&err.message)||'Δεν προστέθηκε'}});
   }
+  /* B245: αλλαγή από άλλη συσκευή → ενημερώνεται αμέσως η ανοιχτή φόρτωση και η λίστα των δελτίων (χωρίς «Φόρτωση…») */
+  let lv=false;
+  window.ldLive=async function(){
+    if(sec.classList.contains('hidden')||busy||lv)return;lv=true;
+    try{
+      if(!box.classList.contains('hidden')){
+        if(D&&view==='detail'){let d=await api('/loading/prep/'+D.order.id);if(d.order.status!=='OPEN'||d.order.stage!=='LOADING'){closeDetail();return}if(sig(d)!==sig(D)){D=d;stock=await api('/loading/prep/stock').catch(()=>stock);render()}}
+      }else if(typeof loadingLoaded!=='undefined'&&loadingLoaded){const o=await api('/loading/orders');if(JSON.stringify(o)!==JSON.stringify(loadingOrders)){loadingOrders=o;renderLoadingOrders()}}
+    }catch(e){}finally{lv=false}
+  };
   // ---- πίσω ----
   window.ldBack=function(){if(box.classList.contains('hidden'))return false;if(view==='mat')view='cat';else if(view==='cat'||view==='weee')view='detail';else{closeDetail();return true}render();window.scrollTo(0,0);return true};
   // ---- ζωντανή ανανέωση των σημάτων από το Windows ----
-  const sig=d=>d.items.map(i=>i.lot_id+(i.loaded?1:0)).join(',')+'|'+d.bulk.map(b=>b.material_label+(b.loaded?1:0)).join(',');
+  const sig=d=>d.items.map(i=>i.lot_id+(i.loaded?1:0)).join(',')+'|'+d.bulk.map(b=>b.material_label+':'+b.kg+(b.loaded?1:0)).join(',')+'|'+(d.order.loading_title||'')+(d.order.notes||'')+(d.order.vehicle_registration||'')+d.order.max_allowed_weight;
   setInterval(async()=>{if(!D||box.classList.contains('hidden')||view!=='detail'||busy)return;try{let d=await api('/loading/prep/'+D.order.id);if(d.order.status!=='OPEN'||d.order.stage!=='LOADING'){closeDetail();return}if(sig(d)!==sig(D)){D=d;render()}}catch(e){}},5000);
   new MutationObserver(()=>{if(sec.classList.contains('hidden')&&!box.classList.contains('hidden')){box.classList.add('hidden');box.innerHTML='';D=null;let c=listCard();if(c)c.classList.remove('hidden')}}).observe(sec,{attributes:true,attributeFilter:['class']});
 })();
@@ -4982,4 +5001,38 @@ html body #app #loadList .b6Card[data-flt]{justify-content:space-between;align-i
 #loadList .b6Card .b244V i{font-style:normal;white-space:nowrap}
 #loadList .b6Card .b244B .b6Bar{height:7px;margin-top:3px;flex:none}
 </style>
+<style id="b245Css">
+/* B245 (1): όσο είναι ανοιχτό παράθυρο, η σελίδα πίσω δεν κάνει scroll· scroll μόνο μέσα στο παράθυρο */
+html.b245Lock,html.b245Lock body{overflow:hidden!important;overscroll-behavior:none}
+html.b245Lock .b245Win,html.b245Lock .b245Win *{overscroll-behavior:contain}
+/* B245 (6): όλες οι επικεφαλίδες ενοτήτων όπως στο παράθυρο «Αλλαγή» των Παραλαβών */
+html body :is(.p39l,.flLbl,.dlGrp,.b6ListT,.b6PastH,#b194Set .lb,.bd>.lb,#p45 .p45gh,.b245H,.b245H.b245H):not(#z1):not(#z2):not(#z3){background:linear-gradient(#DCE4E8,#EDF1F3)!important;border:0!important;border-radius:8px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 2px 4px rgba(52,86,104,.25)!important;color:#1a1a1a!important;font-weight:700!important;box-sizing:border-box;min-height:38px;padding:8px 12px!important;align-self:stretch}
+html body :is(.p39l,.flLbl,.dlGrp,.b6ListT,.b6PastH,.bd>.lb){font-size:15px;line-height:1.35}
+html body :is(.flLbl,.dlGrp,.b6ListT,.b6PastH,.bd>.lb,h3.b245H,h4.b245H){margin:10px 0 6px!important;width:auto}
+html body .b245H b{color:#1a1a1a}
+html body :is(h3.b245H,h4.b245H,.b245H h3):not(#z1):not(#z2){font-size:15px}
+html body #app .ctrlHead.b245H:not(#z1):not(#z2){height:38px!important;min-height:38px!important;margin:0 0 6px!important;width:100%}
+</style>
+<script id="b245Js">
+(function(){
+  const D=document,root=D.documentElement;
+  /* (1) ποια στοιχεία είναι «παράθυρο»: σταθερά (fixed) που καλύπτουν το μεγαλύτερο μέρος της οθόνης */
+  const WIN='#enSheet,#b6Cal,#grCal,#b30Sh,#b30Form,#entry.b30E,#p42Mat,#p44Dlg,#p45Ov,#p49Ov,#p49Ev,#b84Ov,#b111Cf,#b194Set,#ldKp,.dlScrim,.obModal,#lightbox';
+  function locks(){let on=false;D.querySelectorAll(WIN).forEach(e=>{const r=e.getClientRects()[0];if(!r)return;const cs=getComputedStyle(e);if(cs.position!=='fixed'||cs.visibility==='hidden'||r.height<innerHeight*.45||r.width<innerWidth*.5)return;if(!e.classList.contains('b245Win'))e.classList.add('b245Win');on=true});
+    if(root.classList.contains('b245Lock')!==on)root.classList.toggle('b245Lock',on)}
+  /* (6) τίτλοι ενοτήτων μέσα σε κάρτες και λίστες: παίρνουν το κοινό στυλ (μαζί με το σύνολο της ίδιας γραμμής, αν υπάρχει) */
+  function heads(){
+    D.querySelectorAll('.p45card h4,#app .ctrlHead,#app .card h3:not(.p39h),#app .card h4,#p49Ov h4,#b30Sh h4,#p42Mat h4,#general h4,#categoryItems h4,#deltioPanel h3,#flowArea h3,#matArea h3,#matArea h4,#prodTodayList h4,#ctrlCard #ctrlBody>label').forEach(h=>{
+      if(h.closest('#enSheet,#b84Ov,#b111Cf,.ttl,.p39ttl,#title,#loadingNew'))return;
+      const row=h.parentElement,t=row&&row.matches('.row.space,.b245Row')&&row.children.length<=3?row:h;
+      if(!t.classList.contains('b245H'))t.classList.add('b245H');
+    });
+  }
+  let q=0;const run=()=>{q=0;heads();locks()};
+  const req=()=>{if(!q)q=requestAnimationFrame(run)};
+  new MutationObserver(()=>{heads();locks()}).observe(D.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden']});
+  new MutationObserver(req).observe(D.body,{subtree:true,attributes:true,attributeFilter:['style']});
+  window.addEventListener('resize',req);run();
+})();
+</script>
 </body></html>

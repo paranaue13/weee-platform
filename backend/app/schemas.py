@@ -831,6 +831,12 @@ class LoadingBulkIn(BaseModel):
     material_label: str
     weight_kg: Decimal
 
+class LoadingPrepCargoIn(BaseModel):
+    add_lots: list[str] = []
+    remove_lots: list[str] = []
+    bulk_set: list[LoadingBulkIn] = []
+    bulk_remove: list[str] = []
+
 class LoadingPrepIn(BaseModel):
     customer_id: str
     carrier_id: str|None = None
