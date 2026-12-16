@@ -13,7 +13,7 @@ instead of hanging or guessing -- sync_electrocycle_orders() then records that f
 in ElectrocycleSyncStatus so the UI can tell the user a person needs to log in again.
 """
 from __future__ import annotations
-import csv, io, json, logging
+import csv, io, json, logging, threading
 from datetime import datetime, date
 from pathlib import Path
 
@@ -138,6 +138,10 @@ def _parse_csv(raw: bytes) -> list[dict]:
     return out
 
 
+# Το προφίλ του browser δεν ανοίγει δύο φορές μαζί: οι λήψεις (αυτόματη και κατ' απαίτηση) γίνονται μία-μία.
+_fetch_lock = threading.Lock()
+
+
 def sync_electrocycle_orders(db: Session, target_date: date | None = None) -> dict:
     target_date = target_date or date.today()
     target_iso = target_date.isoformat()
@@ -149,7 +153,8 @@ def sync_electrocycle_orders(db: Session, target_date: date | None = None) -> di
     status.last_attempt_at = datetime.now()
 
     try:
-        raw = _fetch_orders_csv(target_date)
+        with _fetch_lock:
+            raw = _fetch_orders_csv(target_date)
         rows = _parse_csv(raw)
     except ElectrocycleAuthError as e:
         status.ok = False

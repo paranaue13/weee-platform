@@ -3013,6 +3013,23 @@ function quickVehicle(){let cid=$('carrier').value;if(!cid)return alert('Επί�
 function quickContainer(target){editContainerPopup(null);let save=$('fpCtrSave');let old=save.onclick;save.onclick=async()=>{await old();setTimeout(async()=>{await preload();let c=containerRegistry.find(x=>ctrLabel(x)===$('fpCtrNo')?.value);},0)}}
 async function showReceiptPhotos(){if(!editingReceiptId)return alert('Οι φωτογραφίες είναι διαθέσιμες αφού αποθηκευτεί η Παραλαβή.');let r=await api('/receipts/'+editingReceiptId),loads=r.loads||[],photos=[];for(let l of loads){let a=await api('/sorting/'+l.id+'/photos');photos.push(...a.map(x=>({...x,load_id:l.id,order:l.order_number||''})))}openFloat('Φωτογραφίες Ταξινόμησης',photos.length?`<div class="photoGrid">${photos.map(x=>`<a class="photoCard" href="/sorting/photos/${x.id}/file?token=${encodeURIComponent(token)}" target="_blank"><b>${esc(x.filename)}</b><small>${esc(x.order||'')}</small></a>`).join('')}</div>`:'<div class="notice">Δεν υπάρχουν συνδεδεμένες φωτογραφίες στην Ταξινόμηση.</div>')}
 let ecPollTimer=null,ecOrders=[],ecOrdersDay='';
+/* B243: επόμενη ημέρα στο ημερολόγιο → οι εντολές της κατεβαίνουν μόνες τους (το πολύ μία φορά ανά 5') */
+const ecDayBusy={},ecDayAt={};
+async function ecFetchDay(day){
+  if(day<=localISODate(new Date())||ecDayBusy[day]||Date.now()-(ecDayAt[day]||0)<300000)return;
+  ecDayBusy[day]=true;ecShowBusy(day);
+  try{
+    await new Promise(r=>setTimeout(r,600));
+    if(receiptNav.day!==day)return;      // ο χρήστης πέρασε ήδη σε άλλη ημέρα
+    try{await api('/integrations/electrocycle/sync?date='+day,{method:'POST'})}catch(e){}
+    ecDayAt[day]=Date.now();
+  }finally{delete ecDayBusy[day];if(receiptNav.day===day)loadElectrocycle()}
+}
+function ecShowBusy(day){
+  if(!ecDayBusy[day]||receiptNav.day!==day)return;
+  const c=$('electrocycleCard'),el=$('ecStatus');if(c&&c.style.display==='none'){c.style.display='';window.dispatchEvent(new Event('resize'))}
+  if(el){el.textContent='Φέρνω τις εντολές της ημέρας…';el.style.color=''}
+}
 /* B167: η «Ζωντανή ροή» κρύβεται όταν ο συγχρονισμός είναι σωστός (επιτυχής και όχι παλιός) και δεν υπάρχουν εντολές· με σφάλμα/παλιό συγχρονισμό ή με εντολές φαίνεται */
 function ecCardVisible(cardId,st,n,serverNow){let c=$(cardId);if(!c)return;let stale=true;if(st&&st.ok&&st.last_success_at&&serverNow){let m=(new Date(serverNow)-new Date(st.last_success_at))/60000;stale=m>Math.max(15,(st.sync_minutes||5)*3)}
   let hide=!!(st&&st.ok&&!stale&&!n),was=c.style.display==='none';c.style.display=hide?'none':'';if(hide!==was)window.dispatchEvent(new Event('resize'))}
@@ -3065,6 +3082,7 @@ async function loadElectrocycle(){
     }}
   }
   ecCardVisible('electrocycleCard',st,ecOrders.length,d.server_now);
+  if(typeof receiptNav!=='undefined'&&receiptNav&&receiptNav.day===targetDay){ecFetchDay(targetDay);ecShowBusy(targetDay)}
   // TAB Φορτώσεις: the inverse filter -- only ΠΡ00959, the sender the Παραλαβές feed above hides --
   // and always for today, independent of whatever day is selected in the Παραλαβές calendar.
   if($('loadingEcRows')){
