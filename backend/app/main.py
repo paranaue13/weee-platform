@@ -3497,13 +3497,14 @@ def sorting_day_summary(month:str=Query(pattern=r'^\d{4}-\d{2}$'), db:Session=De
         trip=t['trip']; day=trip.receipt_date.date().isoformat()
         d=days.setdefault(day,{'stages':[],'types':{}})
         d['stages'].append(_ds_top([eff(l,trip,s) for l,s in t['loads']]) or _ds_stage(trip.status))
-        ty=d['types'].setdefault(trip.receipt_type or '',{'n':0,'kg':0.0,'sk':0.0})
+        ty=d['types'].setdefault(trip.receipt_type or '',{'n':0,'kg':0.0,'sk':0.0,'done':0})
         ty['n']+=len(t['loads']) or 1
         for l,s in t['loads']:
             ty['kg']+=float(l.net_weight or 0); ty['sk']+=agg.get(s.id,(0,0))[0] if s else 0
+            if _ds_stage(eff(l,trip,s))=='CLOSED': ty['done']+=1
     out={}
     for day,d in days.items():
-        types={k:{'n':v['n'],'kg':round(v['kg'],3),'sk':round(v['sk'],3)} for k,v in d['types'].items()}
+        types={k:{'n':v['n'],'kg':round(v['kg'],3),'sk':round(v['sk'],3),'done':v['done']} for k,v in d['types'].items()}
         out[day]={'cls':_DS_CLS.get(_ds_top(d['stages']),''),'types':types}
     # ανοιχτές παραλαβές (ίδιος ορισμός με /sorting/available), όλες οι ημέρες
     op=db.execute(select(InboundTrip.receipt_date,InboundLoad.net_weight,SortingSession.id,SortingSession.status)
