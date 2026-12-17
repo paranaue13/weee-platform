@@ -3775,6 +3775,10 @@ html body #app #work>#entry.b30E>#b30Form,html body #b30Sh .p39m{max-height:none
     if(!q){dd.hidden=true;dd.innerHTML='';return}
     const a=cats.filter(c=>dname(c).sn().includes(q));
     dd.innerHTML=a.length?a.map(c=>`<div data-c="${c.id}">${esc(dname(c))}</div>`).join(''):'<div class="no">Δεν Βρέθηκε</div>';dd.hidden=false});
+  /* B248: το chevron μέσα στο πεδίο ανοίγει/κλείνει ολόκληρη τη λίστα κατηγοριών */
+  bd.addEventListener('pointerup',e=>{const q=e.target;if(!q||q.id!=='p42q')return;const r=q.getBoundingClientRect();if(e.clientX<r.right-48)return;const dd=$$('p42Dd');
+    if(!dd.hidden){dd.hidden=true;return}
+    dd.innerHTML=cats.map(c=>`<div data-c="${c.id}">${esc(dname(c))}</div>`).join('');dd.hidden=false});
   document.addEventListener('pointerdown',e=>{const dd=$$('p42Dd');if(dd&&!dd.hidden&&!e.target.closest('.p39sw'))dd.hidden=true},true);
   document.addEventListener('click',e=>{if(!e.target.closest('#b4Back'))return;
     const vis=id=>{const x=$$(id);return !!x&&!x.classList.contains('hidden')};
@@ -5033,6 +5037,24 @@ html body #app .ctrlHead.b245H:not(#z1):not(#z2){height:38px!important;min-heigh
   new MutationObserver(()=>{heads();locks()}).observe(D.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden']});
   new MutationObserver(req).observe(D.body,{subtree:true,attributes:true,attributeFilter:['style']});
   window.addEventListener('resize',req);run();
+})();
+</script>
+<style id="b248Css">
+/* B248: πεδία αναζήτησης/επιλογής με μεγάλο chevron μέσα στο πεδίο· οι λίστες έχουν πλάτος όσο το μεγαλύτερο κείμενο (μέσα στην οθόνη) */
+#p42q,#mtSearch,#flSearch,#deltioEmpCatSearch{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='10' viewBox='0 0 16 10'><path d='M2 2l6 6 6-6' fill='none' stroke='%2314222B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>");background-repeat:no-repeat;background-position:right 16px center;background-size:16px 10px;padding-right:48px!important}
+#p42Dd div{white-space:nowrap}
+</style>
+<script id="b248Js">
+(function(){
+  /* πάτημα στο chevron των πεδίων αναζήτησης = εστίαση στο πεδίο */
+  document.addEventListener('pointerup',function(e){var i=e.target;if(!i||!i.matches||!i.matches('#mtSearch,#flSearch,#deltioEmpCatSearch'))return;var r=i.getBoundingClientRect();if(e.clientX>=r.right-48)i.focus()},true);
+  /* η λίστα κατηγοριών ανοίγει πάνω από το πεδίο, με πλάτος όσο το μεγαλύτερο κείμενο (μέσα στην οθόνη, όχι κομμένη από το παράθυρο) */
+  function place(){var dd=document.getElementById('p42Dd'),q=document.getElementById('p42q');if(!dd||dd.hidden||!q)return;
+    var r=q.getBoundingClientRect(),vw=window.innerWidth,vh=window.innerHeight;
+    dd.style.cssText='position:fixed;top:auto;right:auto;bottom:'+(vh-r.top+6)+'px;left:'+Math.max(8,r.left)+'px;min-width:'+r.width+'px;width:max-content;max-width:'+(vw-16)+'px;max-height:'+Math.max(120,Math.min(250,r.top-70))+'px';
+    var kids=dd.children,f=kids.length?(parseFloat(getComputedStyle(kids[0]).fontSize)||15.5):15.5,i;while(dd.scrollWidth>dd.clientWidth+1&&f>11){f-=.5;for(i=0;i<kids.length;i++)kids[i].style.setProperty('font-size',f+'px','important')}      /* μικραίνει λίγο τα γράμματα ώστε το μεγαλύτερο κείμενο να χωρά ολόκληρο */
+    dd.style.left=Math.max(8,Math.min(r.left,vw-dd.offsetWidth-8))+'px'}
+  new MutationObserver(place).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']});
 })();
 </script>
 </body></html>

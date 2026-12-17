@@ -1990,11 +1990,6 @@ body[data-theme="dark"] #ecTableWrap tbody tr.ecRow:hover,body[data-theme="dark"
 #prepPanel :is(.prepGrid5,.prepGrid6) label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:500;color:var(--pop-label,#44474f)}
 #prepPanel :is(.prepGrid5,.prepGrid6) :is(input,select){height:40px;border:1px solid var(--line-strong,#b9bdc9);border-radius:var(--r-box);background:var(--surface,#fff);color:var(--fg,#1a1b20);padding:0 12px;font-size:14px;min-width:0;width:100%;box-sizing:border-box}
 #prepPanel .prepSub{margin:14px 0 8px;padding-top:12px;border-top:1px solid var(--line,#e3e5ec);font-size:12px;font-weight:500;letter-spacing:.04em;color:var(--fg-3,#74777f)}
-#prepPanel .prepFreq{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:0 0 12px;padding:10px 14px;border-radius:var(--r-box);background:color-mix(in srgb,var(--pin,#D97757) 14%,var(--surface,#fff))}
-#prepPanel .prepFreq b{font-weight:600}
-#prepPanel .prepFreq small{color:var(--fg-3,#74777f)}
-#prepPanel .prepFreq button{border:1px solid var(--pin,#D97757);background:var(--surface,#fff);color:var(--fg,#1a1b20);border-radius:var(--r-btn);padding:4px 12px;font-size:12.5px;cursor:pointer}
-#prepPanel .prepFreq button:disabled{opacity:.45;cursor:default;border-color:var(--line-strong,#b9bdc9)}
 #prepPanel .prepTwo{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);height:clamp(440px,calc((100vh - 360px) / var(--vzi,1)),680px);background:var(--surface,#fff);border:1px solid var(--line,#e3e5ec);border-radius:var(--r-box);overflow:hidden}
 #prepPanel .prepWh,#prepPanel .prepCargo{display:flex;flex-direction:column;min-width:0;min-height:0;padding:14px 16px}
 #prepPanel .prepCargo{border-left:1px solid var(--line,#e3e5ec)}
@@ -2772,7 +2767,6 @@ body[data-theme="dark"] #weee .stockTable tbody tr.weeeCatTot td{background:#223
 <input id="pfMax" type="hidden" value="25000"><input id="pfEka" type="hidden"><input id="pfReptool" type="hidden">
 </div>
 <div class="card prepCard dvGx" id="dvGx"><div class="dvGxHead"><h3>Αντιστοίχιση Galaxy</h3><span class="dvGxAuto">αυτόματη</span></div><div id="dvGxRows"></div><div class="dvGxConst">Σταθερά: Τύπος 2000 · Αποθήκη 100 · Θέση 100 · Υποκατάστημα 001</div></div></div>
-<div id="pfFreq" class="prepFreq hidden"></div>
 <div class="prepWrap" id="dvEdit">
 <div class="prepTwo" id="prepTwo">
 <section class="prepWh"><div class="prepHead prepHeadWh"><div class="prepTitle"><h3>Αποθήκη</h3></div><input id="pfSearch" class="prepSearch" placeholder="Αναζήτηση υλικού…" autocomplete="off"><button type="button" class="prepMoveBtn" id="pfAdd" title="Προσθήκη επιλεγμένων στο φορτίο" disabled>Προσθήκη επιλεγμένων (0) ▸</button></div>
@@ -2963,7 +2957,7 @@ function statusMeta(s){let x=String(s||'').toUpperCase();if(x==='CLOSED'||x==='C
 function statusEl(s){let m=statusMeta(s);return `<span class="pill ${m.cls}">${esc(m.label)}</span>`}
 function statusButton(s,id){let m=statusMeta(s);return `<button type="button" class="pill ${m.cls} statusLink" data-id="${esc(id)}">${esc(m.label)}</button>`}
 function pill(s){let x=String(s||'').toUpperCase(),c=x.includes('CLOSED')||x.includes('COMPLETED')||x.includes('AVAILABLE')?'green':x.includes('MANAGEMENT')?'yellow':x.includes('SORTING_CONFIRMED')||x.includes('LOGISTICS_REVIEW')?'yellow':x.includes('SORTING_IN_PROGRESS')?'red':'gray';return `<span class="pill ${c}">${esc(s)}</span>`}
-function orgName(o){return o.trade_name||o.legal_name||o.name||''}function scoreText(text,q){text=String(text||'').sn();q=String(q||'').trim().sn();if(!q)return 1;if(text===q)return 100;if(text.startsWith(q))return 90;if(text.includes(q))return 70;let parts=q.split(/\s+/).filter(Boolean);return parts.length&&parts.every(p=>text.includes(p))?55:0}function rankRows(a,q,label=orgName,limit=80){return (a||[]).map(o=>{let t=label(o),extra=[o.tax_id,o.phone,o.extra,o.code,o.container_number,o.carrier,o.municipality,o.prefecture].filter(Boolean).join(' ');let score=Math.max(scoreText(t,q),scoreText(extra,q)-5);if(o._first)score+=1000;return [score,o]}).filter(x=>x[0]>0).sort((x,y)=>y[0]-x[0]||String(label(x[1])).localeCompare(String(label(y[1])),'el')).slice(0,limit).map(x=>x[1])}function resolveOrg(text,a){let q=(text||'').trim().sn();if(!q)return null;let m=(a||[]).filter(o=>orgName(o).sn()===q);return m.length===1?m[0]:null}function bindCombo(inputId,getRows,label,onPick,opts){return bindComboEl($(inputId),getRows,label,onPick,opts)}function bindComboEl(input,getRows,label,onPick,opts){if(!input||input.dataset.comboBound)return;input.dataset.comboBound='1';input.removeAttribute('list');input.setAttribute('autocomplete','off');let menu=document.createElement('div');menu.className='comboMenu hidden';document.body.appendChild(menu);function close(){menu.classList.add('hidden')}function render(showAll=false){let rows=rankRows(typeof getRows==='function'?getRows():getRows,showAll?'':input.value,label,opts&&opts.group?100000:80);rows=opts&&opts.group?opts.group(rows):rows.slice(0,12);let r=input.getBoundingClientRect();let mw=input.dataset.menuw?Math.max(r.width,Math.min(Number(input.dataset.menuw),window.innerWidth-16)):r.width;menu.style.left=Math.max(8,Math.min(r.left,window.innerWidth-mw-8))+'px';menu.style.top=(r.bottom+4)+'px';menu.style.width=mw+'px';menu.innerHTML=rows.map((o,i)=>`${o._sec&&(i===0||rows[i-1]._sec!==o._sec)?`<div class="comboSec${o._dim?' dim':''}">${esc(o._sec)}</div>`:''}<div class="comboItem${o._dim?' dim':''}" data-i="${i}"><b>${esc(label(o))}</b>${o.tax_id||o.carrier||o.extra?`<small>${esc([o.tax_id,o.carrier,o.extra].filter(Boolean).join(' · '))}</small>`:''}</div>`).join('')||'<div class="comboItem muted">Δεν βρέθηκαν αποτελέσματα</div>';menu.classList.remove('hidden');menu.querySelectorAll('.comboItem[data-i]').forEach(el=>el.onmousedown=e=>{e.preventDefault();let o=rows[Number(el.dataset.i)];input.value=label(o);onPick?.(o);close()})}input.addEventListener('input',e=>{onPick?.(null,true);if(e.isTrusted)render()});input._openCombo=()=>render(true);input.addEventListener('focus',()=>render(false));input.addEventListener('keydown',e=>{if(e.key==='Escape')close()});document.addEventListener('mousedown',e=>{if(e.target!==input&&!menu.contains(e.target))close()})}function bindOrgText(textId,hiddenId,list,after){bindCombo(textId,()=>list,orgName,(o,typing)=>{if(o){$(hiddenId).value=o.id;after?.(o)}else if(typing){$(hiddenId).value='';after?.(null)}})}
+function orgName(o){return o.trade_name||o.legal_name||o.name||''}function scoreText(text,q){text=String(text||'').sn();q=String(q||'').trim().sn();if(!q)return 1;if(text===q)return 100;if(text.startsWith(q))return 90;if(text.includes(q))return 70;let parts=q.split(/\s+/).filter(Boolean);return parts.length&&parts.every(p=>text.includes(p))?55:0}function rankRows(a,q,label=orgName,limit=80){return (a||[]).map(o=>{let t=label(o),extra=[o.tax_id,o.phone,o.extra,o.code,o.container_number,o.carrier,o.municipality,o.prefecture].filter(Boolean).join(' ');let score=Math.max(scoreText(t,q),scoreText(extra,q)-5);if(o._first)score+=1000;return [score,o]}).filter(x=>x[0]>0).sort((x,y)=>y[0]-x[0]||String(label(x[1])).localeCompare(String(label(y[1])),'el')).slice(0,limit).map(x=>x[1])}function resolveOrg(text,a){let q=(text||'').trim().sn();if(!q)return null;let m=(a||[]).filter(o=>orgName(o).sn()===q);return m.length===1?m[0]:null}function bindCombo(inputId,getRows,label,onPick,opts){return bindComboEl($(inputId),getRows,label,onPick,opts)}function bindComboEl(input,getRows,label,onPick,opts){if(!input||input.dataset.comboBound)return;input.dataset.comboBound='1';input.removeAttribute('list');input.setAttribute('autocomplete','off');let menu=document.createElement('div');menu.className='comboMenu hidden';document.body.appendChild(menu);function close(){menu.classList.add('hidden')}function render(showAll=false){let rows=rankRows(typeof getRows==='function'?getRows():getRows,showAll?'':input.value,label,opts&&opts.group?100000:80);rows=opts&&opts.group?opts.group(rows):rows.slice(0,12);let r=input.getBoundingClientRect();let mw=input.dataset.menuw?Math.max(r.width,Math.min(Number(input.dataset.menuw),window.innerWidth-16)):r.width;menu.style.minWidth=mw+'px';menu.style.width='max-content';menu.style.maxWidth=(window.innerWidth-16)+'px';menu.style.left=Math.max(8,r.left)+'px';menu.style.top=(r.bottom+4)+'px';menu.innerHTML=rows.map((o,i)=>`${o._sec&&(i===0||rows[i-1]._sec!==o._sec)?`<div class="comboSec${o._dim?' dim':''}">${esc(o._sec)}</div>`:''}<div class="comboItem${o._dim?' dim':''}" data-i="${i}"><b>${esc(label(o))}</b>${o.tax_id||o.carrier||o.extra?`<small>${esc([o.tax_id,o.carrier,o.extra].filter(Boolean).join(' · '))}</small>`:''}</div>`).join('')||'<div class="comboItem muted">Δεν βρέθηκαν αποτελέσματα</div>';menu.classList.remove('hidden');menu.style.left=Math.max(8,Math.min(r.left,window.innerWidth-menu.offsetWidth-8))+'px';menu.querySelectorAll('.comboItem[data-i]').forEach(el=>el.onmousedown=e=>{e.preventDefault();let o=rows[Number(el.dataset.i)];input.value=label(o);onPick?.(o);close()})}input.addEventListener('input',e=>{onPick?.(null,true);if(e.isTrusted)render()});input._openCombo=()=>render(true);input.addEventListener('focus',()=>render(false));input.addEventListener('keydown',e=>{if(e.key==='Escape')close()});document.addEventListener('mousedown',e=>{if(e.target!==input&&!menu.contains(e.target))close()})}function bindOrgText(textId,hiddenId,list,after){bindCombo(textId,()=>list,orgName,(o,typing)=>{if(o){$(hiddenId).value=o.id;after?.(o)}else if(typing){$(hiddenId).value='';after?.(null)}})}
 async function login(){try{let d=await api('/auth/token',{method:'POST',body:JSON.stringify({username:$('user').value,password:$('pass').value})});token=d.access_token;me=await api('/me');$('who').textContent=me.username+' · '+me.roles.join(', ');$('login').classList.add('hidden');$('app').classList.remove('hidden');MATDESC.load();setTimeout(()=>window.b228Warm&&window.b228Warm(),1500);await Promise.all([preload(),loadDashboard()])}catch(e){$('loginMsg').textContent=e.message}}
 let containerRegistry=[],currentDrivers=[],currentVehicles=[];function ctrChoice(c){if(c?.id==='CUSTOM')return 'Προσαρμοσμένο';return `${c.code||ctrLabel(c)} · ${c.carrier||'Χωρίς μεταφορική'} · ${kg(c.tare_weight)}`}function carrierRegistry(outgoing=false){return [{id:'CUSTOM',code:'CUSTOM',container_number:'Προσαρμοσμένο',carrier:'',tare_weight:null,_first:true},...containerRegistry]}function ctrLabel(c){return String(c.container_number||'').split('::').pop()}function renderContainerChoices(){}function resolveCtr(text,outgoing=false){let q=(text||'').trim().sn();if(!q)return null;let rows=carrierRegistry(outgoing),ex=rows.filter(c=>ctrChoice(c).sn()===q);if(ex.length)return ex.length===1?ex[0]:null;let inc=rows.filter(c=>ctrChoice(c).sn().includes(q));return inc.length===1?inc[0]:null}async function refreshDrivers(){window.allVehicles=await api('/master/vehicles').catch(()=>window.allVehicles||[]);let cid=$('carrier').value;if(!cid){currentDrivers=[];currentVehicles=[];return}[currentDrivers,currentVehicles]=await Promise.all([api('/master/carriers/'+cid+'/drivers'),api('/master/carriers/'+cid+'/vehicles')])}async function preload(){window.allVehicles=await api('/master/vehicles').catch(()=>[]);[orgs,suppliers,carriers,containers,containerRegistry]=await Promise.all([api('/master/organizations'),api('/master/organizations?role=SUPPLIER'),api('/master/organizations?role=CARRIER'),api('/master/containers'),api('/master/container-registry')]);bindOrgText('carrierText','carrier',carriers,async(o)=>{$('driver').value='';$('vehicle').value='';await refreshDrivers()});bindOrgText('supplierText','supplier',suppliers,null);bindCombo('driver',()=>currentDrivers,x=>x.full_name,(o)=>{if(o)$('driver').value=o.full_name});window.plateLat=v=>String(v==null?'':v).toUpperCase().replace(/[ΑΒΕΖΗΙΚΜΝΟΡΤΥΧ]/g,c=>'ABEZHIKMNOPTYX'['ΑΒΕΖΗΙΚΜΝΟΡΤΥΧ'.indexOf(c)]);
 {let ve=$('vehicle');if(ve)ve.addEventListener('input',()=>{let n=plateLat(ve.value);if(n!==ve.value){let p=ve.selectionStart;ve.value=n;try{ve.setSelectionRange(p,p)}catch(e){}}})}   // ελληνικά που μοιάζουν με λατινικά γίνονται λατινικά καθώς γράφεις
@@ -9746,34 +9740,59 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
   const PF_CB=[];
   function pfCombo(selId,cfg){
     let sel=$(selId);if(!sel||sel._cb)return;
-    sel.style.display='none';
-    let box=document.createElement('div');box.className='pfCb';
-    box.innerHTML='<input type="text" class="pfCbIn" autocomplete="off" placeholder="Γράψε για αναζήτηση…"><button type="button" class="pfCbDrop" tabindex="-1" aria-label="Άνοιγμα λίστας">▾</button><div class="pfCbList hidden" role="listbox"></div>';
-    sel.insertAdjacentElement('afterend',box);
-    let inp=box.querySelector('.pfCbIn'),list=box.querySelector('.pfCbList'),act=-1;
+    cfg=cfg||{};
+    const isIn=sel.tagName==='INPUT';      // πεδίο ελεύθερου κειμένου (πινακίδα/οδηγός) ή <select> με κρυφή πηγή τιμής
+    let box=document.createElement('div');box.className='comboAction pfCb';
+    box.innerHTML=(isIn?'':'<input type="text" class="comboArrow pfCbIn" autocomplete="off" placeholder="'+escH(cfg.ph||'Αναζήτηση…')+'">')
+      +'<button type="button" class="comboDrop pfCbDrop" tabindex="-1" aria-label="Άνοιγμα λίστας" title="Άνοιγμα λίστας">▼</button>'
+      +(cfg.add?'<button type="button" class="miniAdd pfCbPlus" tabindex="-1" aria-label="'+escH(cfg.addTitle||'Νέα εγγραφή')+'" title="'+escH(cfg.addTitle||'Νέα εγγραφή')+'">＋</button>':'');
+    let inp,dlId=isIn?sel.getAttribute('list'):null;
+    if(isIn){sel.removeAttribute('list');sel.classList.add('comboArrow','pfCbIn');if(cfg.ph)sel.placeholder=cfg.ph;sel.parentNode.insertBefore(box,sel);box.insertBefore(sel,box.firstChild);inp=sel}
+    else{sel.style.display='none';sel.insertAdjacentElement('afterend',box);inp=box.querySelector('.pfCbIn')}
+    let list=document.createElement('div');list.className='pfCbList hidden';list.setAttribute('role','listbox');document.body.appendChild(list);
+    let act=-1;
     const N=t=>window.searchNorm?window.searchNorm(String(t||'')):String(t||'').toLowerCase();
-    const opts=()=>[...sel.options].filter(o=>o.value!=='').map(o=>({id:o.value,label:o.textContent.trim()}));
-    const text=()=>{let o=sel.selectedOptions[0];return o&&o.value!==''?o.textContent.trim():''};
-    const choose=(id)=>{sel.value=id;inp.value=text();close();sel.dispatchEvent(new Event('change',{bubbles:true}))};
+    const opts=()=>isIn?[...document.querySelectorAll('#'+dlId+' option')].map(o=>({id:o.value,label:o.value})):[...sel.options].filter(o=>o.value!=='').map(o=>({id:o.value,label:o.textContent.trim()}));
+    const text=()=>{if(isIn)return sel.value;let o=sel.selectedOptions[0];return o&&o.value!==''?o.textContent.trim():''};
+    const fire=()=>{if(isIn)sel.dispatchEvent(new Event('input',{bubbles:true}));sel.dispatchEvent(new Event('change',{bubbles:true}))};
+    const choose=(id)=>{sel.value=id;if(!isIn)inp.value=text();close();fire()};
     const close=()=>{list.classList.add('hidden');act=-1};
+    const place=()=>{      // πλάτος όσο το μεγαλύτερο κείμενο· μένει μέσα στο παράθυρο, ανοίγει πάνω αν δεν χωρά κάτω
+      let r=box.getBoundingClientRect(),vw=window.innerWidth,vh=window.innerHeight;
+      list.style.minWidth=r.width+'px';list.style.maxWidth=(vw-16)+'px';list.style.left=r.left+'px';list.style.top=(r.bottom+4)+'px';list.style.bottom='auto';list.style.maxHeight='262px';
+      let w=list.offsetWidth,h=list.offsetHeight,below=vh-r.bottom-12,above=r.top-12;
+      list.style.left=Math.max(8,Math.min(r.left,vw-w-8))+'px';
+      if(h>below&&above>below){list.style.top='auto';list.style.bottom=(vh-r.top+4)+'px';list.style.maxHeight=Math.min(262,above)+'px'}
+      else list.style.maxHeight=Math.min(262,Math.max(120,below))+'px';
+    };
     const draw=(all)=>{
       let q=all?'':N(inp.value.trim()),os=opts().filter(o=>!q||N(o.label).includes(q));
       let typed=inp.value.trim(),exact=typed&&opts().some(o=>N(o.label)===N(typed));
-      let h=os.map((o,i)=>`<div class="pfCbOpt${o.id===sel.value?' on':''}" data-id="${escH(o.id)}" role="option">${escH(o.label)}</div>`).join('');
+      let h=os.map(o=>`<div class="pfCbOpt${o.id===sel.value?' on':''}" data-id="${escH(o.id)}" role="option">${escH(o.label)}</div>`).join('');
       if(cfg.add&&typed&&!exact&&!all)h+=`<div class="pfCbOpt pfCbAdd" data-add="1">+ Προσθήκη «${escH(typed)}» στο μητρώο (${cfg.title})</div>`;
       if(!h)h='<div class="pfCbNone">Δεν βρέθηκαν αποτελέσματα</div>';
-      list.innerHTML=h;list.classList.remove('hidden');act=-1;
+      list.innerHTML=h;list.classList.remove('hidden');act=-1;place();
     };
     const dialog=name=>{
+      let cid=$('pfCarrier')&&$('pfCarrier').value;
+      if(cfg.kind&&!cid){toast('Επίλεξε πρώτα Μεταφορέα.');return}
       close();
+      let lblName=cfg.kind==='plate'?'Πινακίδα':cfg.kind==='driver'?'Ονοματεπώνυμο':'Ονομασία';
       let ov=document.createElement('div');ov.className='cxOverlay';
-      ov.innerHTML=`<div class="cxDlg" role="dialog" aria-label="Προσθήκη στο μητρώο"><h3>Προσθήκη στο μητρώο (${cfg.title})</h3><div class="cxBox"><label class="cxWhy">Ονομασία<input type="text" id="pfAddName" value="${escH(name)}"></label><div class="cxNote">Θα προστεθεί στα Μητρώα και θα επιλεγεί στη φόρτωση. Τα υπόλοιπα στοιχεία (π.χ. ΑΦΜ) συμπληρώνονται αργότερα από τα Μητρώα.</div><div class="cxMsg" id="pfAddMsg"></div><div class="cxBtns"><button type="button" class="btn alt" id="pfAddNo">Ακύρωση</button><button type="button" class="btn" id="pfAddYes">Προσθήκη στο μητρώο</button></div></div></div>`;
+      ov.innerHTML=`<div class="cxDlg" role="dialog" aria-label="Προσθήκη στο μητρώο"><h3>Προσθήκη στο μητρώο (${cfg.title})</h3><div class="cxBox"><label class="cxWhy">${lblName}<input type="text" id="pfAddName" value="${escH(name)}"></label><div class="cxNote">${cfg.kind?'Θα προστεθεί στον μεταφορέα που έχεις επιλέξει και θα επιλεγεί στη φόρτωση.':'Θα προστεθεί στα Μητρώα και θα επιλεγεί στη φόρτωση. Τα υπόλοιπα στοιχεία (π.χ. ΑΦΜ) συμπληρώνονται αργότερα από τα Μητρώα.'}</div><div class="cxMsg" id="pfAddMsg"></div><div class="cxBtns"><button type="button" class="btn alt" id="pfAddNo">Ακύρωση</button><button type="button" class="btn" id="pfAddYes">Προσθήκη στο μητρώο</button></div></div></div>`;
       document.body.appendChild(ov);$('pfAddName').focus();
       $('pfAddNo').onclick=()=>ov.remove();
       $('pfAddYes').onclick=async()=>{
-        let nm=($('pfAddName').value||'').trim().replace(/\s+/g,' ');if(!nm){$('pfAddMsg').textContent='Γράψε ονομασία.';return}
+        let nm=($('pfAddName').value||'').trim().replace(/\s+/g,' ');if(!nm){$('pfAddMsg').textContent='Γράψε '+(cfg.kind==='plate'?'πινακίδα':cfg.kind==='driver'?'ονοματεπώνυμο':'ονομασία')+'.';return}
+        if(cfg.kind==='plate')nm=nm.toUpperCase();
         let ex=opts().find(o=>N(o.label)===N(nm));if(ex){ov.remove();choose(ex.id);return}
         try{$('pfAddYes').disabled=true;
+          if(cfg.kind==='plate'||cfg.kind==='driver'){
+            let r=cfg.kind==='plate'?await api('/master/carriers/'+cid+'/vehicles',{method:'POST',body:JSON.stringify({plate_number:nm,active:true})}):await api('/master/carriers/'+cid+'/drivers',{method:'POST',body:JSON.stringify({full_name:nm,phone:null,active:true})});
+            let v=cfg.kind==='plate'?(r.plate_number||nm):(r.full_name||nm),dl=document.getElementById(dlId);
+            if(dl)dl.insertAdjacentHTML('beforeend',`<option value="${escH(v)}"></option>`);
+            ov.remove();choose(v);return;
+          }
           let o=await api('/master/organizations',{method:'POST',body:JSON.stringify({legal_name:nm,trade_name:nm,roles:[cfg.role]})});
           sel.insertAdjacentHTML('beforeend',`<option value="${escH(o.id)}">${escH(o.trade_name||o.legal_name||nm)}</option>`);
           try{(cfg.role==='CLIENT'?P.clients:P.carriers).push(o)}catch(e){}
@@ -9781,17 +9800,19 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
         catch(e){$('pfAddYes').disabled=false;$('pfAddMsg').textContent=e.message||String(e)}};
     };
     inp.addEventListener('focus',()=>draw(true));
-    inp.addEventListener('input',()=>{draw(false);if(!inp.value.trim()&&sel.value){sel.value='';sel.dispatchEvent(new Event('change',{bubbles:true}))}});
+    inp.addEventListener('input',()=>{draw(false);if(!isIn&&!cfg.req&&!inp.value.trim()&&sel.value){sel.value='';fire()}});
     box.querySelector('.pfCbDrop').onclick=()=>{if(list.classList.contains('hidden')){inp.focus();draw(true)}else close()};
+    let pl=box.querySelector('.pfCbPlus');if(pl)pl.onclick=()=>dialog(inp.value.trim());
     list.addEventListener('mousedown',e=>{e.preventDefault();let o=e.target.closest('.pfCbOpt');if(!o)return;if(o.dataset.add)dialog(inp.value.trim());else choose(o.dataset.id)});
+    window.addEventListener('resize',close);
     inp.addEventListener('keydown',e=>{
       let items=[...list.querySelectorAll('.pfCbOpt')];
       if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(list.classList.contains('hidden'))draw(false);items=[...list.querySelectorAll('.pfCbOpt')];if(!items.length)return;act=(act+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;items.forEach((x,i)=>x.classList.toggle('act',i===act));items[act].scrollIntoView({block:'nearest'})}
-      else if(e.key==='Enter'){e.preventDefault();let t=items[act>=0?act:0];if(t){if(t.dataset.add)dialog(inp.value.trim());else choose(t.dataset.id)}}
-      else if(e.key==='Escape'){close();inp.value=text()}
+      else if(e.key==='Enter'){if(list.classList.contains('hidden')&&isIn)return;e.preventDefault();let t=items[act>=0?act:0];if(t){if(t.dataset.add)dialog(inp.value.trim());else choose(t.dataset.id)}else close()}
+      else if(e.key==='Escape'){close();if(!isIn)inp.value=text()}
     });
-    inp.addEventListener('blur',()=>setTimeout(()=>{close();let typed=inp.value.trim();if(!typed){inp.value=text();return}let ex=opts().find(o=>N(o.label)===N(typed));if(ex&&ex.id!==sel.value)choose(ex.id);else if(!ex)inp.value=text()},120));
-    sel._cb={sync:()=>{inp.value=text()}};PF_CB.push(sel._cb);
+    inp.addEventListener('blur',()=>setTimeout(()=>{close();if(isIn)return;let typed=inp.value.trim();if(!typed){inp.value=text();return}let ex=opts().find(o=>N(o.label)===N(typed));if(ex&&ex.id!==sel.value)choose(ex.id);else if(!ex)inp.value=text()},120));
+    sel._cb={sync:()=>{if(!isIn)inp.value=text()}};PF_CB.push(sel._cb);if(!isIn)inp.value=text();
   }
   const pfSyncCombos=()=>PF_CB.forEach(c=>c.sync());
   // ---- δεδομένα ----
@@ -9815,7 +9836,7 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
     $('pfCustomer').innerHTML='<option value="">Επίλεξε…</option>'+P.clients.map(o=>`<option value="${o.id}">${escH(on(o))}</option>`).join('');
     $('pfCarrier').innerHTML='<option value="">—</option>'+P.carriers.map(o=>`<option value="${o.id}">${escH(on(o))}</option>`).join('');
     $('pfPurpose').innerHTML='<option value="">—</option>'+PURPOSES.map(x=>`<option>${x}</option>`).join('');
-    pfCombo('pfCustomer',{role:'CLIENT',title:'Πελάτες',add:true});pfCombo('pfCarrier',{role:'CARRIER',title:'Μεταφορείς',add:true});pfCombo('pfPurpose',{add:false});pfSyncCombos();
+    pfCombo('pfCustomer',{role:'CLIENT',title:'Πελάτες',add:true,addTitle:'Νέος πελάτης'});pfCombo('pfCarrier',{role:'CARRIER',title:'Μεταφορείς',add:true,addTitle:'Νέος μεταφορέας'});pfCombo('pfPurpose',{add:false});pfCombo('pfPay',{add:false,req:true});pfCombo('pfPlate',{add:true,kind:'plate',title:'Πινακίδες',ph:'Πινακίδα…',addTitle:'Νέα πινακίδα'});pfCombo('pfDriver',{add:true,kind:'driver',title:'Οδηγοί',ph:'Οδηγός…',addTitle:'Νέος οδηγός'});pfSyncCombos();
   }
   async function loadCarrierLists(){
     let cid=$('pfCarrier').value;
@@ -9827,10 +9848,10 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
     }catch(e){}
   }
   async function loadFreq(){
-    let box=$('pfFreq'),cid=$('pfCustomer').value;P.freq=null;
-    if(!cid||P.mode){box.classList.add('hidden');return}
+    let cid=$('pfCustomer').value;P.freq=null;
+    if(!cid||P.mode){renderWh();return}
     try{P.freq=await api('/loading/prep/frequent?customer_id='+encodeURIComponent(cid))}catch(e){P.freq=null}
-    renderFreq();
+    renderWh();
   }
 
   // ---- μοντέλο ----
@@ -9905,26 +9926,33 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
   }
 
   // ---- εμφάνιση ----
-  function renderFreq(){
-    let box=$('pfFreq'),f=P.freq;
-    if(!f||!f.items||!f.items.length){box.classList.add('hidden');return}
-    box.classList.remove('hidden');
-    box.innerHTML=`<b>★ Συνήθη για αυτόν τον πελάτη</b><small>· ${f.items[0].count} από τις ${f.of} τελευταίες φορτώσεις</small>`+
-      f.items.map((x,i)=>{let ids=x.lot_ids.filter(id=>!inCargo(id));return `<button type="button" data-fq="${i}" ${ids.length?'':'disabled'}>+ ${escH(x.material)} · ${fmt(x.kg)} kg</button>`}).join('');
-    box.querySelectorAll('[data-fq]').forEach(b=>b.onclick=()=>addLots(P.freq.items[Number(b.dataset.fq)].lot_ids));
-  }
+  function renderFreq(){}      /* B248: η ροζ γραμμή «Συνήθη» αφαιρέθηκε· τα υλικά της είναι η ενότητα «Προτεινόμενα» στη λίστα Αποθήκη (renderWh) */
   function renderWh(){
     let qraw=($('pfSearch').value||'').trim(),q=nrm(qraw),h='',avN=0,avK=0;
+    const matHtml=(m,cn)=>{      // γραμμή υλικού (ίδια και στα «Προτεινόμενα» και στη δική του κατηγορία)· το τσεκάρισμα βγαίνει από το P.sel, άρα φαίνεται και στα δύο σημεία
+      let it=availItems(m),selN=it.filter(i=>P.sel.has(i.lot_id)).length,nameHit=!q||nrm(m.material).includes(q)||cn.includes(q),open=P.open.has(m.material_id)||!nameHit;
+      let pcs=it.filter(i=>i.code).length,kg=it.reduce((s,i)=>s+i.kg,0);
+      let t=`<div class="prepMat" draggable="true" data-m="${m.material_id}"><input type="checkbox" data-mc="${m.material_id}" ${selN===it.length?'checked':''}><span class="nm">${escH(m.material)}</span><span class="pc">${pcs?pcs+' τεμ.':''}</span><span class="kgc">${fmt(kg)}</span><span class="arr" data-arr="${m.material_id}">${open?'▴':'▾'}</span></div>`;
+      if(open)t+=`<div class="prepMedia">${it.map(i=>`<button type="button" draggable="true" data-l="${i.lot_id}" class="${P.sel.has(i.lot_id)?'on':''}">${escH(i.label)}${i.code?' · '+escH(i.code):''} · ${fmt(i.kg)} kg</button>`).join('')}</div>`;
+      return {t,kg};
+    };
+    if(!P.mode&&P.freq&&P.freq.items&&P.freq.items.length){      // B248: «Προτεινόμενα» στην αρχή της λίστας
+      let sg='';
+      P.freq.items.forEach(x=>{
+        let m=findMat(x.material_id),cat=m&&P.stock.find(c=>c.materials.includes(m)),cn=cat?nrm(cat.category):'';
+        if(q&&!(nrm(x.material).includes(q)||cn.includes(q)))return;
+        if(m&&availItems(m).length)sg+=matHtml(m,cn).t;
+        else sg+=`<div class="prepMat prepNone"><input type="checkbox" disabled><span class="nm">${escH(x.material)}</span><span class="pc"></span><span class="kgc">0</span><span class="arr"></span></div>`;
+      });
+      if(sg)h+=`<div class="prepCat prepSug">Προτεινόμενα</div>`+sg;
+    }
     for(const c of P.stock){
       let cn=nrm(c.category);
       let ms=c.materials.filter(m=>availItems(m).length&&(!q||nrm(m.material).includes(q)||cn.includes(q)||availItems(m).some(i=>nrm(i.label).includes(q)||nrm(i.code).includes(q)||nrm(i.lot_number).includes(q))));
       if(!ms.length)continue;
       h+=`<div class="prepCat">${escH(c.category)}</div>`;
       for(const m of ms){
-        let it=availItems(m),selN=it.filter(i=>P.sel.has(i.lot_id)).length,nameHit=!q||nrm(m.material).includes(q)||cn.includes(q),open=P.open.has(m.material_id)||!nameHit;
-        let pcs=it.filter(i=>i.code).length,kg=it.reduce((s,i)=>s+i.kg,0);avN++;avK+=kg;
-        h+=`<div class="prepMat" draggable="true" data-m="${m.material_id}"><input type="checkbox" data-mc="${m.material_id}" ${selN===it.length?'checked':''}><span class="nm">${escH(m.material)}</span><span class="pc">${pcs?pcs+' τεμ.':''}</span><span class="kgc">${fmt(kg)}</span><span class="arr" data-arr="${m.material_id}">${open?'▴':'▾'}</span></div>`;
-        if(open)h+=`<div class="prepMedia">${it.map(i=>`<button type="button" draggable="true" data-l="${i.lot_id}" class="${P.sel.has(i.lot_id)?'on':''}">${escH(i.label)}${i.code?' · '+escH(i.code):''} · ${fmt(i.kg)} kg</button>`).join('')}</div>`;
+        let r=matHtml(m,cn);avN++;avK+=r.kg;h+=r.t;
       }
     }
     // χύμα κιλά (υπολογιζόμενο απόθεμα): ομαδοποιημένα ανά κατηγορία υλικών
@@ -10210,7 +10238,7 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
       if(e.id==='pfNotes'||e.id==='pfPieces'){e.disabled=false;return}
       e.disabled=!!on;
     });
-    PANEL.querySelectorAll('.pfCbIn,.pfCbDrop').forEach(e=>e.disabled=!!on);
+    PANEL.querySelectorAll('.pfCbIn,.pfCbDrop,.pfCbPlus').forEach(e=>e.disabled=!!on);
   }
   /* B187: φωτογραφίες φορτίου και μέσα στο παράθυρο του δελτίου (μόλις αποθηκευτεί η φόρτωση) */
   function photoBox(){
@@ -10232,7 +10260,7 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
     lock(done);
     $('pfDaBtn').classList.toggle('hidden',!(done&&P.da));$('pfCancelOrder').classList.toggle('hidden',done||!P.id);
     if(done)renderDone();else{renderAll()}
-    if(done)$('pfFreq').classList.add('hidden');
+    if(done)P.freq=null;
   }
   function renderDone(){
     let by=new Map();P.doneItems.forEach(i=>{let k=i.material_id||i.material||'?';if(!by.has(k))by.set(k,{name:i.material||'Υλικό',items:[]});by.get(k).items.push(i)});
@@ -10860,7 +10888,7 @@ ${pcsOk?`<div class="sfPf b242P"><div class="sfFl">Τεμάχια</div><span cla
     if(!inp.isConnected||!inp.offsetParent||!sd||sd.classList.contains('hidden')||!sd.contains(inp)){closeDD();return}
     let r=inp.getBoundingClientRect(),vr=sd.getBoundingClientRect(),hd=sd.querySelector('.sortingPopupHeader'),top=vr.top+(hd?hd.getBoundingClientRect().height:0);
     if(r.bottom<top||r.top>vr.bottom||r.right<vr.left||r.left>vr.right){closeDD();return}
-    let hh=Math.min(420,DD.el.scrollHeight+12),w=DD.w||340;
+    let hh=Math.min(420,DD.el.scrollHeight+12),w=Math.max(DD.w||340,DD.el.offsetWidth);
     DD.el.style.left=Math.max(8,Math.min(r.left,window.innerWidth-w-8))+'px';
     /* B161: η λίστα ανοίγει ΠΑΝΤΑ ακριβώς κάτω από το πεδίο (μικραίνει το ύψος της αν δεν χωρά)· πάνω από το πεδίο μόνο όταν από κάτω υπάρχει πολύ λίγος χώρος */
     {const below=window.innerHeight-r.bottom-12;
@@ -14235,14 +14263,14 @@ body:not([data-menupos]):not(.sideAuto):not(.pane) .sideQuick{gap:4px}   /* τα
 .invSNote{font-weight:400;font-size:11px;color:#526172}
 
 /* L3: Προετοιμασία φόρτωσης — πεδία με αναζήτηση· Αποθήκη: κοινές κάθετες ευθείες (☐ · περιγραφή · χύμα · αριθμός · βελάκι) */
-.pfCb{position:relative;display:flex;align-items:stretch}
-.pfCbIn{flex:1;min-width:0;padding-right:34px}
-.pfCbDrop{position:absolute;right:1px;top:1px;bottom:1px;width:32px;border:0;background:transparent;color:var(--fg-3,#74777f);cursor:pointer;font-size:14px;border-radius:0 8px 8px 0}
-.pfCbList{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:60;max-height:260px;overflow:auto;background:var(--surface,#fff);border:1px solid var(--line-strong,#b9bdc9);border-radius:8px;box-shadow:0 8px 24px rgba(15,30,54,.18)}
+.pfCbList{position:fixed;z-index:99999;bottom:auto;width:max-content;box-sizing:border-box;overflow-y:auto;overflow-x:hidden;background:var(--surface,#fff);border:1px solid var(--line-strong,#b9bdc9);border-radius:8px;box-shadow:0 8px 24px rgba(15,30,54,.18);padding:4px 0}
 .pfCbList.hidden{display:none!important}
-.pfCbOpt{padding:9px 12px;font-size:14px;cursor:pointer;color:var(--fg,#1a1b20)}.pfCbOpt:hover,.pfCbOpt.act{background:var(--hover,#eaf0fd)}.pfCbOpt.on{font-weight:700}
-.pfCbAdd{color:var(--pop-blue,#2f5fc4);font-weight:700;border-top:1px solid var(--line,#e3e5ec)}
-.pfCbNone{padding:10px 12px;color:#74777f;font-size:13px}
+.pfCbOpt{white-space:nowrap;padding:11px 16px;font-size:15px;font-weight:700;line-height:1.25;cursor:pointer;color:var(--fg,#1a1b20)}.pfCbOpt:hover,.pfCbOpt.act{background:var(--hover,#eaf0fd)}.pfCbOpt.on{background:var(--accent-bg,#d8e2ff)}
+.pfCbAdd{color:var(--pop-blue,#2f5fc4);border-top:1px solid var(--line,#e3e5ec)}
+.pfCbNone{padding:11px 16px;color:#74777f;font-size:13px;white-space:nowrap}
+#prepPanel .dvGrid>label>.pfCb{flex:none}
+#prepPanel .prepCat.prepSug{background:#D9E0E8;color:var(--fg,#1a1b20);font-weight:700;font-size:14.5px;min-height:38px;padding:0 14px;display:flex;align-items:center;box-shadow:0 2px 3px rgba(0,0,0,.2)}
+#prepPanel .prepMat.prepNone{opacity:.55}
 #pfWhList .prepMat{display:grid!important;grid-template-columns:22px minmax(0,1fr) 56px 72px 22px;align-items:center;column-gap:10px}
 #pfWhList .prepMat>input[type=checkbox]{margin:0}
 #pfWhList .prepMat .pc,#pfWhList .prepMat .kgc,#pfWhList .prepMat .arr{width:auto}
@@ -16918,7 +16946,7 @@ html[data-pal="aut"] body #receipts .ovCards .sortingKpiCard.k3:not(.ovCardSel){
 #prepPanel .dvForm{flex:none;margin-bottom:12px}
 #prepPanel .dvGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 14px;align-items:stretch}
 #prepPanel .dvGrid>label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:500;color:var(--pop-label,#44474f);min-width:0}
-#prepPanel .dvGrid>label>:is(input:not([type=checkbox]),select,textarea),#prepPanel .dvGrid>label>.pfCb{flex:1 1 auto;min-height:40px;height:auto;box-sizing:border-box}
+#prepPanel .dvGrid>label>:is(input:not([type=checkbox]),select,textarea){flex:1 1 auto;min-height:40px;height:auto;box-sizing:border-box}
 #prepPanel .dvGrid>label>:is(input:not([type=checkbox]),select,textarea){border:1px solid var(--line-strong,#b9bdc9);border-radius:var(--r-box);background:var(--surface,#fff);color:var(--fg,#1a1b20);padding:0 12px;font-size:14px;width:100%}
 #prepPanel .dvGrid textarea{padding:9px 12px;resize:none;line-height:1.35;overflow:auto;max-height:96px;font-family:inherit}
 #prepPanel .dvGrid .dvSpan2{grid-column:span 2}
@@ -17353,6 +17381,8 @@ window.b228Warm=async function(){
     if(others&&html){if(!hd){hd=document.createElement('div');hd.className='pvHd pvHdEm';hd.textContent='Εμφάνιση';sec.after(hd)}}
     else if(hd)hd.remove();
     sec.style.display=html?'':'none';
+    {const ord=[];if(hd&&hd.isConnected)ord.push(hd);[...pop.children].forEach(e=>{if(e.classList.contains('pvRow'))ord.push(e)});ord.push(sec);   /* B248: οι διακόπτες (Εμφάνιση) πάντα πάνω, μετά οι στήλες */
+      ord.forEach((e,i)=>{if(pop.children[i]!==e)pop.insertBefore(e,pop.children[i]||null)})}
     w._pvHid=hid;w._pvTs=ts;
     const b=w.querySelector('.pvBadge');if(b){b.textContent=hid;b.classList.toggle('hidden',!hid)}
   }
@@ -17532,6 +17562,45 @@ html body #app:not(#z9) :is(#receiptMonthSummary,#sortingMonthSummary) .ovCard[d
     if(keep){keep.hidden=was;if(!was)setTimeout(()=>keep.scrollIntoView({block:'nearest'}),0)}
   },true);
   document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.b242Menu').forEach(m=>m.hidden=true)},true);
+})();
+</script>
+<style id="b248Css">
+/* B248: ίδιο στυλ πεδίων επιλογής παντού — μεγάλο chevron μέσα στο πεδίο· οι λίστες έχουν πλάτος όσο το μεγαλύτερο κείμενο */
+html body select:not([multiple]):not([size]){-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='10' viewBox='0 0 16 10'><path d='M2 2l6 6 6-6' fill='none' stroke='%2344474f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>")!important;background-repeat:no-repeat!important;background-position:right 12px center!important;background-size:16px 10px!important;padding-right:38px!important;text-overflow:ellipsis}
+html body select:not([multiple]):not([size]):disabled{opacity:.6}
+html body input.b248Dl,html body input[list]{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='10' viewBox='0 0 16 10'><path d='M2 2l6 6 6-6' fill='none' stroke='%2344474f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>")!important;background-repeat:no-repeat!important;background-position:right 12px center!important;background-size:16px 10px!important;padding-right:38px!important}
+input[list]::-webkit-calendar-picker-indicator{display:none!important}
+.comboMenu .comboItem{white-space:nowrap}
+html body .sfDD:not(:has(.sfNf)){width:max-content!important;min-width:330px;max-width:calc(100vw - 16px)}
+html body .sfDD.sfNums:not(:has(.sfNf)){min-width:230px}
+html body .sfDD.sfTypes:not(:has(.sfNf)){min-width:240px}
+.sfDD .sfIt{white-space:nowrap}
+.b242Menu{width:max-content;max-width:calc(100vw - 32px)}
+.medPickMenu{max-width:calc(100vw - 16px)}
+.comboMenu .comboItem b{font-weight:700}
+/* B248: κουμπιά σταδίων Ταξινόμησης: ενεργό = καθαρό/σκούρο, κλειδωμένο = αχνό· μενού «Προβολή» μέσα στο παράθυρο δεν κόβεται */
+html body #sortingDetail :is(#sortReopenBtn,#sortMarkReview,#sortCorrectionBtn,#sortCompleteBtn):not(:disabled){color:#14222B!important;border-color:#14222B!important;font-weight:600!important;cursor:pointer}
+html body #sortingDetail :is(#sortReopenBtn,#sortMarkReview,#sortCorrectionBtn,#sortCompleteBtn):disabled{opacity:.4!important;cursor:not-allowed}
+html body #sortingDetail .pvPop.pvFix{position:fixed!important;z-index:100000}
+</style>
+<script id="b248Js">
+(function(){document.addEventListener('click',function(e){const b=e.target.closest&&e.target.closest('#sortingDetail .pvBtn');if(!b)return;
+  setTimeout(function(){const w=b.closest('.pvWrap'),p=w&&w.querySelector('.pvPop');if(!p||p.classList.contains('hidden')){if(p)p.classList.remove('pvFix');return}
+    p.classList.add('pvFix');const r=b.getBoundingClientRect(),top=r.bottom+6;p.style.top=top+'px';p.style.bottom='auto';p.style.maxHeight=Math.max(160,innerHeight-top-12)+'px';
+    const wd=Math.min(310,innerWidth-16);p.style.width=wd+'px';p.style.left=Math.max(8,Math.min(r.right-wd,innerWidth-wd-8))+'px';p.style.right='auto'},30)},true)})();
+
+(function(){
+  /* πεδία με datalist → ίδια λίστα με τα υπόλοιπα (πλάτος όσο χρειάζεται)· η τιμή και τα events μένουν όπως πριν */
+  document.addEventListener('focusin',function(e){
+    var i=e.target;if(!(i&&i.tagName==='INPUT'&&i.getAttribute('list')))return;
+    var dl=document.getElementById(i.getAttribute('list'));if(!dl||typeof bindComboEl!=='function')return;
+    bindComboEl(i,function(){return Array.prototype.map.call(dl.options,function(o){return {name:o.value}})},function(o){return o.name},function(o){if(o){i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}))}},{group:function(r){return r}});
+    i.classList.add('b248Dl');if(typeof i._openCombo==='function')i._openCombo();
+  },true);
+  document.addEventListener('mousedown',function(e){
+    var i=e.target;if(!(i&&i.tagName==='INPUT'&&i.classList.contains('b248Dl')&&typeof i._openCombo==='function'))return;
+    var r=i.getBoundingClientRect();if(e.clientX>r.right-42){setTimeout(function(){i.focus();i._openCombo()},0)}
+  },true);
 })();
 </script>
 </body></html>
