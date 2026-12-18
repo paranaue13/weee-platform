@@ -17589,11 +17589,11 @@ html body #sortingDetail#sortingDetail #sfPanel .b242Menu .sfSegB:hover{backgrou
 html body #sortingDetail#sortingDetail #sfPanel .b242Menu .sfSegB.on{font-weight:700}
 </style>
 <script id="b248Js">
-(function(){function place(m){const b=m.previousElementSibling;if(!b||m.hidden)return;const r=b.getBoundingClientRect();m.classList.add('mFix');m.style.minWidth=r.width+'px';m.style.maxHeight='none';
+(function(){function place(m){const b=m.previousElementSibling;if(!b||m.hidden)return;const st=m.scrollTop,r=b.getBoundingClientRect();m.classList.add('mFix');m.style.minWidth=r.width+'px';m.style.maxHeight='none';
     const top=r.bottom+2,h=m.offsetHeight,mh=innerHeight-top-8;m.style.top=top+'px';m.style.maxHeight=Math.max(120,mh)+'px';m.style.overflowY=h>mh?'auto':'visible';m.style.right='auto';m.style.bottom='auto';
-    m.style.left=Math.max(8,Math.min(r.left,innerWidth-m.offsetWidth-8))+'px'}
+    m.style.left=Math.max(8,Math.min(r.left,innerWidth-m.offsetWidth-8))+'px';m.scrollTop=st}
   document.addEventListener('click',function(e){if(!(e.target.closest&&e.target.closest('#sortingDetail .b242SelB')))return;setTimeout(function(){document.querySelectorAll('#sortingDetail .b242Menu:not([hidden])').forEach(place)},0)},true);
-  const re=function(){document.querySelectorAll('#sortingDetail .b242Menu.mFix:not([hidden])').forEach(place)};
+  const re=function(e){if(e&&e.target&&e.target.classList&&e.target.classList.contains('b242Menu'))return;document.querySelectorAll('#sortingDetail .b242Menu.mFix:not([hidden])').forEach(place)};
   document.addEventListener('scroll',re,true);window.addEventListener('resize',re)})();
 
 (function(){document.addEventListener('click',function(e){const b=e.target.closest&&e.target.closest('#sortingDetail .pvBtn');if(!b)return;
