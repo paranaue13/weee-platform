@@ -17722,4 +17722,9 @@ html body #sortingDetail #sfTable tbody>tr>td:not(:first-child){box-shadow:inset
   new MutationObserver(ensure).observe(document.body,{childList:true,subtree:true});ensure();
 })();
 </script>
+<style id="b255Css">
+/* B255 Αποθήκη ΑΗΗΕ: το περίγραμμα του πίνακα ζωγραφίζεται ΠΑΝΩ από τις κολλημένες κεφαλίδες (φαίνεται και στη γραμμή τίτλων και δεξιά)· κανένα λευκό πέρα από το δεξί όριο */
+html body #weee #weeeBody .sectionTableWrap{position:relative!important;border-color:transparent!important;background:transparent!important}
+html body #weee #weeeBody .sectionTableWrap::after{content:"";position:absolute;left:-1px;top:-1px;right:-1px;bottom:-1px;border:1px solid #b3ab94;border-radius:8px;pointer-events:none;z-index:60}
+</style>
 </body></html>
