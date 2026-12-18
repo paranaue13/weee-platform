@@ -17582,8 +17582,20 @@ html body .sfDD.sfTypes:not(:has(.sfNf)){min-width:240px}
 html body #sortingDetail :is(#sortReopenBtn,#sortMarkReview,#sortCorrectionBtn,#sortCompleteBtn):not(:disabled){color:#14222B!important;border-color:#14222B!important;font-weight:600!important;cursor:pointer}
 html body #sortingDetail :is(#sortReopenBtn,#sortMarkReview,#sortCorrectionBtn,#sortCompleteBtn):disabled{opacity:.4!important;cursor:not-allowed}
 html body #sortingDetail .pvPop.pvFix{position:fixed!important;z-index:100000}
+/* B248: λίστα «Μέσο» της Ταξινόμησης: ανοίγει κάτω από το κελί, πάνω από όλα, λευκά στοιχεία */
+html body #sortingDetail#sortingDetail #sfPanel .b242Menu.mFix{position:fixed!important;z-index:100000;max-width:calc(100vw - 16px)}
+html body #sortingDetail#sortingDetail #sfPanel .b242Menu .sfSegB,html body #sortingDetail#sortingDetail #sfPanel .b242Menu .sfSegB.on{background:#fff!important}
+html body #sortingDetail#sortingDetail #sfPanel .b242Menu .sfSegB:hover{background:#F1F6FB!important}
+html body #sortingDetail#sortingDetail #sfPanel .b242Menu .sfSegB.on{font-weight:700}
 </style>
 <script id="b248Js">
+(function(){function place(m){const b=m.previousElementSibling;if(!b||m.hidden)return;const r=b.getBoundingClientRect();m.classList.add('mFix');m.style.minWidth=r.width+'px';m.style.maxHeight='none';
+    const top=r.bottom+2,h=m.offsetHeight,mh=innerHeight-top-8;m.style.top=top+'px';m.style.maxHeight=Math.max(120,mh)+'px';m.style.overflowY=h>mh?'auto':'visible';m.style.right='auto';m.style.bottom='auto';
+    m.style.left=Math.max(8,Math.min(r.left,innerWidth-m.offsetWidth-8))+'px'}
+  document.addEventListener('click',function(e){if(!(e.target.closest&&e.target.closest('#sortingDetail .b242SelB')))return;setTimeout(function(){document.querySelectorAll('#sortingDetail .b242Menu:not([hidden])').forEach(place)},0)},true);
+  const re=function(){document.querySelectorAll('#sortingDetail .b242Menu.mFix:not([hidden])').forEach(place)};
+  document.addEventListener('scroll',re,true);window.addEventListener('resize',re)})();
+
 (function(){document.addEventListener('click',function(e){const b=e.target.closest&&e.target.closest('#sortingDetail .pvBtn');if(!b)return;
   setTimeout(function(){const w=b.closest('.pvWrap'),p=w&&w.querySelector('.pvPop');if(!p||p.classList.contains('hidden')){if(p)p.classList.remove('pvFix');return}
     p.classList.add('pvFix');const r=b.getBoundingClientRect(),top=r.bottom+6;p.style.top=top+'px';p.style.bottom='auto';p.style.maxHeight=Math.max(160,innerHeight-top-12)+'px';
