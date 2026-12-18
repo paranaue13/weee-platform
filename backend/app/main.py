@@ -6590,7 +6590,7 @@ def _prep_apply(db:Session,o:LoadingOrder,data:schemas.LoadingPrepIn):
     if typed:
         if not typed.isdigit(): raise HTTPException(422,'Ο αριθμός Δ.Α. πρέπει να είναι αριθμός')
         if _da_in_use(db,year,typed,o.id if o.id else None): raise HTTPException(409,f'Ο αριθμός Δ.Α. {typed} υπάρχει ήδη φέτος')
-    if data.max_allowed_weight<=0: raise HTTPException(422,'Το μέγιστο βάρος πρέπει να είναι θετικό')
+    if data.max_allowed_weight<0 or (data.max_allowed_weight==0 and not data.allow_no_max): raise HTTPException(422,'Το μέγιστο βάρος πρέπει να είναι θετικό')
     o.customer_id=data.customer_id; o.carrier_id=data.carrier_id or None
     o.vehicle_registration=(data.vehicle_registration or '').strip() or None
     o.driver_name=(data.driver_name or '').strip() or None

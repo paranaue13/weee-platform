@@ -4734,13 +4734,13 @@ html body #b30Sh #b30Msg:empty{display:none}
   const dm=iso=>iso&&/^\d{4}-\d{2}-\d{2}/.test(iso)?iso.slice(8,10)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4):'';
   // ---- λίστα: οι φάκελοι σε στάδιο «Φόρτωση» εμφανίζονται ως κάρτες με πράσινη μπάρα· τα πρόχειρα δεν φαίνονται στο Android ----
   renderLoadingOrders=function(){
-    let open=loadingOrders.filter(o=>o.status!=='COMPLETED'&&o.status!=='CANCELLED'&&(o.prep_mode!=='PREP'||o.stage==='LOADING'));
+    let open=loadingOrders.filter(o=>o.status!=='COMPLETED'&&o.status!=='CANCELLED'&&(o.prep_mode==='PREP'&&o.stage==='LOADING'));
     let cmap=Object.fromEntries(loadingCustomers.map(o=>[o.id,o])),rmap=Object.fromEntries(loadingCarriers.map(o=>[o.id,o]));
     $('loadingOrdersList').innerHTML=open.length?open.map(o=>{
       if(o.prep_mode==='PREP'){
         let pl=Number(o.plan_kg||0),mk=Number(o.marked_kg||0),p=pl?Math.round(mk/pl*100):0;
         const lpl=Number(o.plan_kg||0),lmx=Number(o.max_allowed_weight||0),lpp=Number(o.plan_pcs||0),lmp=Number(o.marked_pcs||0),lpw=lmx?Math.min(100,Math.round(lpl/lmx*100)):0,lpc=lpp?Math.round(lmp/lpp*100):0;
-        return `<div class="ldB" data-ldopen="${E(o.id)}"><div class="ldBt"><div class="ldBl"><b>${E(orgName(cmap[o.customer_id]))}</b><small>Δελτίο Αποστολής ${E(o.dispatch_document_number||o.loading_number)} · ${E(dm(o.delivery_date))}</small></div><div class="ldBr"><b>${E(o.loading_title||'')}</b><span class="ldChip">Φόρτωση</span></div></div><div class="ldRw"><span>Βάρος</span><span>${K(lpl)} / ${K(lmx)} kg · ${lpw}%</span></div><div class="ldPb"><i style="width:${lpw}%;background:#D9822B"></i></div><div class="ldRw"><span>Φορτώθηκε</span><span>${lmp} / ${lpp} Τεμάχια · ${lpc}%</span></div><div class="ldPb"><i style="width:${lpc}%;background:#1F7A4A"></i></div></div>`}
+        return `<div class="ldB" data-ldopen="${E(o.id)}"><div class="ldBt"><div class="ldBl"><b>${E(orgName(cmap[o.customer_id]))}</b><small>Δελτίο Αποστολής ${E(o.dispatch_document_number||o.loading_number)} · ${E(dm(o.delivery_date))}</small></div><div class="ldBr"><b>${E(o.loading_title||'')}</b><span class="ldChip">Φόρτωση</span></div></div><div class="ldRw"><span>Βάρος</span><span>${lmx>0?K(lpl)+' / '+K(lmx)+' kg · '+lpw+'%':K(lpl)+' kg'}</span></div><div class="ldPb"><i style="width:${lpw}%;background:#D9822B"></i></div><div class="ldRw"><span>Φορτώθηκε</span><span>${lmp} / ${lpp} Τεμάχια · ${lpc}%</span></div><div class="ldPb"><i style="width:${lpc}%;background:#1F7A4A"></i></div></div>`}
       return `<div class="entry listCard">${listCardHtml({num:esc(o.loading_number),name:esc(orgName(cmap[o.customer_id]))+(o.carrier_id?' · '+esc(orgName(rmap[o.carrier_id])):'')+(o.vehicle_registration?' · '+esc(o.vehicle_registration):''),extra:'Φορτωμένο '+Number(o.loaded_weight).toLocaleString('el-GR')+' / '+Number(o.max_allowed_weight).toLocaleString('el-GR')+' kg',kg:Number(o.loaded_weight).toLocaleString('el-GR')+' kg'})}<div class="ldPhRow"><button type="button" class="btn alt ldPhBtn" data-ldph="${esc(o.id)}">📷 ΦΩΤΟΓΡΑΦΙΑ</button><div class="ldPhMsg muted" data-ldmsg="${esc(o.id)}"></div></div></div>`}).join(''):'<div class="muted">Δεν υπάρχουν ανοιχτά δελτία φόρτωσης.</div>';
   };
   $('loadingOrdersList').addEventListener('click',e=>{let b=e.target.closest('[data-ldopen]');if(b)openDetail(b.dataset.ldopen)});
@@ -4760,7 +4760,7 @@ html body #b30Sh #b30Msg:empty{display:none}
     D.bulk.forEach(b=>{let k='B:'+b.material_label;by.set(k,{name:isW(b)?wName(b):b.material_label,rows:[{t:'b',b}],kg:b.kg})});
     let cust=(typeof loadingCustomers!=='undefined'&&loadingCustomers.find(x=>x.id===o.customer_id));
     const pl=s.tot,mx=Number(o.max_allowed_weight||0),pw=mx?Math.min(100,Math.round(pl/mx*100)):0,pc=s.pcs?Math.round(s.pd/s.pcs*100):0;
-    box.innerHTML=`<div class="ldHc"><div class="ldBt"><div class="ldBl"><b>${E(cust?orgName(cust):'')}</b><small>Δελτίο Αποστολής ${E(o.dispatch_document_number||o.loading_number)} · ${E(dm(o.delivery_date))}</small></div><div class="ldBr"><b>${E(o.loading_title||'')}</b><span class="ldChip">Φόρτωση</span></div></div><div class="ldRw"><span>Βάρος</span><span>${K(pl)} / ${K(mx)} kg · ${pw}%</span></div><div class="ldPb"><i style="width:${pw}%;background:#D9822B"></i></div><div class="ldRw"><span>Φορτώθηκε</span><span>${s.pd} / ${s.pcs} Τεμάχια · ${pc}%</span></div><div class="ldPb"><i style="width:${pc}%;background:#1F7A4A"></i></div></div>`+
+    box.innerHTML=`<div class="ldHc"><div class="ldBt"><div class="ldBl"><b>${E(cust?orgName(cust):'')}</b><small>Δελτίο Αποστολής ${E(o.dispatch_document_number||o.loading_number)} · ${E(dm(o.delivery_date))}</small></div><div class="ldBr"><b>${E(o.loading_title||'')}</b><span class="ldChip">Φόρτωση</span></div></div><div class="ldRw"><span>Βάρος</span><span>${mx>0?K(pl)+' / '+K(mx)+' kg · '+pw+'%':K(pl)+' kg'}</span></div><div class="ldPb"><i style="width:${pw}%;background:#D9822B"></i></div><div class="ldRw"><span>Φορτώθηκε</span><span>${s.pd} / ${s.pcs} Τεμάχια · ${pc}%</span></div><div class="ldPb"><i style="width:${pc}%;background:#1F7A4A"></i></div></div>`+
       `<div class="p39l">Λίστα φόρτωσης</div>`+[...by.values()].map(g=>`<div class="ldMat"><div class="ldMh"><span>${E(g.name)}</span><span>${K(g.kg)} kg</span></div>`+g.rows.map(r=>r.t==='l'?
         `<div class="ldLn ldL2${r.i.loaded?' on':''}" data-lot="${E(r.i.lot_id)}"><div class="l"><b>${E(r.i.label)}</b><small>${E(r.i.code||'')}</small></div><div class="kg">${K(r.i.kg)} kg</div><div class="ck">${r.i.loaded?'✓':''}</div></div>`:
         `<div class="ldLn ldL2${r.b.loaded?' on':''}" data-bulk="${E(r.b.material_label)}"><div class="l"><b>${isW(r.b)?'ΑΗΗΕ':'Χύμα'}</b>${rem[r.b.material_label]>0?`<small class="rem">Μένουν ${K(rem[r.b.material_label])} kg στην αποθήκη</small>`:''}</div><div class="kg tp" data-kgx="${E(r.b.material_label)}">${K(r.b.kg)} kg</div><div class="ck">${r.b.loaded?'✓':''}</div></div>`).join('')+`</div>`).join('')+
@@ -5078,6 +5078,72 @@ html body #app .ctrlHead.b245H:not(#z1):not(#z2){height:38px!important;min-heigh
     var kids=dd.children,f=kids.length?(parseFloat(getComputedStyle(kids[0]).fontSize)||15.5):15.5,i;while(dd.scrollWidth>dd.clientWidth+1&&f>11){f-=.5;for(i=0;i<kids.length;i++)kids[i].style.setProperty('font-size',f+'px','important')}      /* μικραίνει λίγο τα γράμματα ώστε το μεγαλύτερο κείμενο να χωρά ολόκληρο */
     dd.style.left=Math.max(8,Math.min(r.left,vw-dd.offsetWidth-8))+'px'}
   new MutationObserver(place).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']});
+})();
+</script>
+<style id="b254Css">
+/* B254 Android: Φορτώσεις / Παραγωγή / Παραλαβές */
+/* Φορτώσεις: σταθερό κενό κάτω από «+ Νέο Δελτίο»· φόρμα: × φαρδύ, πεδία στο ύψος των κουμπιών */
+html body #app #loadingNewBtn{margin-bottom:16px!important}
+html body #app #secLoading>.card:first-child{overflow:visible}
+html body #app #loadingNew .panelHead .closeX{width:64px!important;min-width:64px!important;padding-left:0!important;padding-right:0!important;display:inline-flex;align-items:center;justify-content:center}
+html body #app #loadingNew :is(#loadingPlate,#loadingMaxWeight){height:var(--ldFh,56px)!important;min-height:var(--ldFh,56px)!important;box-sizing:border-box}
+/* Δελτίο Αποστολής: κενό πάνω από το συννεφάκι και πριν τη «Λίστα φόρτωσης» */
+html body #app #loadingDetail{padding-top:16px!important}
+html body #app #loadingDetail .p39l{margin-top:16px!important}
+/* Παραγωγή: η επικεφαλίδα κολλάει στην κορυφή της κάρτας· ό,τι ξεπερνά την κάρτα κόβεται από το πλαίσιο της */
+html body #app #p45 .p45card{margin-top:7px;overflow:hidden;position:relative;isolation:isolate}
+html body #app #p45 .p45card>h4.b245H{margin:0!important;border-radius:0!important;width:auto!important;align-self:auto;position:relative;z-index:1;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 2px 3px rgba(52,86,104,.22)!important}
+html body #app #p45 .p45card>*:not(h4){position:relative;z-index:0}
+/* Κλείσιμο βάρδιας: πορτοκαλί γέμισμα συννεφακιού όπως στο HTML */
+html body #app #p45 .p45btn.p45sh{background:linear-gradient(#FDF4E2,#FBE7C2)!important;border:1px solid #E8A951!important;border-bottom:1px solid #E8A951!important;color:#8A4E12!important;box-shadow:0 1px 3px rgba(0,0,0,.18)!important}
+/* Παραλαβές: 4 συννεφάκια πιο μαζεμένα· εικονίδιο μεγαλύτερο με την περιγραφή δεξιά· «0/1» και kg σε μία σειρά */
+html body #app #loadList .b6Card[data-flt]{padding:4px 4px 6px!important;gap:3px!important;justify-content:flex-start!important}
+html body #app #loadList .b6Card .b244T{flex-direction:row!important;align-items:center!important;gap:4px!important;min-height:34px}
+html body #app #loadList .b6Card .b244T b{margin:0!important;align-self:center!important;flex:1 1 0;min-width:0;font-size:clamp(8.5px,2.3vw,13px)!important;line-height:1.12!important;letter-spacing:-.45px!important;white-space:normal;overflow-wrap:break-word;word-break:normal}
+html body #app:not(#z9) #loadList .b6Card[data-flt] .ic{height:30px!important;width:30px!important;flex:none}
+html body #app:not(#z9) #loadList .b6Card[data-flt="CONTAINER"] .ic{width:31px!important}
+html body #app:not(#z9) #loadList .b6Card[data-flt="CURTAIN_TRAILER"] .ic{width:32px!important}
+html body #app:not(#z9) #loadList .b6Card[data-flt="SMALL_POINTS"] .ic{width:38px!important}
+html body #app #loadList .b6Card .b244B{gap:2px!important}
+html body #app #loadList .b6Card .b244B em{margin:0!important;font-size:clamp(9px,2.5vw,13px)!important}
+html body #app #loadList .b6Card .b244V{flex-direction:row!important;justify-content:space-between;align-items:baseline;width:100%;gap:3px;font-size:clamp(11px,3.1vw,15px)!important}
+html body #app #loadList .b6Card .b244B .b6Bar{margin-top:2px!important}
+@media (max-width:395px){html body #app #loadList .b6Card .b244T{flex-direction:column!important;align-items:flex-start!important;gap:2px!important}html body #app #loadList .b6Card .b244T b{flex:none;align-self:stretch!important;font-size:clamp(8px,2.5vw,12px)!important}}
+</style>
+<script id="b254Js">
+(function(){
+  const $=id=>document.getElementById(id);
+  /* πεδία φόρμας Φορτώσεων: ίδιο ύψος με τα κουμπιά Πελάτης/Μεταφορέας (ακολουθεί το μέγεθος κουμπιών) */
+  function fh(){const b=$('loadingCustomerBtn');if(!b)return;const h=b.getBoundingClientRect().height;if(h>0)document.documentElement.style.setProperty('--ldFh',Math.round(h)+'px')}
+  const b=$('loadingCustomerBtn');if(b&&window.ResizeObserver)new ResizeObserver(fh).observe(b);window.addEventListener('resize',fh);
+  new MutationObserver(()=>setTimeout(fh,0)).observe($('loadingNew'),{attributes:true,attributeFilter:['class']});
+  /* η φόρμα μένει πάντα στην καρτέλα Φορτώσεις: όσο είναι ανοιχτή η φόρμα ή οι επιλογές της, ενότητα = Φορτώσεις */
+  const SEC=['loadingNew','loadingCustomerPick','loadingCarrierPick'];
+  const open=()=>SEC.some(i=>$(i)&&!$(i).classList.contains('hidden'));
+  let fix=0;
+  const guard=()=>{if(fix||!open())return;fix=1;try{
+    if(typeof currentSection!=='undefined'&&currentSection!=='loading')currentSection='loading';
+    const nb=document.querySelectorAll('#b4Nav button');nb.forEach((x,i)=>{if(x.classList.contains('on')!==(i===3))x.classList.toggle('on',i===3)});
+    ['secReceiving','secProduction','secMaterials'].forEach(i=>{const e=$(i);if(e&&!e.classList.contains('hidden'))e.classList.add('hidden')});
+  }finally{fix=0}};
+  SEC.forEach(i=>$(i)&&new MutationObserver(guard).observe($(i),{attributes:true,attributeFilter:['class']}));
+  /* Δημιουργία: δελτίο αποστολής (προετοιμασία, στάδιο Φόρτωση)· το μέγιστο βάρος είναι προαιρετικό· ανοίγει το νέο δελτίο */
+  $('loadingCreateBtn').onclick=async()=>{
+    const msg=$('loadingNewMsg');msg.textContent='';
+    if(!loadingForm.customer){msg.textContent='Επίλεξε πελάτη';return}
+    const btn=$('loadingCreateBtn');if(btn.disabled)return;
+    const raw=(($('loadingMaxWeight').value||'')+'').replace(',','.').trim(),maxw=raw===''?0:Number(raw);
+    if(!(maxw>=0)||isNaN(maxw)){msg.textContent='Μη έγκυρο μέγιστο βάρος';return}
+    btn.disabled=true;
+    try{
+      const d=new Date(),iso=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+      const o=await api('/loading/prep',{method:'POST',body:JSON.stringify({customer_id:loadingForm.customer.id,carrier_id:loadingForm.carrier?loadingForm.carrier.id:null,vehicle_registration:($('loadingPlate').value||'').trim()||null,max_allowed_weight:maxw,allow_no_max:maxw===0,stage:'LOADING',delivery_date:iso,lot_ids:[],bulk_items:[]})});
+      $('loadingNew').classList.add('hidden');showSection('loading');
+      await loadLoadingSection();
+      const c=document.querySelector('#loadingOrdersList [data-ldopen="'+o.id+'"]');if(c)c.click();
+    }catch(err){msg.textContent=(err&&err.message)||String(err)}
+    finally{btn.disabled=false}
+  };
 })();
 </script>
 </body></html>

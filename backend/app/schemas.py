@@ -857,6 +857,7 @@ class LoadingPrepIn(BaseModel):
     write_pieces: bool|None = None
     payment_term: str|None = None
     loading_title: str|None = None
+    allow_no_max: bool = False
 
 class MediumBulkIds(BaseModel):
     ids: list[str]
