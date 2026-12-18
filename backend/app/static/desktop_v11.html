@@ -16135,7 +16135,7 @@ document.addEventListener('click',e=>{if(!(e.target.closest&&e.target.closest('.
     const tblish=okEl&&(/^(TABLE|TBODY|THEAD|TFOOT)$/.test(this.tagName)||(h.length>120&&(/<(tr|tbody|table)[\s>]/i.test(h)||!!this.querySelector('table'))));
     const lm=window.__liveMorph===true&&okEl&&!this.closest('#sortingDetail,#receiptForm,#floatingEditor,.modal');
     const live=lm||tblish;
-    if(lm&&this.__lh===h)return;
+    if(lm&&this.__lh===h&&this.firstChild)return;      /* B256: αν το στοιχείο αδειάστηκε από αλλού, ξαναγράφεται */
     /* B157: ίδιο ακριβώς περιεχόμενο με την προηγούμενη ζωγραφιά (π.χ. επιστροφή σε καρτέλα, ανανέωση χωρίς αλλαγή δεδομένων) → ο πίνακας ΔΕΝ ξαναχτίζεται (καμία αναλαμπή/επαναφορά scroll/επαναϋπολογισμός).
        Δεν παραλείπεται αν ο χρήστης έγραψε/άλλαξε κάτι μέσα (input/change) ή αν άλλαξε ο αριθμός των παιδιών από άλλον κώδικα, ούτε στα παράθυρα. */
     if(!lm&&this.__lh===h&&!this.__ed&&h.length>=600&&this.isConnected&&this.nodeType===1&&this.firstElementChild&&!/^(SCRIPT|STYLE|TEXTAREA|SELECT|OPTION|TEMPLATE)$/.test(this.tagName)&&!this.closest('#sortingDetail,#receiptForm,#floatingEditor,.modal')){
@@ -17723,8 +17723,12 @@ html body #sortingDetail #sfTable tbody>tr>td:not(:first-child){box-shadow:inset
 })();
 </script>
 <style id="b255Css">
-/* B255 Αποθήκη ΑΗΗΕ: το περίγραμμα του πίνακα ζωγραφίζεται ΠΑΝΩ από τις κολλημένες κεφαλίδες (φαίνεται και στη γραμμή τίτλων και δεξιά)· κανένα λευκό πέρα από το δεξί όριο */
-html body #weee #weeeBody .sectionTableWrap{position:relative!important;border-color:transparent!important;background:transparent!important}
-html body #weee #weeeBody .sectionTableWrap::after{content:"";position:absolute;left:-1px;top:-1px;right:-1px;bottom:-1px;border:1px solid #b3ab94;border-radius:8px;pointer-events:none;z-index:60}
+/* B255/B256 Αποθήκη ΑΗΗΕ: περίγραμμα πίνακα στο χρώμα των πινάκων Παραλαβών/Ταξινόμησης· οι πλαϊνές γραμμές ζωγραφίζονται ΜΕΣΑ στα κελιά (δεν συνεχίζουν πάνω από την κολλημένη κεφαλίδα όταν κάνεις scroll) */
+html body #weee #weeeBody .sectionTableWrap{background:transparent!important;border:1px solid transparent!important;border-bottom-color:var(--line-strong,#B9BDC9)!important;border-radius:8px}
+html body #weee #weeeBody .sectionTableWrap table{--wl:linear-gradient(var(--line-strong,#B9BDC9),var(--line-strong,#B9BDC9))}
+html body #weee #weeeBody .sectionTableWrap :is(td,th):first-child{background-image:var(--wl)!important;background-size:1px 100%!important;background-position:left top!important;background-repeat:no-repeat!important}
+html body #weee #weeeBody .sectionTableWrap :is(td,th):last-child{background-image:var(--wl)!important;background-size:1px 100%!important;background-position:right top!important;background-repeat:no-repeat!important}
+html body #weee #weeeBody .sectionTableWrap :is(td,th):first-child:last-child{background-image:var(--wl),var(--wl)!important;background-size:1px 100%,1px 100%!important;background-position:left top,right top!important}
+html body #weee #weeeBody .sectionTableWrap thead tr:first-child th{box-shadow:inset 0 1px 0 var(--line-strong,#B9BDC9)}
 </style>
 </body></html>
