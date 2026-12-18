@@ -17723,12 +17723,15 @@ html body #sortingDetail #sfTable tbody>tr>td:not(:first-child){box-shadow:inset
 })();
 </script>
 <style id="b255Css">
-/* B255/B256 Αποθήκη ΑΗΗΕ: περίγραμμα πίνακα στο χρώμα των πινάκων Παραλαβών/Ταξινόμησης· οι πλαϊνές γραμμές ζωγραφίζονται ΜΕΣΑ στα κελιά (δεν συνεχίζουν πάνω από την κολλημένη κεφαλίδα όταν κάνεις scroll) */
-html body #weee #weeeBody .sectionTableWrap{background:transparent!important;border:1px solid transparent!important;border-bottom-color:var(--line-strong,#B9BDC9)!important;border-radius:8px}
+/* B255/B256/B257 Αποθήκη ΑΗΗΕ: ΕΝΑ περίγραμμα πίνακα στο χρώμα των πινάκων Παραλαβών/Ταξινόμησης (var(--line-strong)). Οι πλαϊνές γραμμές ζωγραφίζονται μέσα στα κελιά (δεν συνεχίζουν πάνω από την κολλημένη κεφαλίδα στο scroll)· πάνω γραμμή στην κεφαλίδα, κάτω γραμμή στο πλαίσιο. */
+html body #weee #weeeBody .sectionTableWrap{background:transparent!important;border:0!important;border-bottom:1px solid var(--line-strong,#B9BDC9)!important;border-radius:0 0 8px 8px;box-shadow:none!important}
 html body #weee #weeeBody .sectionTableWrap table{--wl:linear-gradient(var(--line-strong,#B9BDC9),var(--line-strong,#B9BDC9))}
-html body #weee #weeeBody .sectionTableWrap :is(td,th):first-child{background-image:var(--wl)!important;background-size:1px 100%!important;background-position:left top!important;background-repeat:no-repeat!important}
-html body #weee #weeeBody .sectionTableWrap :is(td,th):last-child{background-image:var(--wl)!important;background-size:1px 100%!important;background-position:right top!important;background-repeat:no-repeat!important}
-html body #weee #weeeBody .sectionTableWrap :is(td,th):first-child:last-child{background-image:var(--wl),var(--wl)!important;background-size:1px 100%,1px 100%!important;background-position:left top,right top!important}
-html body #weee #weeeBody .sectionTableWrap thead tr:first-child th{box-shadow:inset 0 1px 0 var(--line-strong,#B9BDC9)}
+html body #weee #weeeBody .sectionTableWrap table :is(td,th):first-child{background-image:var(--wl)!important;background-size:1px 100%!important;background-position:left top!important;background-repeat:no-repeat!important}
+html body #weee #weeeBody .sectionTableWrap table :is(td,th):last-child{background-image:var(--wl)!important;background-size:1px 100%!important;background-position:right top!important;background-repeat:no-repeat!important}
+html body #weee #weeeBody .sectionTableWrap table :is(td,th):first-child:last-child{background-image:var(--wl),var(--wl)!important;background-size:1px 100%,1px 100%!important;background-position:left top,right top!important;background-repeat:no-repeat!important}
+html body #weee #weeeBody .sectionTableWrap table thead th:is(:first-child,:last-child)::before{content:"";position:absolute;top:0;bottom:0;width:1px;background:var(--line-strong,#B9BDC9);pointer-events:none;z-index:3}
+html body #weee #weeeBody .sectionTableWrap table thead th:first-child::before{left:0}
+html body #weee #weeeBody .sectionTableWrap table thead th:last-child::before{right:0}
+html body #weee #weeeBody .sectionTableWrap table thead tr:first-child th::after{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--line-strong,#B9BDC9);pointer-events:none;z-index:3}
 </style>
 </body></html>
