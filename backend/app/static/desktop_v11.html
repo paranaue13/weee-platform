@@ -2769,13 +2769,13 @@ body[data-theme="dark"] #weee .stockTable tbody tr.weeeCatTot td{background:#223
 <div class="card prepCard dvGx" id="dvGx"><div class="dvGxHead"><h3>Αντιστοίχιση Galaxy</h3><span class="dvGxAuto">αυτόματη</span></div><div id="dvGxRows"></div><div class="dvGxConst">Σταθερά: Τύπος 2000 · Αποθήκη 100 · Θέση 100 · Υποκατάστημα 001</div></div></div>
 <div class="prepWrap" id="dvEdit">
 <div class="prepTwo" id="prepTwo">
-<section class="prepWh"><div class="prepHead prepHeadWh"><div class="prepTitle"><h3>Αποθήκη</h3></div><input id="pfSearch" class="prepSearch" placeholder="Αναζήτηση υλικού…" autocomplete="off"><button type="button" class="prepMoveBtn" id="pfAdd" title="Προσθήκη επιλεγμένων στο φορτίο" disabled>Προσθήκη επιλεγμένων (0) ▸</button></div>
+<section class="prepWh"><div class="prepHead prepHeadWh"><div class="prepTitle"><h3>Αποθήκη</h3></div><input id="pfSearch" class="prepSearch" placeholder="Αναζήτηση υλικού…" autocomplete="off"><div class="pfMoveStack"><button type="button" class="prepMoveBtn" id="pfAdd" title="Προσθήκη επιλεγμένων στο φορτίο" disabled>Προσθήκη επιλεγμένων (0) ▸</button><button type="button" class="prepMoveBtn" id="pfRemove" title="Αφαίρεση επιλεγμένων από το φορτίο" disabled>◂ Επιστροφή επιλεγμένων (0)</button></div></div>
 <div class="dvColH"><i></i><span class="c1">Υλικό</span><span class="c2">Μέσα</span><span class="c3">kg</span><span class="c4"></span></div>
 <div id="pfWhList" class="prepList"></div><div class="dvTot" id="pfWhTot"></div></section>
 <section class="prepCargo" id="pfCargoPanel"><div class="prepHead dvCargoHead"><h3>Φορτίο</h3><span class="muted" id="pfCargoCount"></span>
 <div class="dvBars"><div class="dvBarRow"><span class="dvRem" id="pfRem"></span><div class="prepBar"><i id="pfBar"></i></div><span class="dvBarTxt"><b id="pfTotal">0</b> / <button type="button" class="dvLim" id="pfMaxTxt" title="Κλικ για αλλαγή ορίου βάρους">25.000</button> kg</span></div>
 <div class="dvBarRow dvBarL"><span class="dvLoaded"><span id="pfLdPre">Φορτώθηκε: </span><b id="pfLdN">0</b><span id="pfLdSl"> / <b id="pfLdM">0</b></span> Τεμάχια</span><div class="prepBar dvGreen"><i id="pfBarL"></i></div><span class="dvBarTxt"><b id="pfLdKg">0</b> / <b id="pfLdTot">0</b> kg</span></div></div></div>
-<div class="dvColH"><span class="c1">Υλικό · Μέσο</span><button type="button" class="prepMoveBtn" id="pfRemove" title="Αφαίρεση επιλεγμένων από το φορτίο" disabled>◂ Επιστροφή επιλεγμένων (0)</button><span class="c3">kg</span><span class="c4"></span></div>
+<div class="dvColH"><span class="c1">Υλικό · Μέσο</span><span class="c3">kg</span><span class="c4"></span></div>
 <div id="pfCargoList" class="prepList"></div>
 <div class="dvTot" id="pfCargoTot"></div>
 </section>
@@ -7520,8 +7520,12 @@ async function renderWeeeNon(){let rows=weeeLastNonRows||[],wr=weeeRange(),pc={}
   const sum=(f,list)=>list.reduce((a,x)=>a+(Number(f(x))||0),0),A=nAll.filter(x=>String(x.official_code).startsWith('10')),B=nAll.filter(x=>!String(x.official_code).startsWith('10'));
   const by0=(weeeLastMedia&&weeeLastMedia.by_code)||{},mt=(weeeLastMedia&&weeeLastMedia.types)||[];
   const med=sum(x=>{const f=by0[x.official_code]||{};return mt.reduce((a,t)=>a+(Number(f[t.key])||0),0)},nAll),I=window._weeeKpiIcons||{};
-  const C=[['Απόθεμα έναρξης',sum(x=>x.opening,nAll),'k4','archive'],['Παραλαβές '+weeePW(),sum(x=>x.receipts,nAll),'k1','inbox'],['Απόθεμα Τύπου Α',sum(x=>x.stock_process,A),'k3','box'],['Απόθεμα Τύπου Β',sum(x=>x.stock_process,B),'k2','boxAlt'],['Σύνολο αποθέματος',sum(x=>x.stock_process,nAll),'k4','archive'],['Σύνολο μέσων',med,'k1','box']];
-  const h=C.map(x=>`<div class="sortingKpiCard ${x[2]}"><span class="sortingKpiIcon"><svg viewBox="0 0 24 24">${I[x[3]]||''}</svg></span><span class="sortingKpiText"><small>${x[0]}</small><b>${blankKg(x[1])}</b></span></div>`).join('');
+  const v=x=>blankKg(x)||'-',sA=f=>sum(f,A),sB=f=>sum(f,B),month=String(weeePW()).replace(/\s*\d{4}$/,'');      /* B253: 4 κάρτες στο ίδιο format με τις άλλες καρτέλες */
+  const cd=(cls,icon,title,total,rows)=>`<div class="wk4 ${cls}"><i>${icon}</i><div class="wkX"><div class="wkH"><small>${title}</small><strong>${v(total)}</strong></div>${rows.map(r=>`<div class="wkR"><span>${r[0]}</span><span>${v(r[1])}</span></div>`).join('')}</div></div>`;
+  const h=cd('wk1',WK_STOCK,'Απόθεμα έναρξης',sum(x=>x.opening,nAll),[['Τύπου Α',sA(x=>x.opening)],['Τύπου Β',sB(x=>x.opening)]])
+   +cd('wk2',WK_LINE('<rect x="2" y="6" width="20" height="12" rx="1"/><path d="M6 6v12M10 6v12M14 6v12M18 6v12"/>'),'Παραλαβές '+weeePW(),sum(x=>x.receipts,nAll),[['Τύπου Α',sA(x=>x.receipts)],['Τύπου Β',sB(x=>x.receipts)]])
+   +cd('wk3 wkBin',WK_LINE('<path d="M3 20V9l6 4V9l6 4V5h3v15zM3 20h18"/>'),'Τύπος ΜΗ ΑΗΗΕ',sum(x=>x.stock_process,nAll),[['Τύπου Α',sA(x=>x.stock_process)],['Τύπου Β',sB(x=>x.stock_process)]])
+   +cd('wk1',WK_STOCK,'Μέσα συλλογής',med,[]);
   if(weeeTab==='nonweee'&&$('weeeKpis').innerHTML!==h)$('weeeKpis').innerHTML=h}
  document.querySelectorAll('#weeeNonRows tr[data-code]').forEach(tr=>tr.onclick=e=>{const td=e.target.closest('td'),i=td?[...tr.cells].indexOf(td):-1;
    if(i===4&&td.textContent.trim())openWeeeMoves(tr.dataset.code,tr.dataset.desc,'receipts',$('weeeNonHead').querySelectorAll('th')[4].textContent);
@@ -10032,7 +10036,7 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
     const l=sp.dataset.kgb,b=P.bcart.get(l);if(!b||sp.querySelector('input'))return;
     const mx=Math.round(bulkStock(l)*1000)/1000,row=sp.closest('.cgRow');if(row)row.draggable=false;
     const inp=document.createElement('input');inp.type='text';inp.inputMode='decimal';inp.className='cgKgIn';inp.autocomplete='off';inp.draggable=false;inp.value=String(b.kg).replace('.',',');
-    sp.textContent='';sp.appendChild(inp);inp.focus();inp.select();
+    const wv=sp.querySelector('.wv')||sp;wv.textContent='';wv.appendChild(inp);inp.focus();inp.select();
     let done=false;
     const fin=ok=>{if(done)return;done=true;
       if(ok){const t=inp.value.replace(/,/g,'.').trim();
@@ -10050,17 +10054,22 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
     let by=new Map();
     P.cargo.forEach(id=>{let l=P.lots.get(id);if(!l)return;if(!by.has(l.material_id))by.set(l.material_id,{name:l.material,items:[]});by.get(l.material_id).items.push(l)});
     const ldL=id=>P.stage==='LOADING'&&P.loadedL.has(id),ldB=l=>P.stage==='LOADING'&&P.loadedB.has(l);
-    const tag=on=>on?'<span class="ldTag">Φορτώθηκε</span>':'';
+    const tag=on=>on?'<span class="ldTag">Φορτώθηκε</span>':'<span></span>';
+    /* B253: ομάδες ανά υλικό (λωτά + χύμα μαζί)· ≥2 καταχωρήσεις = ομάδα που ανοίγει/κλείνει, 1 = όπως πριν χωρίς βελάκι */
+    const grp=new Map(),gOf=n=>{if(!grp.has(n))grp.set(n,{name:n,rows:[],kg:0,ld:0,n:0});return grp.get(n)};
+    by.forEach(g=>{const o=gOf(g.name);g.items.forEach(i=>{o.n++;o.kg+=i.kg;if(ldL(i.lot_id))o.ld++;
+      o.rows.push(`<div class="cgRow${ldL(i.lot_id)?' ld':''}" draggable="true" data-c="${i.lot_id}"><input type="checkbox" data-cc="${i.lot_id}" ${P.cSel.has(i.lot_id)?'checked':''}><span class="nm">${escH(i.label)}${i.code?' · '+escH(i.code):''}</span>${tag(ldL(i.lot_id))}<span class="cgKgT">${fmt(i.kg)} kg</span><button type="button" class="x" data-x="${i.lot_id}" title="Αφαίρεση">×</button></div>`)})});
+    P.bcart.forEach((b,l)=>{const o=gOf(dispL(l));o.n++;o.kg+=b.kg;if(ldB(l))o.ld++;
+      o.rows.push(`<div class="cgRow${ldB(l)?' ld':''}" draggable="true" data-cb="${escH(l)}"><input type="checkbox" data-cbc="${escH(l)}" ${P.cbSel.has(l)?'checked':''}><span class="nm">${b.group==='WEEE'?'ΑΗΗΕ':'Χύμα'}</span>${tag(ldB(l))}<span class="cgKg wb" data-kgb="${escH(l)}" title="Πάτησε για αλλαγή κιλών (π.χ. 519-100)"><span class="wv">${fmt(b.kg)}</span><span class="wk">kg</span></span><button type="button" class="x" data-xb="${escH(l)}" title="Αφαίρεση">×</button></div>`)});
+    P.cgOpen=P.cgOpen||new Set();
     let h='';
-    by.forEach(g=>{
-      h+=`<div class="cgGroup"><div class="cgHead"><span>${escH(g.name)}</span><span>${fmt(g.items.reduce((s,i)=>s+i.kg,0))} kg</span></div>`+
-        g.items.map(i=>`<div class="cgRow${ldL(i.lot_id)?' ld':''}" draggable="true" data-c="${i.lot_id}"><input type="checkbox" data-cc="${i.lot_id}" ${P.cSel.has(i.lot_id)?'checked':''}><span class="nm">${escH(i.label)}${i.code?' · '+escH(i.code):''}</span>${tag(ldL(i.lot_id))}<span>${fmt(i.kg)} kg</span><button type="button" class="x" data-x="${i.lot_id}" title="Αφαίρεση">×</button></div>`).join('')+'</div>';
-    });
-    P.bcart.forEach((b,l)=>{
-      h+=`<div class="cgGroup"><div class="cgHead"><span>${escH(dispL(l))}</span><span>${fmt(b.kg)} kg</span></div><div class="cgRow${ldB(l)?' ld':''}" draggable="true" data-cb="${escH(l)}"><input type="checkbox" data-cbc="${escH(l)}" ${P.cbSel.has(l)?'checked':''}><span class="nm">${b.group==='WEEE'?'ΑΗΗΕ':'Χύμα'}</span>${tag(ldB(l))}<span class="cgKg" data-kgb="${escH(l)}" title="Πάτησε για αλλαγή κιλών (π.χ. 519-100)">${fmt(b.kg)} kg</span><button type="button" class="x" data-xb="${escH(l)}" title="Αφαίρεση">×</button></div></div>`;
-    });
+    grp.forEach(o=>{const multi=o.n>1,op=multi&&P.cgOpen.has(o.name);
+      h+=`<div class="cgGroup${multi?' cgMulti':''}${op?' open':''}" data-gn="${escH(o.name)}">`+(multi
+        ?`<button type="button" class="cgHead cgTog" aria-expanded="${op}"><span class="cgCh">${op?'▾':'▸'}</span><span class="cgNm">${escH(o.name)}</span><span class="cgCnt${o.ld===o.n?' done':''}">${o.n} καταχωρήσεις</span><span class="cgTk">${fmt(o.kg)} kg</span></button>`
+        :`<div class="cgHead"><span class="cgCh"></span><span class="cgNm">${escH(o.name)}</span><span></span><span class="cgTk">${fmt(o.kg)} kg</span></div>`)+o.rows.join('')+'</div>'});
     let L=$('pfCargoList');L.innerHTML=h||'<div class="prepEmpty">Τσέκαρε υλικά ή μέσα και πάτα «Προσθήκη επιλεγμένων», ή σύρε τα εδώ.</div>';
     $('pfCargoCount').textContent='';
+    L.querySelectorAll('.cgTog').forEach(t=>t.onclick=()=>{const g=t.parentElement,o=!g.classList.contains('open'),n=g.dataset.gn;g.classList.toggle('open',o);t.setAttribute('aria-expanded',String(o));t.firstElementChild.textContent=o?'▾':'▸';o?P.cgOpen.add(n):P.cgOpen.delete(n)});
     L.querySelectorAll('[data-cc]').forEach(cb=>cb.onclick=()=>{cb.checked?P.cSel.add(cb.dataset.cc):P.cSel.delete(cb.dataset.cc);renderBadge()});
     L.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>removeLots([b.dataset.x]));
     L.querySelectorAll('.cgRow[data-c]').forEach(r=>{
@@ -17622,6 +17631,95 @@ html body #sortingDetail#sortingDetail #sfPanel .b242Menu .sfSegB.on{font-weight
     var i=e.target;if(!(i&&i.tagName==='INPUT'&&i.classList.contains('b248Dl')&&typeof i._openCombo==='function'))return;
     var r=i.getBoundingClientRect();if(e.clientX>r.right-42){setTimeout(function(){i.focus();i._openCombo()},0)}
   },true);
+})();
+</script>
+<style id="b253Css">
+/* B253 Δελτίο Αποστολής › Φορτίο: κουμπιά στοιβαγμένα στην Αποθήκη, ομάδες υλικών που ανοίγουν/κλείνουν */
+#prepPanel .pfMoveStack{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:6px;flex:none}
+#prepPanel .pfMoveStack .prepMoveBtn{height:26px;padding:0 12px;font-size:11px;margin:0}
+#prepPanel .dvColH .c3{width:104px}
+#prepPanel .prepCargo .dvColH{background:#f6efd9}
+#prepPanel .cgGroup{border-bottom:0}
+#prepPanel .prepTwo .cgHead{background:#fff;display:grid;grid-template-columns:22px minmax(0,1fr) 112px 104px 26px;column-gap:10px;align-items:center;width:100%;box-sizing:border-box;border:0;border-top:1px solid #e3dccb;font:inherit;font-weight:600;font-size:13.5px;color:inherit;text-align:left;padding:0 12px;margin:0;min-height:38px}
+#prepPanel .prepTwo button.cgHead{cursor:pointer}
+#prepPanel .prepTwo button.cgHead:hover{background:#f5f3ec}
+#prepPanel .cgHead .cgCh{justify-self:center;font-size:13px;color:#5b6b73}
+#prepPanel .cgHead .cgNm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#prepPanel .cgHead .cgTk{grid-column:4 / 6;justify-self:end;padding-right:4px;white-space:nowrap}
+#prepPanel .cgHead .cgCnt,#prepPanel .cgRow .ldTag{justify-self:end;height:22px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;border-radius:11px;font-size:11px;font-weight:700;padding:0 10px;white-space:nowrap;margin:0}
+#prepPanel .cgHead .cgCnt{background:#eef0f1;color:#5b6b73}
+#prepPanel .cgHead .cgCnt.done,#prepPanel .cgRow .ldTag{background:#D7EFE0;color:#1E6B3A}
+#prepPanel .cgRow .ldTag{width:84px}
+#prepPanel .cgRow{display:grid;grid-template-columns:22px minmax(0,1fr) 112px 104px 26px;column-gap:10px;align-items:center}
+#prepPanel .cgRow>input[type=checkbox]{justify-self:center;margin:0}
+#prepPanel .cgRow .ldTag{justify-self:end}
+#prepPanel .cgRow .cgKgT{justify-self:end;padding-right:12px;white-space:nowrap}
+#prepPanel .cgRow .wb{justify-self:end;display:inline-flex;align-items:center;justify-content:flex-end;gap:5px;width:104px;height:30px;box-sizing:border-box;border:2px solid transparent;border-radius:8px;padding:0 8px;cursor:text;border-bottom:2px solid transparent}
+#prepPanel .cgRow .wb .wv,#prepPanel .cgRow .wb .wk{text-decoration:underline dashed #1c2b33;text-underline-offset:3px}
+#prepPanel .cgRow .wb:hover,#prepPanel .cgRow .wb:focus-within{border-color:#16435a;background:#fff}
+#prepPanel .cgRow .wb:hover .wv,#prepPanel .cgRow .wb:hover .wk,#prepPanel .cgRow .wb:focus-within .wv,#prepPanel .cgRow .wb:focus-within .wk{text-decoration:none}
+#prepPanel .cgRow .wb .cgKgIn{width:58px;height:22px;border:0;outline:0;background:transparent;padding:0;text-align:right;font:inherit;color:inherit}
+#prepPanel .cgGroup.cgMulti:not(.open)>.cgRow{display:none}
+#prepPanel .dvColH .c3{width:104px}
+</style>
+<style id="b253wCss">
+/* B253 Αποθήκη ΑΗΗΕ: κάρτες ίδιες σε όλες τις καρτέλες (ίδιο πλάτος εικονιδίου = του μεγαλύτερου, ίδια θέση κειμένου/τίτλου), πράσινος κάδος στη ΜΗ ΑΗΗΕ */
+:root{--zi-bin:url("data:image/png;base64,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")}
+html body #app:not(#z9) #weeeKpis :is(.wk4.wk1,.wk4.wk2,.wk4.wk3)>i{width:66.2px!important;min-width:66.2px!important;max-width:66.2px!important;height:48px!important;flex:none;background-position:center!important}
+html body #app #weeeKpis .wk4.wkBin>i{background:var(--zi-bin) center/contain no-repeat!important;border:0!important;box-shadow:none!important;padding:0!important;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))!important;border-radius:0!important;overflow:visible!important}
+html body #app #weeeKpis .wk4.wkBin>i>svg{display:none!important}
+html body #weee #weeeBody .sectionTableWrap{border:1px solid #b3ab94!important;border-radius:8px}
+</style>
+<style id="b253sCss">
+/* B253 Παράθυρο Ταξινόμησης: μπάρα σελίδας κολλημένη στην άκρη, μπάρα πίνακα έξω από τον πίνακα (μέσα στο λευκό πλαίσιο)· λεπτές στρογγυλεμένες, χωρίς βελάκια/πλαίσιο· ορατό περίγραμμα και κάθετοι διαχωριστές */
+html body #sortingDetail>.sdBody{scrollbar-width:auto}
+html body #sortingDetail>.sdBody::-webkit-scrollbar{width:8px;height:8px}
+html body #sortingDetail>.sdBody::-webkit-scrollbar-track{background:transparent;margin:0}
+html body #sortingDetail>.sdBody::-webkit-scrollbar-thumb{background:#b4af9f;border:0;border-radius:4px;min-height:44px;background-clip:border-box}
+html body #sortingDetail>.sdBody::-webkit-scrollbar-thumb:hover{background:#8f8a7a}
+html body #sortingDetail>.sdBody::-webkit-scrollbar-button{display:none;width:0;height:0}
+html body #sortingDetail .sortEntriesCard{position:relative;padding-right:30px!important;box-sizing:border-box}
+html body #sortingDetail .sortEntriesCard .sfTb{padding-right:0!important;margin-right:0!important}
+html body #sortingDetail #sfList{scrollbar-width:thin;border:1px solid #b3ab94!important;box-sizing:border-box}
+html body #sortingDetail #sfList::-webkit-scrollbar{width:0;height:8px}
+html body #sortingDetail #sfList::-webkit-scrollbar-thumb{background:#b4af9f;border:0;border-radius:4px;background-clip:border-box}
+html body #sortingDetail #sfList::-webkit-scrollbar-track{background:transparent}
+html body #sortingDetail #sfList::-webkit-scrollbar-button{display:none;width:0;height:0}
+html body #sortingDetail #sfTable thead>tr>th{box-shadow:inset 1px 0 0 #d6cfba,inset 0 -1px 0 #bfb7a0}
+html body #sortingDetail #sfTable thead>tr>th:first-child{box-shadow:inset 0 -1px 0 #bfb7a0}
+html body #sortingDetail #sfTable tbody>tr>td:not(:first-child){box-shadow:inset 1px 0 0 #d6cfba}
+.xSb{position:absolute;width:8px;z-index:5;display:none}
+.xSb i{position:absolute;left:0;right:0;border-radius:4px;background:#b4af9f;cursor:default}
+.xSb i:hover,.xSb i.on{background:#8f8a7a}
+</style>
+<script id="b253sJs">
+/* B253: μπάρα κύλισης του πίνακα Κατηγορίες ΑΗΗΕ ακριβώς έξω από τον πίνακα, σε όλο το ύψος του (συγχρονισμένη με το scroll του) */
+(function(){
+  function attach(list){
+    const host=list.offsetParent||list.parentElement,bar=document.createElement('div'),th=document.createElement('i');
+    bar.className='xSb';bar.appendChild(th);bar._list=list;host.appendChild(bar);list.__xsb=bar;
+    let raf=0;
+    function upd(){raf=0;
+      if(!list.isConnected||!list.offsetParent){bar.style.display='none';return}
+      const ch=list.clientHeight,sh=list.scrollHeight;
+      if(sh<=ch+1){bar.style.display='none';return}
+      bar.style.display='block';bar.style.top=list.offsetTop+'px';bar.style.height=list.offsetHeight+'px';bar.style.left=(list.offsetLeft+list.offsetWidth+6)+'px';
+      const tr=bar.clientHeight,tl=Math.max(32,Math.round(tr*ch/sh)),mx=sh-ch;
+      th.style.height=tl+'px';th.style.top=(mx>0?Math.round(list.scrollTop/mx*(tr-tl)):0)+'px'}
+    const q=()=>{if(!raf)raf=requestAnimationFrame(upd)};
+    list.addEventListener('scroll',q,{passive:true});
+    new ResizeObserver(q).observe(list);new MutationObserver(q).observe(list,{childList:true,subtree:true});
+    window.addEventListener('resize',q);setInterval(q,1200);
+    let drag=null;
+    th.addEventListener('pointerdown',e=>{e.preventDefault();th.setPointerCapture(e.pointerId);th.classList.add('on');drag={y:e.clientY,s:list.scrollTop}});
+    th.addEventListener('pointermove',e=>{if(!drag)return;const room=bar.clientHeight-th.offsetHeight;if(room>0)list.scrollTop=drag.s+(e.clientY-drag.y)*(list.scrollHeight-list.clientHeight)/room});
+    const end=()=>{drag=null;th.classList.remove('on')};th.addEventListener('pointerup',end);th.addEventListener('pointercancel',end);
+    bar.addEventListener('pointerdown',e=>{if(e.target!==bar)return;list.scrollTop+=(e.offsetY<th.offsetTop?-1:1)*list.clientHeight*.9});
+    bar.addEventListener('wheel',e=>{list.scrollTop+=e.deltaY;e.preventDefault()},{passive:false});
+    q();
+  }
+  function ensure(){const l=document.getElementById('sfList');if(l&&!l.__xsb)attach(l);document.querySelectorAll('.xSb').forEach(b=>{if(!b._list.isConnected)b.remove()})}
+  new MutationObserver(ensure).observe(document.body,{childList:true,subtree:true});ensure();
 })();
 </script>
 </body></html>
