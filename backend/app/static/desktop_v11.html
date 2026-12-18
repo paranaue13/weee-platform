@@ -6725,7 +6725,7 @@ async function openSortingDetail(loadId,sourceRow=null){
   let [d,cats,media,medTypes,medOpts]=await Promise.all([api('/sorting/'+loadId+'/detail'),api('/master/weee-display'),api('/master/media'),api('/master/medium-types'),api('/sorting/medium-options')]);
   let sd=$('sortingDetail');
   if(!sd)throw new Error('Δεν βρέθηκε το παράθυρο Ταξινόμησης');
-  document.body.appendChild(sd);
+  if(document.body.lastElementChild!==sd)document.body.appendChild(sd);      /* B251: δεν μετακινείται (αφαίρεση+προσθήκη) αν είναι ήδη τελευταίο */
   let wasOpen=!sd.classList.contains('hidden'),keepScroll=wasOpen?[(sd.querySelector('.sdBody')||sd).scrollTop,sd.querySelector('.sortingCatWrap')?.scrollTop||0]:null;
   sd.classList.remove('hidden');
   if(!wasOpen){positionPopupPanel(sd,0.08,1040,44);sd.classList.remove('popupMin');sd.classList.add('popupMax')}   /* B70: η εντολή ανοίγει σε πλήρες παράθυρο */
@@ -12077,9 +12077,10 @@ const OV={
       [...oc.children].forEach((c,i)=>{const n=nc.children[i];
         c.classList.toggle('ovCardSel',n.classList.contains('ovCardSel'));c.setAttribute('aria-pressed',n.getAttribute('aria-pressed'));
         const a=c.querySelector('.sortingKpiText'),b=n.querySelector('.sortingKpiText');if(a&&b&&a.innerHTML!==b.innerHTML)a.innerHTML=b.innerHTML});
-      nc.replaceWith(oc);
+      if(!window.__morphKids)nc.replaceWith(oc);
     }
-    host.replaceChildren(...nw.childNodes);
+    if(window.__morphKids)nw.querySelectorAll('tbody[id],thead[id],tfoot[id]').forEach(e=>{if(!e.firstChild){const o=host.querySelector('#'+e.id);if(o&&o.firstChild)o.childNodes.forEach(c=>e.appendChild(c.cloneNode(true)))}});      /* κενό placeholder που γεμίζει αργότερα: κρατά το παλιό περιεχόμενο */
+    if(window.__morphKids)window.__morphKids(host,nw);else host.replaceChildren(...nw.childNodes);      /* B251: επιτόπια ενημέρωση, όχι αναδημιουργία */
     scs.forEach(([n,v])=>{if(n.scrollTop!==v)n.scrollTop=v});
   },
   cardsHtml(specs){ // specs: [{key,cls,icon,title,text,sel}]
@@ -16099,28 +16100,36 @@ document.addEventListener('click',e=>{if(!(e.target.closest&&e.target.closest('.
 /* B106: ζωντανή ανανέωση (π.χ. κίνηση από Android) χωρίς flicker — όσο τρέχει η αυτόματη ανανέωση οθόνης, οι αλλαγές περιεχομένου γίνονται ΕΠΙΤΟΠΟΥ (ενημερώνονται μόνο ό,τι άλλαξε) αντί να αντικαθίστανται όλα τα στοιχεία */
 (function(){
   const d=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');if(!d||!d.set)return;
+  {const ael=EventTarget.prototype.addEventListener;EventTarget.prototype.addEventListener=function(){if(this&&this.nodeType===1)this.__hasL=true;return ael.apply(this,arguments)}}      /* B251 */
   function morphKids(a,b){
-    const ak=[...a.childNodes],bk=[...b.childNodes],n=Math.min(ak.length,bk.length);
+    const cg=a.tagName==='TABLE'&&[...a.children].some(q=>q.tagName==='COLGROUP'),ak=[...a.childNodes].filter(q=>!(q.nodeType===1&&(q.classList.contains('tFill')||(cg&&q.tagName==='COLGROUP')))),bk=[...b.childNodes].filter(q=>!(q.nodeType===1&&(q.classList.contains('tFill')||(cg&&q.tagName==='COLGROUP')))),n=Math.min(ak.length,bk.length);      /* B251: η κενή γραμμή συμπλήρωσης tr.tFill (StickyTables) δεν αγγίζεται */
     for(let i=0;i<n;i++){const x=ak[i],y=bk[i];
       if(x.nodeType!==y.nodeType||(x.nodeType===1&&x.tagName!==y.tagName)){x.replaceWith(y.cloneNode(true));continue}
       if(x.nodeType===3||x.nodeType===8){if(x.nodeValue!==y.nodeValue)x.nodeValue=y.nodeValue;continue}
       if(/^(INPUT|TEXTAREA|SELECT|SCRIPT|STYLE)$/.test(x.tagName)){if(x.outerHTML!==y.outerHTML)x.replaceWith(y.cloneNode(true));continue}
+      if(x.__hasL&&!(/^(TABLE|THEAD|TBODY|TFOOT)$/.test(x.tagName)||x.classList.contains('pinHost')||x.classList.contains('tablewrap')||x.classList.contains('sfList')||x.classList.contains('prodTableWrap'))){x.replaceWith(y.cloneNode(true));continue}      /* οι περιέκτες πινάκων (PinTable) κρατούν τους μόνιμους ακροατές τους· δεν αντικαθίστανται */      /* B251: στοιχείο με addEventListener δεν ξαναχρησιμοποιείται (θα διπλασιάζονταν οι ακροατές)· αλλάζει μόνο αν διαφέρει */
       const DEC=/^data-(b\d|kc)/;      /* ιδιότητες που προσθέτουν άλλα scripts (εικονίδια/χρώματα καρτών) μένουν ως έχουν */
       const pk=x._pinKey||x._pinRowOn,pc=pk?[...x.classList].filter(c=>/^pin(ColHide|RowHideCell|RowHide)$/.test(c)):[];      /* B142: κρυμμένες στήλες/γραμμές του χρήστη μένουν κρυμμένες στην ανανέωση */
       for(const at of [...x.attributes])if(!y.hasAttribute(at.name)&&!DEC.test(at.name)&&!(pk&&at.name==='style')){if(at.name==='class'){const kp=[...x.classList].filter(c=>/^k[1-5]$/.test(c)||pc.includes(c));if(kp.length)x.setAttribute('class',kp.join(' '));else x.removeAttribute('class')}else x.removeAttribute(at.name)}
       for(const at of y.attributes){if(pk&&at.name==='style')continue;let v=at.value;if(at.name==='class'){const keep=[...x.classList].filter(c=>(/^k[1-5]$/.test(c)&&!y.classList.contains(c))||pc.includes(c));v=(v+' '+keep.join(' ')).trim()}
         if(x.getAttribute(at.name)!==v)x.setAttribute(at.name,v)}
       if(x.classList.contains('sortingKpiIcon'))continue;      /* το εικονίδιο το ζωγραφίζει άλλο script */
+      if(y.id&&!y.firstChild&&x.firstChild&&(x.tagName==='TBODY'||x.tagName==='THEAD'||x.tagName==='TFOOT'||(x.querySelector&&x.querySelector('table'))))continue;      /* B251: κενός περιέκτης (id) που γεμίζει αργότερα από άλλον κώδικα: το παλιό περιεχόμενο μένει μέχρι να ξαναγεμίσει (δεν αδειάζει/ξαναχτίζεται ο πίνακας) */
       morphKids(x,y)}
     for(let i=ak.length-1;i>=n;i--)ak[i].remove();
-    for(let i=n;i<bk.length;i++)a.appendChild(bk[i].cloneNode(true));
+    {const tf=a.querySelector(':scope>.tFill');for(let i=n;i<bk.length;i++){const c=bk[i].cloneNode(true);if(tf)a.insertBefore(c,tf);else a.appendChild(c)}}
   }
+  window.__morphKids=morphKids;
   Object.defineProperty(Element.prototype,'innerHTML',{configurable:true,enumerable:d.enumerable,get:d.get,set:function(h){
-    const live=window.__liveMorph===true&&this.isConnected&&this.nodeType===1&&!/^(SCRIPT|STYLE|TEXTAREA|SELECT|OPTION)$/.test(this.tagName)&&!this.closest('#sortingDetail,#receiptForm,#floatingEditor,.modal');
-    if(live&&this.__lh===h)return;
+    /* B251: ΚΑΝΟΝΑΣ — πίνακες δεν αναδημιουργούνται ποτέ: κάθε εγγραφή περιεχομένου πίνακα (tbody/thead/tfoot/table ή HTML με <tr>) γίνεται ΕΠΙΤΟΠΟΥ (morph), παντού (και μέσα σε παράθυρα, και σε αλλαγή κατάστασης/νέα/διαγραμμένα δεδομένα), όχι μόνο στην αυτόματη ανανέωση */
+    const okEl=this.isConnected&&this.nodeType===1&&!/^(SCRIPT|STYLE|TEXTAREA|SELECT|OPTION|TEMPLATE)$/.test(this.tagName);
+    const tblish=okEl&&(/^(TABLE|TBODY|THEAD|TFOOT)$/.test(this.tagName)||(h.length>120&&(/<(tr|tbody|table)[\s>]/i.test(h)||!!this.querySelector('table'))));
+    const lm=window.__liveMorph===true&&okEl&&!this.closest('#sortingDetail,#receiptForm,#floatingEditor,.modal');
+    const live=lm||tblish;
+    if(lm&&this.__lh===h)return;
     /* B157: ίδιο ακριβώς περιεχόμενο με την προηγούμενη ζωγραφιά (π.χ. επιστροφή σε καρτέλα, ανανέωση χωρίς αλλαγή δεδομένων) → ο πίνακας ΔΕΝ ξαναχτίζεται (καμία αναλαμπή/επαναφορά scroll/επαναϋπολογισμός).
        Δεν παραλείπεται αν ο χρήστης έγραψε/άλλαξε κάτι μέσα (input/change) ή αν άλλαξε ο αριθμός των παιδιών από άλλον κώδικα, ούτε στα παράθυρα. */
-    if(!live&&this.__lh===h&&!this.__ed&&h.length>=600&&this.isConnected&&this.nodeType===1&&this.firstElementChild&&!/^(SCRIPT|STYLE|TEXTAREA|SELECT|OPTION|TEMPLATE)$/.test(this.tagName)&&!this.closest('#sortingDetail,#receiptForm,#floatingEditor,.modal')){
+    if(!lm&&this.__lh===h&&!this.__ed&&h.length>=600&&this.isConnected&&this.nodeType===1&&this.firstElementChild&&!/^(SCRIPT|STYLE|TEXTAREA|SELECT|OPTION|TEMPLATE)$/.test(this.tagName)&&!this.closest('#sortingDetail,#receiptForm,#floatingEditor,.modal')){
       const fills=this.querySelectorAll(':scope>.tFill').length;
       if(this.children.length-fills===this.__lc){window.__skipRender=(window.__skipRender||0)+1;return}
     }
