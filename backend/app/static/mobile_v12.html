@@ -620,10 +620,33 @@ window.__LR=0;
 function LRW(p){__LR++;let d=()=>{__LR=Math.max(0,__LR-1)};try{return Promise.resolve(p).then(r=>{d();return r},e=>{d();throw e})}catch(e){d();throw e}}
 (function(){
   const dsc=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');if(!dsc||!dsc.set)return;
+  {const ael=EventTarget.prototype.addEventListener;EventTarget.prototype.addEventListener=function(){if(this&&this.nodeType===1)this.__hasL=true;return ael.apply(this,arguments)}}      /* B252 */
+  function morphKidsA(a,b){
+    const cg=a.tagName==='TABLE'&&[...a.children].some(q=>q.tagName==='COLGROUP'),
+      ak=[...a.childNodes].filter(q=>!(q.nodeType===1&&(q.classList.contains('tFill')||(cg&&q.tagName==='COLGROUP')))),
+      bk=[...b.childNodes].filter(q=>!(q.nodeType===1&&(q.classList.contains('tFill')||(cg&&q.tagName==='COLGROUP')))),n=Math.min(ak.length,bk.length);
+    for(let i=0;i<n;i++){const x=ak[i],y=bk[i];
+      if(x.nodeType!==y.nodeType||(x.nodeType===1&&x.tagName!==y.tagName)){x.replaceWith(y.cloneNode(true));continue}
+      if(x.nodeType===3||x.nodeType===8){if(x.nodeValue!==y.nodeValue)x.nodeValue=y.nodeValue;continue}
+      if(/^(SCRIPT|STYLE|SELECT|TEXTAREA|CANVAS|IFRAME|VIDEO|AUDIO)$/.test(x.tagName)){if(x.outerHTML!==y.outerHTML)x.replaceWith(y.cloneNode(true));continue}
+      if(x.tagName==='INPUT'){if(x.outerHTML!==y.outerHTML)x.replaceWith(y.cloneNode(true));else{x.value=x.defaultValue;x.checked=x.defaultChecked}continue}      /* όπως νέα ζωγραφιά: ίδιο στοιχείο γυρνά στην αρχική τιμή */
+      if(x.__hasL&&!(/^(TABLE|THEAD|TBODY|TFOOT)$/.test(x.tagName))){x.replaceWith(y.cloneNode(true));continue}      /* με addEventListener: δεν ξαναχρησιμοποιείται (θα διπλασιάζονταν οι ακροατές) */
+      for(const at of [...x.attributes])if(!y.hasAttribute(at.name))x.removeAttribute(at.name);
+      for(const at of y.attributes)if(x.getAttribute(at.name)!==at.value)x.setAttribute(at.name,at.value);
+      if(y.id&&!y.firstChild&&x.firstChild&&(x.tagName==='TBODY'||(x.querySelector&&x.querySelector('table'))))continue;
+      morphKidsA(x,y)}
+    for(let i=ak.length-1;i>=n;i--)ak[i].remove();
+    {const tf=a.querySelector(':scope>.tFill');for(let i=n;i<bk.length;i++){const c=bk[i].cloneNode(true);if(tf)a.insertBefore(c,tf);else a.appendChild(c)}}
+  }
+  window.__morphKidsA=morphKidsA;
   const last=new WeakMap();   /* το τελευταίο HTML που γράφτηκε σε κάθε στοιχείο (πριν τις μετέπειτα διακοσμήσεις/μεγέθη) */
   Object.defineProperty(Element.prototype,'innerHTML',{configurable:true,enumerable:dsc.enumerable,get:dsc.get,set:function(v){
     if(typeof v==='string'&&this.nodeType===1&&!/^(SCRIPT|STYLE|TEXTAREA|SELECT)$/.test(this.tagName)){
       if(window.__LR>0&&last.get(this)===v&&(v===''||this.childNodes.length>0))return;
+      /* B252: ΚΑΝΟΝΑΣ — λίστες/πίνακες/κάρτες δεν αναδημιουργούνται ποτέ: κάθε εγγραφή περιεχομένου σε στοιχείο που ήδη έχει περιεχόμενο γίνεται ΕΠΙΤΟΠΟΥ (morph): αλλάζουν μόνο τα στοιχεία που διαφέρουν (νέα/διαγραμμένα/αλλαγή κατάστασης). */
+      if(v.length>80&&this.isConnected&&this.firstElementChild&&!/^(OPTION|TEMPLATE|BUTTON)$/.test(this.tagName)){
+        try{const t=document.createElement('template');dsc.set.call(t,v);morphKidsA(this,t.content);last.set(this,v);return}catch(e){}
+      }
       dsc.set.call(this,v);last.set(this,v);return;
     }
     dsc.set.call(this,v);
