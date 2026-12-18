@@ -17668,7 +17668,7 @@ html body #sortingDetail#sortingDetail #sfPanel .b242Menu .sfSegB.on{font-weight
 html body #app:not(#z9) #weeeKpis :is(.wk4.wk1,.wk4.wk2,.wk4.wk3)>i{width:66.2px!important;min-width:66.2px!important;max-width:66.2px!important;height:48px!important;flex:none;background-position:center!important}
 html body #app #weeeKpis .wk4.wkBin>i{background:var(--zi-bin) center/contain no-repeat!important;border:0!important;box-shadow:none!important;padding:0!important;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))!important;border-radius:0!important;overflow:visible!important}
 html body #app #weeeKpis .wk4.wkBin>i>svg{display:none!important}
-html body #weee #weeeBody .sectionTableWrap{border:1px solid #b3ab94!important;border-radius:8px}
+
 </style>
 <style id="b253sCss">
 /* B253 Παράθυρο Ταξινόμησης: μπάρα σελίδας κολλημένη στην άκρη, μπάρα πίνακα έξω από τον πίνακα (μέσα στο λευκό πλαίσιο)· λεπτές στρογγυλεμένες, χωρίς βελάκια/πλαίσιο· ορατό περίγραμμα και κάθετοι διαχωριστές */
@@ -17723,15 +17723,7 @@ html body #sortingDetail #sfTable tbody>tr>td:not(:first-child){box-shadow:inset
 })();
 </script>
 <style id="b255Css">
-/* B255/B256/B257 Αποθήκη ΑΗΗΕ: ΕΝΑ περίγραμμα πίνακα στο χρώμα των πινάκων Παραλαβών/Ταξινόμησης (var(--line-strong)). Οι πλαϊνές γραμμές ζωγραφίζονται μέσα στα κελιά (δεν συνεχίζουν πάνω από την κολλημένη κεφαλίδα στο scroll)· πάνω γραμμή στην κεφαλίδα, κάτω γραμμή στο πλαίσιο. */
-html body #weee #weeeBody .sectionTableWrap{background:transparent!important;border:0!important;border-bottom:1px solid var(--line-strong,#B9BDC9)!important;border-radius:0 0 8px 8px;box-shadow:none!important}
-html body #weee #weeeBody .sectionTableWrap table{--wl:linear-gradient(var(--line-strong,#B9BDC9),var(--line-strong,#B9BDC9))}
-html body #weee #weeeBody .sectionTableWrap table :is(td,th):first-child{background-image:var(--wl)!important;background-size:1px 100%!important;background-position:left top!important;background-repeat:no-repeat!important}
-html body #weee #weeeBody .sectionTableWrap table :is(td,th):last-child{background-image:var(--wl)!important;background-size:1px 100%!important;background-position:right top!important;background-repeat:no-repeat!important}
-html body #weee #weeeBody .sectionTableWrap table :is(td,th):first-child:last-child{background-image:var(--wl),var(--wl)!important;background-size:1px 100%,1px 100%!important;background-position:left top,right top!important;background-repeat:no-repeat!important}
-html body #weee #weeeBody .sectionTableWrap table thead th:is(:first-child,:last-child)::before{content:"";position:absolute;top:0;bottom:0;width:1px;background:var(--line-strong,#B9BDC9);pointer-events:none;z-index:3}
-html body #weee #weeeBody .sectionTableWrap table thead th:first-child::before{left:0}
-html body #weee #weeeBody .sectionTableWrap table thead th:last-child::before{right:0}
-html body #weee #weeeBody .sectionTableWrap table thead tr:first-child th::after{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--line-strong,#B9BDC9);pointer-events:none;z-index:3}
+/* B258 Αποθήκη ΑΗΗΕ: ΕΝΑ πλαίσιο με καμπύλες γωνίες (το ::after του B239, ίδιο χρώμα με τον πίνακα Παραγωγής). Ζωγραφίζεται ΠΑΝΩ από την κολλημένη κεφαλίδα (ώστε να κλείνει και στη γραμμή τίτλων) και ΚΑΤΩ από τον κολλημένο τίτλο ενότητας (ώστε στο scroll να μη φαίνεται τίποτα πάνω από την κεφαλίδα). */
+html body #weee #weeeBody .sectionTableWrap::after{z-index:10!important}
 </style>
 </body></html>
