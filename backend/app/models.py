@@ -394,6 +394,12 @@ class WEEECategory(Base, TimestampMixin):
     processable: Mapped[bool] = mapped_column(Boolean, default=True)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     sort_order: Mapped[int|None] = mapped_column(Integer, nullable=True)   # σειρά των δικών μας υποκατηγοριών μέσα στην ΑΗΗΕ-γονέα (Windows και Android)
+    # Κατηγοριοποίηση από 1/1/2027 (scheme27.py): κωδικός που τον αντικαθιστά / νέα περιγραφή / νέο μέσο βάρος
+    succ_code: Mapped[str|None] = mapped_column(String(30), nullable=True)
+    desc_2027: Mapped[str|None] = mapped_column(String(300), nullable=True)
+    avg_2027: Mapped[Decimal|None] = mapped_column(Numeric(14,3), nullable=True)
+    her_2027: Mapped[str|None] = mapped_column(String(300), nullable=True)
+    retired27 = False   # μόνο στη μνήμη: καταργημένος κωδικός όταν το αίτημα αφορά τη νέα κατηγοριοποίηση
 
 class Material(Base, TimestampMixin):
     __tablename__ = "materials"

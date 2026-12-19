@@ -256,6 +256,8 @@ async def lifespan(app: FastAPI):
             if "her_description" not in wcols: conn.execute(text("ALTER TABLE weee_categories ADD COLUMN her_description VARCHAR(300)"))
             if "eka_code" not in wcols: conn.execute(text("ALTER TABLE weee_categories ADD COLUMN eka_code VARCHAR(50)"))
             if "processable" not in wcols: conn.execute(text("ALTER TABLE weee_categories ADD COLUMN processable BOOLEAN DEFAULT 1"))
+            for _c,_t in (("succ_code","VARCHAR(30)"),("desc_2027","VARCHAR(300)"),("avg_2027","NUMERIC(14,3)"),("her_2027","VARCHAR(300)")):      # κατηγοριοποίηση από 1/1/2027 (scheme27.py)
+                if _c not in wcols: conn.execute(text(f"ALTER TABLE weee_categories ADD COLUMN {_c} {_t}"))
             if "sort_order" not in wcols:
                 conn.execute(text("ALTER TABLE weee_categories ADD COLUMN sort_order INTEGER"))
                 _legacy={"4Δ0000":["INT-4D-AUDIO","INT-4D-PROJ"],"4Ι0000":["INT-4I-UPS","INT-4I-MON","INT-4I-CASH"],"4Λ0000":["INT-4L-PCSERVER","INT-4L-PRINT","INT-4L-SCAN","INT-4L-COPY","INT-4L-KEYB"],"5Δ0000":["INT-5D-AV","INT-5D-SPEAK","INT-5D-PROJ"],"5Ι2000":["INT-5I2-UPS","INT-5I2-MON","INT-5I2-CASH"],"6Α0000":["INT-6A-PCSERVER","INT-6A-PRINT","INT-6A-MODEM","INT-6A-KEYB","INT-6A-TELCO"]}
@@ -289,6 +291,7 @@ async def lifespan(app: FastAPI):
         _reconcile_unit_sets(db)
         _flatten_storage_groups(db)
         seed(db)
+        from . import scheme27; scheme27.ensure(db,engine)
         ensure_real_2026_import(db)
         ensure_real_production_2026_import(db)
         ensure_material_output_2026_import(db)
@@ -327,6 +330,7 @@ def _warm_weee():
     try:
         n=datetime.now(); first=n.replace(day=1); last=datetime(n.year+(n.month==12),(n.month%12)+1,1)-timedelta(days=1)
         with SessionLocal() as sdb:
+            from . import scheme27 as _s27; sdb.info['s27']=_s27.is_new(last.date())      # ίδια κατηγοριοποίηση ΑΗΗΕ με το αίτημα της οθόνης (κοινή προσωρινή μνήμη)
             weee_dashboard(month=None,day=None,start=first.strftime('%Y-%m-%d'),end=last.strftime('%Y-%m-%d'),db=sdb,user=None)
     except Exception: pass
     finally: _WARM_BUSY[0]=False
@@ -951,14 +955,20 @@ def create_weee(data:schemas.WEEECategoryCreate, db:Session=Depends(get_db), use
     obj=WEEECategory(**data.model_dump()); db.add(obj); db.flush(); write_audit(db,user,"weee_category",obj.id,"CREATE",new=data.model_dump()); db.commit(); db.refresh(obj); return obj
 
 @app.put("/master/weee-categories/{category_id}", response_model=schemas.WEEECategoryOut)
-def update_weee_category(category_id:str, data:schemas.WEEECategoryCreate, db:Session=Depends(get_db), user:User=Depends(require_permission("master.edit"))):
+def update_weee_category(category_id:str, data:schemas.WEEECategoryCreate, scheme_on:str|None=Query(default=None), db:Session=Depends(get_db), user:User=Depends(require_permission("master.edit"))):
     obj=db.get(WEEECategory,category_id)
     if not obj: raise HTTPException(404,"Η κατηγορία ΑΗΗΕ δεν βρέθηκε")
     if data.code!=obj.code and db.scalar(select(WEEECategory).where(WEEECategory.code==data.code)): raise HTTPException(409,"Ο κωδικός υπάρχει ήδη")
     old={"code":obj.code,"description_el":obj.description_el,"her_description":obj.her_description,"eka_code":obj.eka_code,"processable":obj.processable,"average_weight":obj.average_weight}
-    for k,v in data.model_dump().items(): setattr(obj,k,v)
+    from . import scheme27 as _s27
+    _d=_s27._iso(scheme_on)
+    if _d and _s27.is_new(_d) and not obj.is_internal_subcategory and not obj.succ_code:      # επεξεργασία στη νέα κατηγοριοποίηση: η περιγραφή/μέσο βάρος γράφονται στα πεδία του 2027, τα παλιά μένουν
+        old.update(desc_2027=obj.desc_2027,avg_2027=obj.avg_2027,her_2027=obj.her_2027)
+        obj.desc_2027=data.description_el; obj.avg_2027=data.average_weight; obj.her_2027=data.her_description; obj.eka_code=data.eka_code; obj.processable=data.processable
+    else:
+        for k,v in data.model_dump().items(): setattr(obj,k,v)
     write_audit(db,user,"weee_category",obj.id,"UPDATE",old=old,new=data.model_dump())
-    db.commit(); db.refresh(obj); return obj
+    db.commit(); db.refresh(obj); _s27.reload(db); return obj
 
 @app.get("/master/weee-categories/{category_id}/history")
 def weee_category_history(category_id:str, db:Session=Depends(get_db), user=Depends(require_permission("master.view"))):
@@ -995,11 +1005,20 @@ def list_weee_display(include_inactive:bool=Query(default=False), db:Session=Dep
             return (c.parent_code,1,999)
         return (c.code,0,0)
     rows=sorted(rows,key=_disp_sort)
+    _s27=bool(db.info.get("s27"))
     for c in rows:
+        if c.retired27 and not include_inactive: continue      # καταργημένος κωδικός: δεν προσφέρεται σε νέες καταχωρήσεις
         cfg=_weee_display_setting(db,c.id); parent=db.scalar(select(WEEECategory).where(WEEECategory.code==c.parent_code)) if c.parent_code else None
         official=parent if c.is_internal_subcategory and parent else c
-        out.append({"id":c.id,"code":c.code,"official_code":official.code,"official_description":official.description_el,"her_description":official.her_description,"eka_code":official.eka_code,"processable":bool(official.processable),"display_name":cfg.get("display_name") or c.description_el,"display_group":cfg.get("display_group"),"parent_code":c.parent_code,"is_internal_subcategory":c.is_internal_subcategory,"average_weight":float(c.average_weight) if c.average_weight is not None else None,"group_no":(official.code[:1] if official.code[:1] in "123456" else None),"active":bool(c.active),"sort_order":c.sort_order})
+        out.append({"id":c.id,"code":c.code,"official_code":official.code,"official_description":official.description_el,"her_description":official.her_description,"eka_code":official.eka_code,"processable":bool(official.processable),"display_name":cfg.get("display_name") or c.description_el,"display_group":cfg.get("display_group"),"parent_code":c.parent_code,"is_internal_subcategory":c.is_internal_subcategory,"average_weight":float(c.average_weight) if c.average_weight is not None else None,"group_no":(official.code[:1] if official.code[:1] in "123456" else None),"active":bool(c.active and not c.retired27),"succ_code":c.succ_code,"desc_2027":c.desc_2027,"avg_2027":(float(c.avg_2027) if c.avg_2027 is not None else None),"sort_order":c.sort_order,"retired":bool(c.retired27),"scheme27":_s27})
     return out
+
+@app.get("/master/weee-scheme")
+def weee_scheme_info(db:Session=Depends(get_db), user=Depends(require_permission("master.view"))):
+    """Οι δύο κατηγοριοποιήσεις ΑΗΗΕ του μητρώου (παλιά έως την προηγουμένη της έναρξης, νέα από την έναρξη)."""
+    from . import scheme27 as _s
+    st=_s.STATE['start']; prev=st-timedelta(days=1); f=lambda d:f'{d.day}/{d.month}/{d.year}'
+    return {"start":st.isoformat(),"new_on":st.isoformat(),"old_on":prev.isoformat(),"new_label":f(st),"old_label":f(prev),"today_new":_s.is_new(),"new_count":len(_s.STATE['new']),"old_count":len(_s.STATE['new'])+len(_s.STATE['succ'])}
 
 @app.put("/master/weee-display/{category_id}")
 def update_weee_display(category_id:str,data:schemas.WEEEDisplayUpdate,db:Session=Depends(get_db),user:User=Depends(require_permission("master.edit"))):
@@ -1022,7 +1041,7 @@ def create_weee_internal(data:schemas.WEEEInternalSubcategoryCreate,db:Session=D
     return {"id":obj.id,"code":obj.code,"display_name":obj.description_el,"official_code":parent.code}
 
 @app.put("/master/weee-categories/{category_id}/internal-subcategories")
-def save_weee_internal_list(category_id:str, data:schemas.WEEESubcatSave, db:Session=Depends(get_db), user:User=Depends(require_permission("master.edit"))):
+def save_weee_internal_list(category_id:str, data:schemas.WEEESubcatSave, scheme_on:str|None=Query(default=None), db:Session=Depends(get_db), user:User=Depends(require_permission("master.edit"))):
     """Λίστα «Δικές μας υποκατηγορίες» μιας ΑΗΗΕ: σειρά, νέες, μετονομασίες, αφαιρέσεις. Όσες αφαιρούνται ΔΕΝ διαγράφονται (οι παλιές καταχωρήσεις μένουν ως έχουν)· γίνονται μη ενεργές και δεν προσφέρονται σε νέες."""
     import json
     parent=db.get(WEEECategory,category_id)
@@ -1031,7 +1050,11 @@ def save_weee_internal_list(category_id:str, data:schemas.WEEESubcatSave, db:Ses
     if any(not n for n in names): raise HTTPException(422,"Συμπλήρωσε όνομα σε κάθε υποκατηγορία")
     low=[n.casefold() for n in names]
     if len(set(low))!=len(low): raise HTTPException(422,"Υπάρχουν δύο υποκατηγορίες με το ίδιο όνομα")
-    existing={c.id:c for c in db.scalars(select(WEEECategory).where(WEEECategory.parent_code==parent.code,WEEECategory.is_internal_subcategory==True)).all()}
+    from . import scheme27 as _s27
+    _pc=[parent.code]
+    _d=_s27._iso(scheme_on)
+    if _d and _s27.is_new(_d): _pc+=[o for o,n in _s27.STATE['succ'].items() if n==parent.code]      # στη νέα κατηγοριοποίηση ανήκουν εδώ και οι υποκατηγορίες των κωδικών που απορροφήθηκαν
+    existing={c.id:c for c in db.scalars(select(WEEECategory).where(WEEECategory.parent_code.in_(_pc),WEEECategory.is_internal_subcategory==True)).all()}
     def _label(c):
         cfg=_weee_display_setting(db,c.id); return cfg.get("display_name") or c.description_el
     before=sorted([c for c in existing.values() if c.active],key=lambda c:(c.sort_order if c.sort_order is not None else 999,c.code))
@@ -3635,6 +3658,7 @@ def sorting_add_entry(load_id:str, data:schemas.SortingEntryCreate, db:Session=D
     if ses.status not in ('IN_PROGRESS','LOGISTICS_REVIEW','MANAGEMENT_REVIEW'): raise HTTPException(409,'Η ταξινόμηση δεν είναι σε επεξεργασία')
     cat=db.get(WEEECategory,data.weee_category_id)
     if not cat: raise HTTPException(422,'Άγνωστη κατηγορία ΑΗΗΕ')
+    if cat.retired27: raise HTTPException(422,f'Ο κωδικός {cat.code} δεν ισχύει για παραλαβές από {scheme27_start()}· χρησιμοποίησε τον {cat.parent_code}')
     if data.new_medium is not None and not data.collection_medium_id: data.collection_medium_id=_create_medium_in_sorting(db,user,data.new_medium).id
     if data.collection_medium_id and not db.get(CollectionMedium,data.collection_medium_id): raise HTTPException(422,'Άγνωστο μέσο συλλογής')
     if data.collection_medium_id and db.get(CollectionMedium,data.collection_medium_id).is_closed: raise HTTPException(409,'Το μέσο είναι κλειστό και δεν δέχεται άλλα κιλά')
@@ -3679,6 +3703,7 @@ def sorting_edit_entry(entry_id:str, data:schemas.SortingEntryCreate, db:Session
     if not ses or ses.status not in ('IN_PROGRESS','LOGISTICS_REVIEW','MANAGEMENT_REVIEW'): raise HTTPException(409,'Η ταξινόμηση έχει ήδη ολοκληρωθεί')
     cat=db.get(WEEECategory,data.weee_category_id)
     if not cat: raise HTTPException(422,'Άγνωστη κατηγορία ΑΗΗΕ')
+    if cat.retired27 and cat.id!=e.weee_category_id: raise HTTPException(422,f'Ο κωδικός {cat.code} δεν ισχύει για παραλαβές από {scheme27_start()}· χρησιμοποίησε τον {cat.parent_code}')
     if data.collection_medium_id and data.collection_medium_id!=e.collection_medium_id:
         tm=db.get(CollectionMedium,data.collection_medium_id)
         if tm and tm.is_closed: raise HTTPException(409,'Το μέσο είναι κλειστό και δεν δέχεται άλλα κιλά')
@@ -4131,6 +4156,9 @@ def sorting_mark_correction(load_id:str, db:Session=Depends(get_db), user:User=D
 
 # ===== B25/B26 (δ): χύμα «ΑΠΟΣΤΟΛΗ ΣΕ ΠΑΡΑΓΩΓΗ» από την ταξινόμηση (Android) → εγγραφή παραγωγής (Τμήμα Εξωτερικών) + υλικό στην Αποθήκη Υλικών,
 # όπως καταγράφεται η ιστορική παραγωγή (4Α2110… → ΠΛΥΝΤΗΡΙΑ, 4Α1000 → ΚΟΥΖΙΝΕΣ). Σύνδεση με την καταχώρηση μέσω notes «B25 entry:<id>».
+def scheme27_start():
+    from .scheme27 import STATE
+    return STATE['start'].strftime('%d/%m/%Y').lstrip('0').replace('/0','/')
 BULK_PROD_LABEL={'4Α2110':'ΠΛΥΝΤΗΡΙΑ','4Α2120':'ΠΛΥΝΤΗΡΙΑ','4Α2200':'ΠΛΥΝΤΗΡΙΑ','4Α1000':'ΚΟΥΖΙΝΕΣ'}
 def _bulk_to_production(db:Session, e, cat, load, user:User):
     w=Decimal(e.raw_weight or 0)
@@ -4141,7 +4169,13 @@ def _bulk_to_production(db:Session, e, cat, load, user:User):
     now=datetime.now(timezone.utc)
     db.add(ProductionWorkEntry(work_date=now,org_unit_id=unit.id,employee_id=None,weee_category_id=cat.id,weight_kg=w,source='ANDROID_BULK',created_by_user_id=user.id,notes=note,active=True))
     lab=BULK_PROD_LABEL.get(cat.code)
-    if lab: db.add(MaterialOutputEntry(work_date=now,category_group='EIDIKIS_DIACHEIRISIS',material_label=lab,weight_kg=w,source='ANDROID_BULK',created_by_user_id=user.id,notes=note,active=True))
+    if db.info.get('s27') and cat.code=='4Α1000':      # από 1/1/2027 το χύμα «οικιακές Κ1» είναι μίξη: μοιράζεται στα δύο υλικά με το μερίδιο βάρους
+        from .scheme27 import BULK_MIX_4A1000 as _mix
+        _tot=sum(x[1] for x in _mix); _first=_round_kg(w*_mix[0][1]/_tot)
+        for _lab,_w in ((_mix[0][0],_first),(_mix[1][0],w-_first)):
+            if _w>0: db.add(MaterialOutputEntry(work_date=now,category_group='EIDIKIS_DIACHEIRISIS',material_label=_lab,weight_kg=_w,source='ANDROID_BULK',created_by_user_id=user.id,notes=note,active=True))
+        lab='ΚΟΥΖΙΝΕΣ+ΠΛΥΝΤΗΡΙΑ'
+    elif lab: db.add(MaterialOutputEntry(work_date=now,category_group='EIDIKIS_DIACHEIRISIS',material_label=lab,weight_kg=w,source='ANDROID_BULK',created_by_user_id=user.id,notes=note,active=True))
     lot=db.scalar(select(WEEEStockLot).where(WEEEStockLot.source_sorting_entry_id==e.id))
     if lot: lot.available_weight=Decimal('0'); lot.status='CONSUMED'   # η εγγραφή παραγωγής είναι η αφαίρεση· το μερίδιο δεν ξαναδιαλέγεται στο Δελτίο
     write_audit(db,user,'sorting_entry',e.id,'BULK_TO_PRODUCTION',new={'category':cat.code,'weight':str(w),'material':lab})

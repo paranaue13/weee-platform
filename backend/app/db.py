@@ -1,5 +1,6 @@
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker, DeclarativeBase
+from starlette.requests import Request
 from .config import settings
 
 connect_args = {"check_same_thread": False} if settings.database_url.startswith("sqlite") else {}
@@ -24,9 +25,12 @@ SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, expi
 class Base(DeclarativeBase):
     pass
 
-def get_db():
+def get_db(request: Request = None):
     db = SessionLocal()
     try:
+        if request is not None:
+            from . import scheme27
+            db.info["s27"] = scheme27.decide(request, db)   # ποια κατηγοριοποίηση ΑΗΗΕ ισχύει για το αίτημα
         yield db
     finally:
         db.close()
