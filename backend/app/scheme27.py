@@ -89,7 +89,6 @@ def decide(request, db):
     try:
         if request is None: return False
         p=request.url.path; q=request.query_params
-        if date.today()<STATE['start'] and not q.get('scheme_on'): return False      # πριν την έναρξη: μόνο ρητή προεπισκόπηση (μητρώο)
         if p.startswith('/master/') and request.method!='GET': return False      # το μητρώο γράφεται πάντα «ωμό»
         d=None
         for k in ('scheme_on','end','date','day'):
