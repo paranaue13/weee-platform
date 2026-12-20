@@ -15601,7 +15601,22 @@ html body #weee #weeeBody{padding-bottom:26px!important}
     setTimeout(()=>B.classList.remove('b24Free'),400);
   }
   const idle=()=>{clearTimeout(t);t=setTimeout(settle,180)};
-  B.addEventListener('wheel',()=>{free();idle()},{passive:true});
+  /* B260: ροδέλα ποντικιού = ίσα βήματα ολόκληρων γραμμών (κάθε «κλικ» πηγαίνει κατευθείαν σε αρχή γραμμής, χωρίς δεύτερη μικρή διόρθωση μετά). Touchpad/μικρές κινήσεις: όπως πριν (ελεύθερα + απαλή στοίχιση). */
+  let goal=null,goalT=0;
+  function step(e){
+    if(e.ctrlKey||e.shiftKey||e.deltaMode>1)return false;
+    const dy=e.deltaMode===1?e.deltaY*33:e.deltaY;
+    if(Math.abs(dy)<50||Math.abs(e.deltaX)>Math.abs(dy))return false;
+    for(let n=e.target;n&&n!==B;n=n.parentElement){if(n.scrollHeight>n.clientHeight+1&&/auto|scroll/.test(getComputedStyle(n).overflowY))return false}
+    const max=B.scrollHeight-B.clientHeight;if(max<=0)return false;
+    const st=B.scrollTop,top=B.getBoundingClientRect().top,P=[0,max];
+    B.querySelectorAll('table.snapT').forEach(tb=>{if(!tb.offsetParent||!tb.tBodies[0])return;const pad=parseFloat(tb.style.getPropertyValue('--snapPad'))||0;
+      for(const r of tb.tBodies[0].rows){const c=r.cells[0];if(!c||!r.offsetParent)continue;const v=st+(c.getBoundingClientRect().top-top)-pad;if(v>0&&v<max)P.push(v)}});
+    const now=performance.now(),base=(goal!==null&&now-goalT<600)?goal:st,want=base+dy;let best=null;
+    for(const v of P){if(dy>0?v>base+1:v<base-1){if(best===null||Math.abs(v-want)<Math.abs(best-want))best=v}}
+    if(best===null)return false;
+    e.preventDefault();free();goal=best;goalT=now;B.scrollTo({top:best,behavior:'smooth'});idle();return true}
+  B.addEventListener('wheel',e=>{if(step(e))return;goal=null;free();idle()},{passive:false});
   B.addEventListener('pointerdown',e=>{if(e.target===B){down=true;free()}});   // πάτημα πάνω στη μπάρα scroll
   window.addEventListener('pointerup',()=>{if(down){down=false;idle()}},true);
   B.addEventListener('keydown',()=>{free();idle()});
@@ -17724,7 +17739,9 @@ html body #sortingDetail #sfTable tbody>tr>td:not(:first-child){box-shadow:inset
 </script>
 <style id="b255Css">
 /* B258 Αποθήκη ΑΗΗΕ: ΕΝΑ πλαίσιο με καμπύλες γωνίες (το ::after του B239, ίδιο χρώμα με τον πίνακα Παραγωγής). Ζωγραφίζεται ΠΑΝΩ από την κολλημένη κεφαλίδα (ώστε να κλείνει και στη γραμμή τίτλων) και ΚΑΤΩ από τον κολλημένο τίτλο ενότητας (ώστε στο scroll να μη φαίνεται τίποτα πάνω από την κεφαλίδα). */
-html body #weee #weeeBody .sectionTableWrap::after{z-index:10!important}
+html body #weee #weeeBody .sectionTableWrap::after{z-index:9!important}
+/* B260: το πάνω μέρος του πλαισίου (γραμμή + καμπύλες γωνίες) ακολουθεί την κολλημένη γραμμή τίτλων, ώστε ο πίνακας να έχει πάντα καμπύλες πάνω γωνίες και ορατή πάνω γραμμή (και σε ζουμ 110%/125%) */
+html body #weee:not(.weeeNoStick) #weeeBody .sectionTableWrap::before{content:"";display:block;position:sticky;top:calc(var(--o1,0px) + var(--o2,0px) - 1px);z-index:10;box-sizing:border-box;height:9px;margin:-1px -1px -8px -1px;--b260c:var(--canvas,#eef4f7);background:radial-gradient(circle at 100% 100%,transparent 7px,var(--line) 7.5px,var(--line) 8px,var(--b260c) 8.5px) left top/8px 8px no-repeat,radial-gradient(circle at 0 100%,transparent 7px,var(--line) 7.5px,var(--line) 8px,var(--b260c) 8.5px) right top/8px 8px no-repeat,linear-gradient(var(--line),var(--line)) 8px 0/calc(100% - 16px) 1px no-repeat,linear-gradient(var(--line),var(--line)) left bottom/1px 1px no-repeat,linear-gradient(var(--line),var(--line)) right bottom/1px 1px no-repeat;pointer-events:none}
 </style>
 <script id="b259Js">
 /* B259 Δύο κατηγοριοποιήσεις ΑΗΗΕ (65 έως 31/12/2026 · 29 από 1/1/2027): επιλογέας στο μητρώο. Οι λίστες ταξινόμησης/παραγωγής παίρνουν τη σωστή από τον server με βάση την ημερομηνία. */
