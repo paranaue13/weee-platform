@@ -16093,13 +16093,14 @@ document.addEventListener('click',e=>{if(!(e.target.closest&&e.target.closest('.
       let ok=false;
       if(pop&&!pop.classList.contains('hidden')&&!pop.classList.contains('popupMin')&&pop.offsetParent!==null||(pop&&getComputedStyle(pop).position==='fixed'&&pop.offsetWidth>0&&!pop.classList.contains('hidden')&&!pop.classList.contains('popupMin'))){
         const wrap=pop.querySelector('.uHdrWrap')||pop.querySelector(':scope>.sortingPopupHeader,:scope>.floatPanelHeader'),cs=getComputedStyle(pop),bl=parseFloat(cs.borderLeftWidth)||0,br=parseFloat(cs.borderRightWidth)||0,sbw=pop.offsetWidth-pop.clientWidth-bl-br;
-        if(wrap&&wrap.offsetHeight&&sbw>0&&pop.scrollHeight>pop.clientHeight+1&&cs.display!=='none'&&cs.visibility!=='hidden'){
+        {const rr=Math.max(0,14-br-Math.max(0,sbw))+'px';if(pop.style.getPropertyValue('--b263R')!==rr)pop.style.setProperty('--b263R',rr)}   /* B263: —, □, ✕ πάντα 14px από τη δεξιά άκρη του παραθύρου */
+        if(wrap&&wrap.offsetHeight&&sbw>0&&(pop.scrollHeight>pop.clientHeight+1||cs.overflowY==='scroll')&&cs.display!=='none'&&cs.visibility!=='hidden'){
           const pr=pop.getBoundingClientRect(),wr=wrap.getBoundingClientRect(),H=Math.round(wr.height),tb=wrap.querySelector(':scope>.uTabs:not(.hidden)'),tcs=tb?getComputedStyle(tb):(wrap.classList.contains('uHdrWrap')?null:getComputedStyle(wrap));
           let bg=getComputedStyle(wrap).backgroundColor;if(!bg||bg==='rgba(0, 0, 0, 0)')bg=cs.backgroundColor;
           const bw=tcs?parseFloat(tcs.borderBottomWidth)||0:0;
           if(pop.style.getPropertyValue('--b94H')!==H+'px')pop.style.setProperty('--b94H',H+'px');
           const sv=(k,v)=>{if(c.style[k]!==v)c.style[k]=v};sv('left',Math.round(pr.right-br-sbw)+'px');sv('top',Math.round(pr.top+(parseFloat(cs.borderTopWidth)||0))+'px');sv('width',sbw+'px');sv('height',H+'px');
-          sv('background',bg);sv('borderBottom',bw?bw+'px solid '+tcs.borderBottomColor:'0');
+          sv('background',bg);const af=getComputedStyle(wrap.classList.contains('uHdrWrap')?(wrap.querySelector('.uHdr')||wrap):wrap,'::after'),ah=af.content!=='none'?parseFloat(af.height)||0:0;sv('borderBottom',ah?ah+'px solid '+af.backgroundColor:bw?bw+'px solid '+tcs.borderBottomColor:'0');   /* B263: η γραμμή κάτω από τον τίτλο φτάνει ως τη δεξιά άκρη */
           sv('zIndex',String((parseInt(cs.zIndex)||100)+1));ok=true;
         }
       }
@@ -16536,7 +16537,7 @@ html body #app :is(#receiptDayStrip,#deltioDayStrip) .receiptCalendarDay.today,h
     (function walk(el){for(const c of el.children){const cs=getComputedStyle(c);if(cs.display==='none'||cs.position==='fixed')continue;const r=c.getBoundingClientRect();if(r.width>0)mx=Math.max(mx,r.right-L);if(c.matches('.prodTableWrap,.tablewrap,.tableWrap,.registryTableWrap,.sfWrap,.sortingCatWrap,table'))continue;walk(c)}})(p);
     return mx+(parseFloat(getComputedStyle(p).paddingRight)||0)+(p.offsetWidth-p.clientWidth)}
   function fit(p){
-    if(!live(p))return;winVars();const ws=winWS(),M=16;
+    if(!live(p)||p.dataset.b263fix)return;winVars();const ws=winWS(),M=16;   /* B263: σταθερό παράθυρο (Προφίλ ΑΗΗΕ) δεν αλλάζει μέγεθος μόνο του */
     p.style.width='max-content';p.style.height='auto';
     let w=Math.min(p.offsetWidth,ws.w-M);p.style.width=w+'px';
     for(let i=0;i<5&&w<ws.w-M;i++){const need=Math.max(p.scrollWidth+(p.offsetWidth-p.clientWidth),extent(p));if(need>w+1){w=Math.min(Math.ceil(need),ws.w-M);p.style.width=w+'px'}else break}
@@ -17751,5 +17752,48 @@ function weeeAbsorbed(x){let a=weeeRetired.filter(r=>r.succ_code===x.official_co
 async function weeeSchemeInit(){let sel=$('weeeSchemeSel');if(!sel||weeeSchemeInfo)return;let i;try{i=await api('/master/weee-scheme')}catch(e){sel.style.display='none';return}weeeSchemeInfo=i;sel.style.display='';
   sel.innerHTML='<option value="'+i.old_on+'">Έως '+i.old_label+' · '+i.old_count+' υποκατηγορίες</option><option value="'+i.new_on+'">Από '+i.new_label+' · '+i.new_count+' υποκατηγορίες</option>';
   weeeSchemeOn=i.today_new?i.new_on:i.old_on;sel.value=weeeSchemeOn;sel.onchange=()=>{weeeSchemeOn=sel.value;loadWeeeNames()}}
+</script>
+<style id="b263Css">
+/* B263 Παράθυρα: —, □, ✕ ίδια θέση παντού (κουμπιά 34px, 14px από τη δεξιά άκρη)· λεπτή μπάρα κύλισης κολλημένη δεξιά· Νέα Παραλαβή με πλάτος που χωράει τη φόρμα */
+html body :is(#floatingEditor,#receiptForm,#sortingDetail):not(.popupMin) .winCtl:not(#_a):not(#_b){width:34px!important;min-width:34px!important;max-width:34px!important;height:34px!important;flex:0 0 34px!important;border-radius:6px!important;margin:0!important;padding:0!important}
+html body #floatingEditor:not(.popupMin) .floatPanelHeader>div:last-child:not(#_a):not(#_b){gap:6px!important;margin:0 var(--b263R,5px) 0 0!important;align-self:center!important;height:34px!important}
+html body :is(#receiptForm,#sortingDetail):not(.popupMin) .uHdrWrap :is(.uHdr,.sortingPopupTopRow)>div:last-child:has(.winCtl):not(#_a):not(#_b){gap:6px!important;margin:7px var(--b263R,13px) 0 0!important;height:34px!important}
+html body #sortingDetail:not(.popupMin) .sortingPopupTopRow>div:last-child:has(.winCtl):not(#_a):not(#_b){display:flex!important;align-items:center!important;align-self:flex-start!important;gap:6px!important;margin:7px var(--b263R,13px) 0 0!important;height:34px!important}
+html body #floatingEditor:not(.popupMin):not(.dvWin){overflow-y:scroll;padding-right:8px}
+html body #floatingEditor:not(.popupMin):not(.dvWin)>.floatPanelHeader:not(#_a):not(#_b){margin-right:-8px!important}
+html body #floatingEditor::-webkit-scrollbar{width:8px;height:8px}
+html body #floatingEditor::-webkit-scrollbar-thumb{background:#b4af9f;border:0;border-radius:4px;min-height:44px;min-width:44px;background-clip:border-box}
+html body #floatingEditor::-webkit-scrollbar-thumb:hover{background:#8f8a7a}
+html body #floatingEditor::-webkit-scrollbar-button{display:none;width:0;height:0}
+html body #receiptForm.receiptPopup:not(.popupMin):not(.popupMax){min-width:min(1164px,var(--wsW,100vw))!important}
+/* Προφίλ ΑΗΗΕ */
+html body #floatingEditor.b263Prof textarea{resize:none!important}
+html body #floatingEditor.b263Prof::-webkit-resizer{background:transparent}
+html body #floatingEditor.b263Prof .wsubRow:not(#_a){height:42px!important;align-items:stretch!important;padding:0!important;gap:0!important}
+html body #floatingEditor.b263Prof .wsubH:not(#_a){width:34px!important;flex:none;display:flex;align-items:center;justify-content:center}
+html body #floatingEditor.b263Prof .wsubNum:not(#_a):not(#_b){width:54px!important;flex:none;height:auto!important;min-height:0!important;align-self:stretch;margin:0!important;padding:0 4px!important;border:0!important;border-left:1px solid var(--line,#e3e5ec)!important;border-right:1px solid var(--line,#e3e5ec)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+html body #floatingEditor.b263Prof .wsubNm:not(#_a){line-height:41px;padding:0 12px}
+html body #floatingEditor.b263Prof .wsubX:not(#_a):not(#_b){align-self:center;flex:none;width:28px!important;height:28px!important;min-height:0!important;margin:0 7px!important;padding:0!important;border:1px solid #b9552b!important;border-radius:6px!important;background:#fff!important;color:#b9552b!important;font-size:0!important;display:inline-flex;align-items:center;justify-content:center;box-shadow:none!important}
+html body #floatingEditor.b263Prof .wsubX:not(#_a)::before{content:"";width:14px;height:14px;background:#b9552b;-webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'><path d='M2 2l10 10M12 2L2 12' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'/></svg>") center/14px 14px no-repeat;mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'><path d='M2 2l10 10M12 2L2 12' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'/></svg>") center/14px 14px no-repeat}
+html body #floatingEditor.b263Prof .wsubAdd :is(input,.btn):not(#_a):not(#_b){height:44px!important;min-height:44px!important;box-sizing:border-box!important;margin:0!important}
+html body #floatingEditor.b263Prof .wsubList>.muted:not(#_a){font-size:14px!important}
+html body #floatingEditor.b263Prof .wsubList:has(>.muted):not(#_a){display:none!important}   /* οι υποκατηγορίες εμφανίζονται μόνο όταν υπάρχουν */
+html body #floatingEditor.b263Prof .floatPanelActions>.btn:not(.warn):not(.danger):not(.alt):not(#_a){box-shadow:0 1px 1px rgba(20,34,43,.15),inset 0 1px 0 rgba(255,255,255,.1),inset 0 -1px 0 rgba(0,0,0,.35)!important}
+html body #floatingEditor.b263Prof .floatPanelActions>.btn.warn:not(#_a){box-shadow:0 1px 1px rgba(20,34,43,.08),inset 0 1px 0 rgba(255,255,255,.6),inset 0 -1px 0 #D3AD6C!important}
+html body #floatingEditor.b263Prof :is(.floatPanelActions>.btn,[data-revert]):active{transform:translateY(1px)}
+</style>
+<script id="b263Js">
+/* B263 «Προφίλ ΑΗΗΕ»: ανοίγει πάντα 740 × 880 (ή όσο χωράει η οθόνη) και δεν αλλάζει μέγεθος/θέση μόνο του· αλλάζει μόνο με το □ ή τραβώντας τη γωνία */
+(function(){
+  const T='Προφίλ ΑΗΗΕ',W=740,H=880;
+  function size(p){if(p.classList.contains('hidden')||!p.dataset.b263fix)return;winVars();const ws=winWS();p.style.minWidth='0';p.style.maxHeight='';p.style.width=Math.min(W,ws.w-16)+'px';p.style.height=Math.min(H,ws.h-16)+'px';p._userSized=true;p._moved=false;winCenter(p)}
+  const of=window.openFloat;
+  window.openFloat=openFloat=function(t,h){
+    if(String(t)===T){try{const o=JSON.parse(localStorage.getItem('popupSizes2')||'{}');if(o['float:'+T]){delete o['float:'+T];localStorage.setItem('popupSizes2',JSON.stringify(o))}}catch(e){}}
+    const p=of.apply(this,arguments),on=String(t)===T;
+    p.classList.toggle('b263Prof',on);
+    if(on){p.dataset.b263fix='1';p.dataset.sizeFrozen='1';size(p);requestAnimationFrame(()=>size(p))}else delete p.dataset.b263fix;
+    return p};
+})();
 </script>
 </body></html>
