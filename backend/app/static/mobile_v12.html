@@ -2864,7 +2864,7 @@ html[data-pal="cur"] #b25Tp{background:#0f1e36}
     const out=new Set(),w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
     for(let n;(n=w.nextNode());){const p=n.parentElement;if(p&&n.nodeValue.trim()&&!/^(SCRIPT|STYLE|NOSCRIPT|OPTION)$/.test(p.tagName))out.add(p)}
     document.body.querySelectorAll('input,select,textarea').forEach(e=>out.add(e));
-    return [...out].filter(e=>!e.closest('#p42Mat .p39g3,.b84Btn,#b194Set,svg'));
+    return [...out].filter(e=>!e.closest('.b84Btn,#b194Set,svg'));   /* B262: και τα Συχνά / Κατηγορίες ΑΗΗΕ ακολουθούν το μέγεθος */
   }
   // αριθμητικό πληκτρολόγιο: ψηλώνουν οι σειρές του όσο χωράει το παράθυρο, ποτέ πλήκτρο πάνω σε πλήκτρο
   const pads=()=>[...document.querySelectorAll('button:is([data-key="⌫"],[data-k="⌫"],[data-dk="⌫"])')].map(k=>k.parentElement).filter(g=>getComputedStyle(g).display==='grid');
@@ -2900,7 +2900,7 @@ html[data-pal="cur"] #b25Tp{background:#0f1e36}
     if(full){document.body.style.removeProperty('--b4-nav');
     if(d>0){const n=parseFloat(getComputedStyle(document.body).getPropertyValue('--b4-nav'));if(n)document.body.style.setProperty('--b4-nav',(n+dc)+'px')}} // η κάτω μπάρα ψηλώνει μαζί με τα κουμπιά της
     if(d<=0){touched.forEach(e=>{e.style.removeProperty('min-height');e.style.removeProperty('font-size');e.style.removeProperty('flex')});touched.clear();return}
-    const boxes=[...document.querySelectorAll('button,[role=button],'+LOAD)].filter(e=>e.getAttribute('role')!=='switch'&&!e.classList.contains('b84Btn')&&!e.closest('#b4Nav')&&!P.some(g=>g.contains(e))&&(full||!e.dataset.bh));
+    const boxes=[...document.querySelectorAll('button,[role=button],#p42q,'+LOAD)].filter(e=>e.getAttribute('role')!=='switch'&&!e.classList.contains('b84Btn')&&!e.closest('#b4Nav')&&!P.some(g=>g.contains(e))&&(full||!e.dataset.bh));
     // πρώτα όλες οι μετρήσεις, μετά οι αλλαγές (αλλιώς ένα κουμπί θα μετρούσε το ήδη μεγαλωμένο διπλανό του)
     boxes.forEach(e=>{if(!e.dataset.bh&&e.offsetHeight)e.dataset.bh=e.offsetHeight});
     const T=textEls(),fresh=T.filter(e=>!FB.has(e));
@@ -2910,7 +2910,7 @@ html[data-pal="cur"] #b25Tp{background:#0f1e36}
       const add=pr?h*0.29*dc/10:e.closest('.topDark')?dc*0.8:(e.matches(LOAD)||e.closest(CARD))?d:dc;
       e.style.setProperty('min-height',(h+add)+'px','important');touched.add(e);
       if(e.matches('.b6Strip button')){e.style.setProperty('flex','1 0 '+(42*(h+add)/h).toFixed(1)+'px','important')}});   // ημερομηνίες: μεγαλώνουν και σε πλάτος, αναλογικά
-    (full?T:fresh).forEach(e=>{const f=FB.get(e);if(f>0){e.style.setProperty('font-size',(f*df).toFixed(2)+'px','important');touched.add(e)}});   // όλα τα κείμενα: ίδια αύξηση, ίδιο όριο για όλα
+    (full?T:T.filter(e=>!e.style.fontSize)).forEach(e=>{const f=FB.get(e);if(f>0){e.style.setProperty('font-size',(f*df).toFixed(2)+'px','important');touched.add(e)}});   /* B262: και όσα ξαναζωγραφίστηκαν επιτόπου (έχασαν το μέγεθός τους) το ξαναπαίρνουν */   // όλα τα κείμενα: ίδια αύξηση, ίδιο όριο για όλα
   }
   // κείμενο που δεν χωράει: μικραίνει σταδιακά (ποτέ κάτω από το αρχικό του μέγεθος) ώστε να μην κόβεται ή να βγαίνει από την οθόνη
   function shrink(root){let ch=false;[root,...root.querySelectorAll('*')].forEach(e=>{const base=FB.get(e),cur=parseFloat(e.style.fontSize);if(base>0&&cur-0.5>=base-3.5){e.style.setProperty('font-size',(cur-0.5)+'px','important');ch=true}});return ch}
@@ -2955,7 +2955,7 @@ html[data-pal="cur"] #b25Tp{background:#0f1e36}
   const w=document.getElementById('who');if(w)new MutationObserver(userChanged).observe(w,{childList:true,characterData:true,subtree:true});
   // οι δικές μας αλλαγές (π.χ. το κουμπί αναίρεσης) δεν ξαναξεκινούν τον υπολογισμό: ο παρατηρητής σταματά όσο τρέχει το run
   const obs=new MutationObserver(m=>{if(m.some(r=>r.type==='childList'?(r.addedNodes.length||r.removedNodes.length):(!r.target.closest||!r.target.closest('.b84Btn'))&&r.target.getAttribute(r.attributeName)!==r.oldValue))later()});
-  const watch=()=>obs.observe(document.body,{childList:true,subtree:true,attributes:true,attributeOldValue:true,attributeFilter:['class','hidden']});
+  const watch=()=>obs.observe(document.body,{childList:true,subtree:true,attributes:true,attributeOldValue:true,attributeFilter:['class','hidden','data-bh']   /* B262: επιτόπια ανανέωση που σβήνει το μέγεθος ενός κουμπιού το ξαναβάζει αμέσως, πριν ζωγραφιστεί */});
   watch();
   window.addEventListener('resize',later);userChanged();
 })();
@@ -5146,4 +5146,9 @@ html body #app #loadList .b6Card .b244B .b6Bar{margin-top:2px!important}
   };
 })();
 </script>
+<style id="b262Css">
+/* B262 Νέα Καταχώρηση (υλικό → κατηγορία → μέσο): ίδιο κείμενο σε όλα τα κουμπιά, τις επικεφαλίδες ενοτήτων και την αναζήτηση (13 px έντονα, όπως το «Τύπου Α»)· μεγαλώνουν όλα μαζί με το «Μέγεθος κουμπιών» (ως 15,5 px) */
+html body #p42Mat .p39b:not(#_a):not(#_b),html body #b30Form .p39b:not(#_a):not(#_b),html body #p42Mat .p39l:not(#_a),html body #b30Form .p39l:not(#_a),html body #p42Mat #p42q:not(#_a){font-size:13px!important;font-weight:700!important}
+html body #p42Mat #p42bd:not(#_a):not(#_b){margin-left:-12px!important;margin-right:-12px!important;padding-left:12px!important;padding-right:12px!important}
+</style>
 </body></html>
