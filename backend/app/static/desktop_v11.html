@@ -14815,6 +14815,7 @@ body[data-theme="dark"] #grCal .gG button,body[data-theme="dark"] #grCal .gH but
     tb.addEventListener('click',e=>{const td=e.target.closest('td');if(!td)return;const tr=td.parentElement;
       if(!tr.classList.contains('materialRow')||tr.classList.contains('weeeCatTot'))return;
       const [th,col]=colOf(td);
+      if(tr.classList.contains('weeeSubRow')&&(tr.dataset.cat||'').includes(':')){e.stopPropagation();openWeeeMoves(tr.dataset.parent,tr.dataset.desc,col&&td.textContent.trim()?col:'all',col&&td.textContent.trim()?th.textContent.trim():'Κινήσεις '+weeePW());return}      /* B265 υποκατηγορία προτύπου 2027: κινήσεις της κατηγορίας της */
       const sub=tr.classList.contains('weeeSubRow')&&tr.dataset.cat;      // γραμμή υποκατηγορίας: κινήσεις ΜΟΝΟ της δικής της κατηγορίας
       if(col&&td.textContent.trim()){e.stopPropagation();openWeeeMoves(sub?tr.dataset.parent:tr.dataset.code,tr.dataset.desc,col,th.textContent.trim(),sub||undefined);return}
       // κλικ στην υπόλοιπη γραμμή: όλες οι κινήσεις της περιόδου (το παλιό παράθυρο «θέσεις αποθέματος» δεν υπάρχει πια στη σελίδα και έβγαζε σφάλμα)

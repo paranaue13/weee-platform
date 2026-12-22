@@ -46,6 +46,46 @@ SCHEME=[
     ('6Γ0000','ΚΙΝΗΤΑ ΤΗΛΕΦΩΝΑ',[]),
     ('6Δ1000','ΤΟΝΕΡ/ΜΕΛΑΝΙΑ (UNKNOWN TYPE)',['6Δ2000'])
 ]
+# Δικές μας υποκατηγορίες από 1/1/2027, όπως στο «ΠΡΟΤΥΠΟ ΑΠΟΘΕΜΑ ΤΡΕΧΟΝ - ΕΝΤΥΠΟ 9 2027» (καρτέλα Απόθεμα): (τίτλος, κωδικοί που ανήκουν εκεί).
+# Η πρώτη κάθε κατηγορίας παίρνει και ό,τι δεν ανήκει σε άλλη. Οι υπόλοιπες κατηγορίες δεν έχουν υποκατηγορίες.
+SUBS27={
+ '4Α1000':[('Κουζίνες - Πλυντήρια',[]),('Θερμοσίφωνες Other',['4Α3100'])],
+ '5Β0000':[('Σκούπες - Σίδερα - Πιστολάκια - Καφετιέρες',[]),('Εικόνα - Ήχος',['5Δ0000','INT-5D-AV','INT-5D-SPEAK','INT-5D-PROJ']),('Ups',['INT-5I2-UPS'])],
+ '6Α0000':[('Η/Υ - Server',['INT-6A-PCSERVER']),('Εκτυπωτές',['INT-6A-PRINT']),('Τηλεπικοινωνίες - Κονσόλες',['INT-6A-TELCO','INT-6A-MODEM','6Β0000'])],
+}
+
+def group_stock_rows(rows, official_codes):
+    """Αποθήκη ΑΗΗΕ στη νέα κατηγοριοποίηση: οι γραμμές υποκατηγοριών γίνονται ΜΟΝΟ οι SUBS27· όλα τα άλλα (καταργημένοι κωδικοί, παλιές δικές μας) μπαίνουν στην κατηγορία τους."""
+    K=('classification_period','classification_month','processed_period','processed_month','processed_month_hermes','outgoing_period','outgoing_month')
+    par={r['official_code']:r for r in rows if r['internal_code']==r['official_code']}
+    out=[]; fam={}
+    for r in rows:
+        p=par.get(r['official_code'])
+        if p is None or r is p: out.append(r)
+        else: fam.setdefault(r['official_code'],[]).append(r)
+    for code,members in fam.items():
+        p=par[code]; groups=SUBS27.get(code)
+        if not groups:
+            for m in members:
+                for k in K: p[k]=round(p[k]+m[k],3)
+            continue
+        allr=[p]+members; tot={k:sum(m[k] for m in allr) for k in K}; n=0; made=[]
+        for title,codes in groups:
+            ms=[m for m in members if m['internal_code'] in codes or (m['description'] or '').strip().casefold()==title.casefold()]
+            while True:
+                n+=1; sc=f'{code[:3]}{n:03d}'
+                if sc not in official_codes: break
+            g=dict(p); g.update(id=p['id']+':'+sc,internal_code=sc,description=title,her_description=None,parent_code=code,previous_stock=None,current_stock=None,period_change=None,month_change=None,opening_stock_documented=None,opening_stock_gap=None,sub_code=sc,sort_order=n,sort_index=p['sort_index']+n/1000,
+                     own_previous_stock=round(sum(m['own_previous_stock'] for m in ms),3),own_current_stock=round(sum(m['own_current_stock'] for m in ms),3))
+            for k in K: g[k]=round(sum(m[k] for m in ms),3)
+            made.append(g)
+        d=made[0]     # η πρώτη παίρνει το υπόλοιπο, ώστε υποκατηγορίες = σύνολο κατηγορίας
+        for k in K: d[k]=round(tot[k]-sum(g[k] for g in made[1:]),3); p[k]=0.0
+        d['own_previous_stock']=round((p['previous_stock'] or 0)-sum(g['own_previous_stock'] for g in made[1:]),3)
+        d['own_current_stock']=round((p['current_stock'] or 0)-sum(g['own_current_stock'] for g in made[1:]),3)
+        out+=made
+    return out
+
 AVG_2027={'4Α1000':Decimal('56.147')}     # χύμα οικιακές Κ1: 21% × 40,9 kg + 79% × 60,2 kg
 BULK_MIX_4A1000=(('ΚΟΥΖΙΝΕΣ',Decimal('0.21')*Decimal('40.9')),('ΠΛΥΝΤΗΡΙΑ',Decimal('0.79')*Decimal('60.2')))   # μερίδιο βάρους ανά υλικό στο χύμα προς παραγωγή
 K_START='weee.scheme2.start'; K_SEEDED='weee.scheme2.seeded'

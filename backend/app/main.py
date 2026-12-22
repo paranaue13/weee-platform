@@ -5013,6 +5013,8 @@ def weee_dashboard(month:str|None=Query(default=None,pattern=r'^\d{4}-\d{2}$'), 
           'previous_stock':prev,'classification_period':classified,'classification_month':classified,'processed_period':processed,'processed_month':processed,'processed_month_hermes':processed_hermes,'outgoing_period':out,'outgoing_month':out,
           'current_stock':cur,'period_change':period_change,'month_change':period_change,
           'opening_stock_documented':opening_documented,'opening_stock_gap':opening_gap,'sort_index':order_map.get(c.code,99999),'sort_order':c.sort_order,'sub_code':sub_code.get(c.id),'own_previous_stock':own_prev,'own_current_stock':own_cur})
+    if db.info.get('s27'):      # από 1/1/2027: υποκατηγορίες μόνο όσες έχει το πρότυπο «Απόθεμα» (scheme27.SUBS27)
+        from . import scheme27 as _s27g; rows=_s27g.group_stock_rows(rows,official_codes)
     rows.sort(key=lambda x:(x['sort_index'],x['description']))
     out_process=[x for x in rows if x['official_code'] not in ship_official]; out_ship=[x for x in rows if x['official_code'] in ship_official]
     trips=db.scalars(select(InboundTrip).where(InboundTrip.receipt_date>=start,InboundTrip.receipt_date<end,InboundTrip.deleted_at.is_(None))).all(); ids=[t.id for t in trips]
