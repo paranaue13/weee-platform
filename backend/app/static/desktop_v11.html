@@ -2530,7 +2530,7 @@ body[data-theme="dark"] :is(#floatingEditor,#receiptForm,#sortingDetail) input[t
 /* στενό παράθυρο διάταξης: το περιεχόμενο δεν στενεύει κάτω από 1020px (όπως στο παράθυρο Παραλαβών)· αν το παράθυρο είναι στενότερο εμφανίζεται οριζόντιο scroll μέσα του (τίποτα δεν κόβεται) */
 body.pane .content{min-width:0}   /* ΡΙΖΑ του προβλήματος πολλαπλής οθόνης: το ελάχιστο πλάτος 1048px έκανε το περιεχόμενο φαρδύτερο από την οθόνη (iframe)· η σελίδα της οθόνης κυλούσε μόνη της οριζόντια και οι πίνακες/η μπάρα «Μέγεθος» έβγαιναν εκτός. Τώρα ό,τι δεν χωράει κυλά ΜΕΣΑ στον πίνακα του */
 body.pane .productionTools{flex-wrap:wrap}
-body.pane:has(#weee:not(.hidden)) .content{min-width:0}      /* η Αποθήκη ΑΗΗΕ έχει δικό της οριζόντιο scroll (με σταθερές πρώτες στήλες)· δεν χρειάζεται ελάχιστο πλάτος σελίδας */
+.b269W body.pane:not(#b269a) .content{min-width:0}      /* η Αποθήκη ΑΗΗΕ έχει δικό της οριζόντιο scroll (με σταθερές πρώτες στήλες)· δεν χρειάζεται ελάχιστο πλάτος σελίδας */
 body.pane #receipts,body.pane #sortingReview{min-width:0}
 body.pane #receiptDailyTable{overflow-x:auto!important}   /* στενή οθόνη: η λίστα Παραλαβών δεν κόβεται στην άκρη, κυλά οριζόντια μέσα της */
 /* Ζωντανή ροή Electrocycle: μακρύ μήνυμα σφάλματος συγχρονισμού δεν φαρδαίνει την κάρτα (κόβεται με «…» μέσα στο πλαίσιο) */
@@ -4337,7 +4337,7 @@ function scanNegKg(){
 function negLabel(st){
  const n=st.cells.length,t='⚠ Αρνητικές τιμές '+(Math.max(st.cur,0)+1)+'/'+n;
  if(st.tx.textContent!==t)st.tx.textContent=t;
- st.chip.title=(n===1?'Υπάρχει 1 αρνητική τιμή':'Υπάρχουν '+n+' αρνητικές τιμές')+' σε αυτό που βλέπεις. ‹ › : προηγούμενη / επόμενη.';
+ {const tt=(n===1?'Υπάρχει 1 αρνητική τιμή':'Υπάρχουν '+n+' αρνητικές τιμές')+' σε αυτό που βλέπεις. ‹ › : προηγούμενη / επόμενη.';if(st.chip.title!==tt)st.chip.title=tt}
 }
 function negPlace(h,chip){
  const q=sel=>[...h.querySelectorAll(sel)].find(e=>e!==chip&&negShown(e));
@@ -5278,8 +5278,9 @@ setInterval(()=>liveRefreshAll(null),15000);   // εφεδρική ανανέω�
 // Σύγκριση ονομάτων υλικών: τα λατινικά γράμματα που μοιάζουν με ελληνικά (Α Β Ε Ζ Η Ι Κ Μ Ν Ο Ρ Τ Υ Χ) θεωρούνται το ίδιο γράμμα («ΙΝΟΧ» = «INOX»)· δεν αλλάζει κανένα αποθηκευμένο όνομα.
 // foldName: και χωρίς τόνους/σημεία (το «+» μένει σημαντικό: «Β» ≠ «Β+»)· foldKeep: κρατά τα σημεία (στήλες Πρέσας).
 const _NTWIN={A:'Α',B:'Β',E:'Ε',Z:'Ζ',H:'Η',I:'Ι',K:'Κ',M:'Μ',N:'Ν',O:'Ο',P:'Ρ',T:'Τ',Y:'Υ',X:'Χ'};
-function foldKeep(s){return String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[ABEZHIKMNOPTYX]/g,c=>_NTWIN[c]).replace(/\s+/g,' ').trim()}
-function foldName(s){return foldKeep(s).replace(/\+/g,' PLUS ').replace(/[^0-9A-ZΑ-Ω]+/g,' ').trim()}
+const _fkC=new Map(),_fnC=new Map();   /* B269: μνήμη αποτελεσμάτων — οι ίδιες ετικέτες διπλώνονταν χιλιάδες φορές σε κάθε ζωγράφισμα */
+function foldKeep(s){s=String(s==null?'':s);let r=_fkC.get(s);if(r!==undefined)return r;r=s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[ABEZHIKMNOPTYX]/g,c=>_NTWIN[c]).replace(/\s+/g,' ').trim();if(_fkC.size>20000)_fkC.clear();_fkC.set(s,r);return r}
+function foldName(s){s=String(s==null?'':s);let r=_fnC.get(s);if(r!==undefined)return r;r=foldKeep(s).replace(/\+/g,' PLUS ').replace(/[^0-9A-ZΑ-Ω]+/g,' ').trim();if(_fnC.size>20000)_fnC.clear();_fnC.set(s,r);return r}
 let readyCommSet=new Set();
 function readyIsComm(lb){return readyCommSet.size>0&&readyCommSet.has(foldName(lb))}
 async function readyLoadCommNames(){try{let r=await api('/mat/commercial-names');readyCommSet=new Set((r.names||[]).map(foldName))}catch(e){}}
@@ -6998,7 +6999,7 @@ function winWS(){
   let l=Math.max(0,Math.round(m?m.getBoundingClientRect().left:0)),r=document.documentElement.clientWidth,b=Math.round(zr?Math.min(zr.top,innerHeight):innerHeight);
   return {l,t:0,r,b,w:Math.max(200,r-l),h:Math.max(200,b)};
 }
-function winVars(){let w=winWS(),s=document.documentElement.style;s.setProperty('--wsL',w.l+'px');s.setProperty('--wsT',w.t+'px');s.setProperty('--wsW',w.w+'px');s.setProperty('--wsH',w.h+'px')}
+function winVars(){let w=winWS(),s=document.documentElement.style;[['--wsL',w.l],['--wsT',w.t],['--wsW',w.w],['--wsH',w.h]].forEach(([k,v])=>{v+='px';if(s.getPropertyValue(k)!==v)s.setProperty(k,v)})}   /* B269: εγγραφή μόνο όταν αλλάζει — κάθε εγγραφή στη ρίζα ξαναϋπολόγιζε όλη τη σελίδα κάτω από το παράθυρο */
 function winCenter(p){if(!p)return;winVars();let w=winWS();p.style.transform='none';let W=p.offsetWidth,H=p.offsetHeight;p.style.left=Math.max(w.l,Math.round(w.l+(w.w-W)/2))+'px';p.style.top=Math.max(w.t,Math.round(w.t+(w.h-H)/2))+'px'}
 function winCenterSoon(p){if(!p)return;p._moved=false;p._cent=Date.now()+1500;winCenter(p);requestAnimationFrame(()=>winCenter(p))}
 function winClamp(p){if(!p||p.classList.contains('popupMax')||p.classList.contains('popupMin')||p.classList.contains('hidden'))return;let w=winWS(),r=p.getBoundingClientRect();if(!r.width)return;
@@ -13592,7 +13593,7 @@ const req=()=>{if(!q)q=requestAnimationFrame(fit)};window.addEventListener('resi
 </script>
 <style id="b76Css">
 /* B77: Αποθήκη ΑΗΗΕ — η μπάρα τίτλου/καρτελών φτάνει στην άκρη του παραθύρου και είναι σταθερή· η μπάρα scroll (12px) ξεκινά κάτω από αυτήν, στην άκρη του παραθύρου· κάρτες+πίνακας κυλούν μέσα της */
-html:has(#weee:not(.hidden)){overflow-y:hidden!important}
+html.b269W:not(#b269a){overflow-y:hidden!important}
 html body #weee:not(.weeeNoStick)>#weeeBody{overflow-y:scroll!important;margin-right:calc(-1 * var(--b18R,0px) / var(--vzi,1));padding-right:calc((var(--b18R,0px) - 12px) / var(--vzi,1))}
 /* πάνω όριο πίνακα: ορατό σε όλο το πλάτος και κολλημένο με την κεφαλίδα (το border δεν κολλά, γι' αυτό inset σκιά) */
 #weee .stockTable thead tr:first-child>th{box-shadow:inset 0 1px 0 #D9CDB0}
@@ -14482,7 +14483,7 @@ body[data-theme="dark"] #metrics .card.homeKpi.k1{background:#173044!important}b
     const lab=(c.querySelector('.sortingKpiText small,small')||c).textContent||'';
     let k='';for(const [re,v] of RULES)if(re.test(lab)){k=v;break}
     if(!k){const v=c.closest('.view');k=v&&PAGE[v.id]||''}
-    if(!k||c.classList.contains(k)&&c.dataset.b3k===k)return;
+    if(c.dataset.b5k)return;if(!k||c.classList.contains(k)&&c.dataset.b3k===k)return;
     ['k1','k2','k3','k4','k5'].forEach(x=>c.classList.toggle(x,x===k));c.dataset.b3k=k;
   }
   function run(){
@@ -14559,8 +14560,8 @@ body[data-theme="dark"] .sortingKpiCard .sortingKpiIcon{background:#1d2633!impor
   function setIcon(card,k,cls,strong){
     const ic=card.querySelector('.sortingKpiIcon');if(!ic)return;
     if(ic.dataset.b5!==k){ic.dataset.b5=k;ic.innerHTML=svg(k)}
-    if(cls){['k1','k2','k3','k4','k5'].forEach(x=>card.classList.toggle(x,x===cls));card.dataset.b3k=cls}
-    card.classList.toggle('b5Strong',!!strong);
+    if(cls){['k1','k2','k3','k4','k5'].forEach(x=>{if(card.classList.contains(x)!==(x===cls))card.classList.toggle(x,x===cls)});if(card.dataset.b3k!==cls)card.dataset.b3k=cls;if(card.dataset.b5k!==cls)card.dataset.b5k=cls}   /* B269: χρώμα κάρτας μόνο όταν αλλάζει· το b3 δεν το ξαναγυρίζει */
+    if(card.classList.contains('b5Strong')!==!!strong)card.classList.toggle('b5Strong',!!strong);
   }
   const lab=c=>((c.querySelector('.sortingKpiText small')||{}).textContent||'').trim();
   function run(){
@@ -15081,7 +15082,7 @@ html[data-mode] .content :is(#master,#receipts,#weee,#production,#ready,#loading
 #recScrollPane{display:contents}
 #recScrollPane.recPaneOn{display:block;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
 #recScrollPane.recPaneOn>:last-child{margin-bottom:0}
-.main>.content:has(#recScrollPane.recPaneOn){padding-bottom:0!important}
+.main>.content.b269RP:not(#b269a){padding-bottom:0!important}
 </style>
 <script id="b15Js">
 (function(){
@@ -16022,7 +16023,7 @@ html body .main>.content .b174H::-webkit-scrollbar,html body .b174H::-webkit-scr
 </script>
 <style id="b80Css">
 /* B80: κοινή βάση για ΟΛΕΣ τις σελίδες — κυλά η περιοχή .content: η μπάρα scroll (12px) είναι στην άκρη του παραθύρου, ξεκινά κάτω από την πάνω μπάρα (καρτέλες/κουμπιά) και φτάνει στην κάτω μπάρα· το περιεχόμενο τελειώνει στο ίδιο δεξί σημείο παντού */
-html:has(body){overflow:hidden!important}
+html:not(body){overflow:hidden!important}
 body .shell{height:100vh;min-height:0!important;overflow:hidden}
 body .main{height:100vh;max-height:100vh;min-height:0!important;position:relative;overflow:hidden}
 body .main>.content{min-height:0;overflow-y:auto;overflow-x:auto;scrollbar-gutter:stable;border-top:20px solid transparent;padding-top:var(--b80H,0px)!important;padding-right:clamp(12px,1.5vw,24px)!important}
@@ -16046,18 +16047,22 @@ html:not(.b80W) body.pane .main>.content{padding-bottom:0!important}
   const D=document,R=D.documentElement,C=()=>D.querySelector('.main>.content');let q=0;
   const set=(k,v)=>{if(R.style.getPropertyValue(k)!==v)R.style.setProperty(k,v)};
   function sync(){q=0;
-    const w=!!D.querySelector('#weee:not(.hidden)');R.classList.toggle('b80W',w);
+    const w=!!D.querySelector('#weee:not(.hidden)');if(R.classList.contains('b80W')!==w)R.classList.toggle('b80W',w);   /* B269: εγγραφή μόνο όταν αλλάζει */
     const c=C();if(!c)return;
     const v=[...c.children].find(e=>e.classList&&e.classList.contains('view')&&!e.classList.contains('hidden')&&e.offsetParent);
     const band=v&&!w?(v.querySelector(':scope>.tfBar')||v.querySelector('.tfBar')):null;
     D.querySelectorAll('.b80Band').forEach(e=>{if(e!==band)e.classList.remove('b80Band')});
-    if(band&&band.offsetParent){band.classList.add('b80Band');
+    if(band&&band.offsetParent){if(!band.classList.contains('b80Band'))band.classList.add('b80Band');
       const cs=getComputedStyle(band),br=band.getBoundingClientRect(),cr=c.getBoundingClientRect(),z=br.height/(band.offsetHeight||br.height)||1;
       let bg=cs.backgroundColor;if(!bg||bg==='rgba(0, 0, 0, 0)')bg='#fff';
       set('--b80H',Math.round(br.height)+'px');set('--b80Y',Math.round(cr.top+c.clientTop)+'px');set('--b80Bg',bg);
       const bw=parseFloat(cs.borderBottomWidth)||0;set('--b80Lw',bw+'px');set('--b80Ln',bw?cs.borderBottomColor:'transparent');
       set('--b80Gap',Math.round((parseFloat(cs.marginBottom)||0)*z)+'px')}
-    else{set('--b80H','0px');set('--b80Lw','0px')}}
+    else{set('--b80H','0px');set('--b80Lw','0px')}
+    if(v&&v.id)memo[v.id]=KEYS.map(k=>R.style.getPropertyValue(k))}
+  /* B269: στην αλλαγή σελίδας οι τιμές της μπάρας μπαίνουν ΑΜΕΣΩΣ από την προηγούμενη μέτρηση της ίδιας σελίδας (πριν από κάθε ανάγνωση διάταξης), ώστε να μη γίνεται δεύτερος πλήρης υπολογισμός εμφάνισης */
+  const KEYS=['--b80H','--b80Y','--b80Bg','--b80Lw','--b80Ln','--b80Gap'],memo={};
+  {const _sh=window.show;if(typeof _sh==='function')window.show=function(id){try{const m=memo[id];if(m){KEYS.forEach((k,i)=>{if(m[i])set(k,m[i])});const w=id==='weee';if(R.classList.contains('b80W')!==w)R.classList.toggle('b80W',w)}}catch(e){}return _sh.apply(this,arguments)}}
   const req=()=>{if(!q)q=requestAnimationFrame(sync)};
   window.addEventListener('resize',req);window.addEventListener('tableLayoutChanged',req);setInterval(()=>{if(!document.hidden)req()},1000);req();
   /* το scroll του «παραθύρου» είναι πλέον το scroll της περιοχής .content */
@@ -16416,7 +16421,7 @@ html body #sortingDetail .sdBody>.card{margin-top:0!important}
 (function(){
   const SEL='label.weeeSw,label.toggleSwitch,label.dlOnly,.sfSw';
   const on=u=>{const i=u.querySelector('input[type=checkbox]');return i?i.checked:u.classList.contains('on')};
-  function upd(w){const n=w._pvHid!=null?w._pvHid:[...w.querySelectorAll('.pvPop>.pvRow')].filter(on).length,b=w.querySelector('.pvBadge');b.textContent=n;b.classList.toggle('hidden',!n)}
+  function upd(w){const n=w._pvHid!=null?w._pvHid:[...w.querySelectorAll('.pvPop>.pvRow')].filter(on).length,b=w.querySelector('.pvBadge');if(!b)return;if(b.textContent!==String(n))b.textContent=n;if(b.classList.contains('hidden')!==!n)b.classList.toggle('hidden',!n)}   /* B269: γράφει μόνο όταν αλλάζει ο αριθμός (πριν, κάθε 1,5″ ξυπνούσε όλους τους υπολογισμούς διάταξης) */
   function closeAll(except){document.querySelectorAll('.pvPop:not(.hidden)').forEach(p=>{if(p!==except)p.classList.add('hidden')})}
   function build(host,beforeEl,units,actions){
     const w=document.createElement('div');w.className='pvWrap';
@@ -17113,7 +17118,7 @@ html body #recAnalysis .raL{padding-top:36px;box-sizing:border-box}
 html body #recAnalysis .raTg{position:absolute;right:0;top:-4px;margin:0;height:40px}
 html body #shipHistCard>.productionTop>.pvWrap{display:inline-flex!important;margin-left:0;align-self:center}
 /* Παραλαβές & Ταξινόμηση: η πάνω μπάρα δεν συμπιέζεται (ίδιο ύψος με τις άλλες καρτέλες) */
-html body .main:has(>.content #receipts:not(.hidden))>.topbar{flex-shrink:0!important}
+html.b269Rc body .main:not(#b269a):not(.b269z)>.topbar{flex-shrink:0!important}
 /* κάρτες Αποθήκης ΑΗΗΕ */
 html body #weeeKpis:has(>.wk4){display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important}
 #weeeKpis .wk4{height:108px;box-sizing:border-box;border-radius:6px;font-size:12px;box-shadow:0 3px 4px rgba(20,34,43,.22);padding:0 10px;display:flex;align-items:center;gap:10px;min-width:0;cursor:default;color:#14222B}
@@ -17134,7 +17139,7 @@ html body #weeeKpis:has(>.wk4){display:grid!important;grid-template-columns:repe
 /* B208: same topbar height on every page (59px); orange corner line reaches the edge */
 html body .main>.topbar{height:59px!important;min-height:59px!important;max-height:59px!important;box-sizing:border-box!important}
 /* B210: no corner patch when the page has no native scrollbar (the bar already reaches the edge) */
-html body .main:has(>.content.b174H)::after{display:none!important}
+html.b269BH body .main:not(.b269z)::after{display:none!important}
 /* B210: tab without period selector keeps its empty space, so the report button does not move */
 html body #ready .tfBar .productionPeriod.hidden{display:flex!important;visibility:hidden!important}
 html body #receipts .tfBar{box-shadow:none!important}
@@ -17417,11 +17422,11 @@ window.b228Warm=async function(){
     let hd=pop.querySelector(':scope>.pvHdEm');
     if(others&&html){if(!hd){hd=document.createElement('div');hd.className='pvHd pvHdEm';hd.textContent='Εμφάνιση';sec.after(hd)}}
     else if(hd)hd.remove();
-    sec.style.display=html?'':'none';
+    {const dv=html?'':'none';if(sec.style.display!==dv)sec.style.display=dv}
     {const ord=[];if(hd&&hd.isConnected)ord.push(hd);[...pop.children].forEach(e=>{if(e.classList.contains('pvRow'))ord.push(e)});ord.push(sec);   /* B248: οι διακόπτες (Εμφάνιση) πάντα πάνω, μετά οι στήλες */
       ord.forEach((e,i)=>{if(pop.children[i]!==e)pop.insertBefore(e,pop.children[i]||null)})}
     w._pvHid=hid;w._pvTs=ts;
-    const b=w.querySelector('.pvBadge');if(b){b.textContent=hid;b.classList.toggle('hidden',!hid)}
+    const b=w.querySelector('.pvBadge');if(b){if(b.textContent!==String(hid))b.textContent=hid;if(b.classList.contains('hidden')!==!hid)b.classList.toggle('hidden',!hid)}
   }
   function fitMax(w){
     const pop=w.querySelector('.pvPop');if(!pop||pop.classList.contains('hidden'))return;
@@ -17432,7 +17437,7 @@ window.b228Warm=async function(){
     const last=rows[5],pr=pop.getBoundingClientRect(),lr=last.getBoundingClientRect();
     pop.style.maxHeight=Math.ceil(lr.bottom-pr.top+pt+2)+'px';
   }
-  function all(){document.querySelectorAll('.pvWrap').forEach(w=>{try{render(w)}catch(e){}})}
+  function all(){[...document.querySelectorAll('.pvWrap')].filter(w=>w.offsetParent).forEach(w=>{try{render(w)}catch(e){}})}   /* B269: μόνο τα ορατά «Προβολή» — οι κρυμμένες σελίδες δεν ξαναϋπολογίζονται κάθε 1,5″ */
   document.addEventListener('click',e=>{
     const c=e.target.closest&&e.target.closest('.pvPop .pvCol');
     if(c){
@@ -17821,5 +17826,11 @@ html body #production td.prodEmpty>.b268E{position:sticky;left:28px;right:28px;d
   if(e.ctrlKey||e.shiftKey||e.deltaX||!e.deltaY||e.defaultPrevented)return;var ov=c.scrollHeight-c.clientHeight;if(ov<=0||ov>2)return;
   for(var n=e.target;n&&n!==c&&n.nodeType===1;n=n.parentElement){if(n.scrollHeight>n.clientHeight+1){var oy=getComputedStyle(n).overflowY;if(oy==="auto"||oy==="scroll"){if(e.deltaY>0?n.scrollTop<n.scrollHeight-n.clientHeight-1:n.scrollTop>0)return}}}
   e.preventDefault()},{passive:false})})();
+</script>
+<script id="b269Js">/* B269: σήμανση στη ρίζα αντί για κανόνες :has σε όλη την εφαρμογή (κάθε αλλαγή οπουδήποτε ξαναϋπολόγιζε όλα τα κελιά της σελίδας). Ενημερώνεται πριν από το ζωγράφισμα (MutationObserver). */
+(function(){const R=document.documentElement,c=document.querySelector('.main>.content'),rc=document.getElementById('receipts'),w=document.getElementById('weee');
+  const set=(k,v)=>{if(R.classList.contains(k)!==v)R.classList.toggle(k,v)};
+  function upd(){set('b269Rc',!!(rc&&c&&c.contains(rc)&&!rc.classList.contains('hidden')));set('b269W',!!(w&&!w.classList.contains('hidden')));set('b269BH',!!(c&&c.classList.contains('b174H')))}
+  const mo=new MutationObserver(upd);[c,rc,w].forEach(e=>{if(e)mo.observe(e,{attributes:true,attributeFilter:['class']})});upd();window.b269Upd=upd})();
 </script>
 </body></html>

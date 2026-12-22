@@ -4835,15 +4835,15 @@ def weee_dashboard(month:str|None=Query(default=None,pattern=r'^\d{4}-\d{2}$'), 
         if c and c.parent_code:
             child_pos[c.parent_code]=child_pos.get(c.parent_code,0)+1;order_map[code]=order_map.get(c.parent_code,9999)+child_pos[c.parent_code]
     # Classification quantities follow receipt day, not import timestamp.
-    entries=db.execute(select(models.SortingEntry,InboundTrip).join(SortingSession,models.SortingEntry.session_id==SortingSession.id).join(InboundLoad,SortingSession.inbound_load_id==InboundLoad.id).join(InboundTrip,InboundLoad.trip_id==InboundTrip.id).where(InboundTrip.receipt_date>=start,InboundTrip.receipt_date<end,InboundTrip.deleted_at.is_(None))).all()
+    entries=db.execute(select(models.SortingEntry.approved_weight,models.SortingEntry.raw_weight,models.SortingEntry.weee_category_id).join(SortingSession,models.SortingEntry.session_id==SortingSession.id).join(InboundLoad,SortingSession.inbound_load_id==InboundLoad.id).join(InboundTrip,InboundLoad.trip_id==InboundTrip.id).where(InboundTrip.receipt_date>=start,InboundTrip.receipt_date<end,InboundTrip.deleted_at.is_(None))).all()
     totals={}
-    for e,trip in entries:
+    for e in entries:
         w=float(e.approved_weight if e.approved_weight is not None else (e.raw_weight or 0)); totals[e.weee_category_id]=totals.get(e.weee_category_id,0)+w
     # Stock at period start = classified stock less recorded production. Production entries are the authoritative
     # consumption of WEEE (historical Excel, Android forklift or Windows).
     opening={}; current={}; outgoing={}
     processed_opening={}; processed_period={}; processed_period_hermes={}
-    _all_pe=db.scalars(select(ProductionWorkEntry).where(ProductionWorkEntry.active==True)).all()   # B228: μία φόρτωση αντί για δύο
+    _all_pe=db.execute(select(ProductionWorkEntry.work_date,ProductionWorkEntry.weight_kg,ProductionWorkEntry.weee_category_id,ProductionWorkEntry.supplier_group).where(ProductionWorkEntry.active==True)).all()   # B228: μία φόρτωση αντί για δύο · B269: μόνο οι στήλες που χρειάζονται (όχι ολόκληρα αντικείμενα)
     prod_rows=[pe for pe in _all_pe if pe.work_date is not None and pe.work_date<end]
     for pe in prod_rows:
         w=float(pe.weight_kg or 0); cid=pe.weee_category_id
@@ -4860,7 +4860,8 @@ def weee_dashboard(month:str|None=Query(default=None,pattern=r'^\d{4}-\d{2}$'), 
         if ce.work_date<start: processed_opening[cid]=processed_opening.get(cid,0)+w
         else: processed_period[cid]=processed_period.get(cid,0)+w
     # One joined query instead of thousands of db.get() calls: critical for date-to-date navigation speed.
-    all_movements=db.execute(select(StockMovement,WEEEStockLot,InboundTrip).join(WEEEStockLot,StockMovement.lot_id==WEEEStockLot.id).join(InboundLoad,WEEEStockLot.inbound_load_id==InboundLoad.id).join(InboundTrip,InboundLoad.trip_id==InboundTrip.id).where(StockMovement.domain=='WEEE',InboundTrip.deleted_at.is_(None))).all()   # B228: φορτώνεται ΜΙΑ φορά και φιλτράρεται στη μνήμη
+    all_movements=db.execute(select(StockMovement.created_at,StockMovement.movement_type,StockMovement.transfer_id,StockMovement.weight,WEEEStockLot.collection_medium_id,WEEEStockLot.weee_category_id,InboundTrip.receipt_date).join(WEEEStockLot,StockMovement.lot_id==WEEEStockLot.id).join(InboundLoad,WEEEStockLot.inbound_load_id==InboundLoad.id).join(InboundTrip,InboundLoad.trip_id==InboundTrip.id).where(StockMovement.domain=='WEEE',InboundTrip.deleted_at.is_(None))).all()   # B228: φορτώνεται ΜΙΑ φορά και φιλτράρεται στη μνήμη
+    all_movements=[(r,r,r) for r in all_movements]   # B269: μία γραμμή στηλών στη θέση των (κίνηση, παρτίδα, παραλαβή) — ίδια ονόματα πεδίων, ~10× λιγότερος χρόνος φόρτωσης
     movements=sorted((r for r in all_movements if r[0].created_at is not None and r[0].created_at<end),key=lambda r:r[0].created_at)
     # Μεταφορά προς παραγωγή: η εγγραφή παραγωγής (στήλη «Επεξεργασία») είναι η αφαίρεση του καθολικού. Η κίνηση TO_PRODUCTION/CANCEL της ίδιας μεταφοράς
     # δεν ξαναμετράει (αλλιώς αφαιρούσε ΔΙΠΛΑ). Στα μέσα συλλογής (physical, ανά μερίδιο) συνεχίζει να μετράει.
