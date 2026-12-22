@@ -5740,7 +5740,11 @@ function loadingOnce(el,key,html){if(!el)return;key=String(key);if(el.dataset.lk
 async function loadInventoryCount(){
   $('invYearLabel').textContent=invYear;
   loadingOnce($('invCountBody'),'y'+invYear,'<tr><td class="prodEmpty">Φόρτωση...</td></tr>');
-  try{invData=await api('/reports/inventory-count?year='+invYear)}catch(e){$('invCountBody').innerHTML=`<tr><td class="error">${esc(e.message)}</td></tr>`;return}
+  let d;try{d=await api('/reports/inventory-count?year='+invYear)}catch(e){window.__invSigA='';$('invCountBody').innerHTML=`<tr><td class="error">${esc(e.message)}</td></tr>`;return}
+  /* B271: αν τα δεδομένα είναι ίδια με όσα ήδη φαίνονται, ο πίνακας δεν ξαναζωγραφίζεται (επιστροφή στη σελίδα/καρτέλα, αυτόματη ανανέωση) */
+  let sig=invYear+'|'+JSON.stringify(d),b=$('invCountBody');
+  if(sig===window.__invSigA&&invData&&b.rows.length>1&&!b.querySelector('.prodEmpty,.error')){invData=d;if(invTab==='analysis')$('viewTitle').textContent='Απογραφή '+invData.year;return}
+  window.__invSigA=sig;invData=d;
   renderInventoryCount();
 }
 function renderInventoryCount(){
@@ -5865,8 +5869,11 @@ async function invSCollectMat1(y){
 async function invSLoad(){
   let seq=++invSSeq,sub=invSub,y=invSYear[sub];
   $('invYearLabel').textContent=y;invSTitle();
-  if(loadingOnce($('invSBody'),sub+'|'+y,'<tr><td class="prodEmpty">Φόρτωση...</td></tr>')!==false){$('invSHead').innerHTML='';$('invSFoot').innerHTML=''}
+  /* B271: αν η ίδια επιλογή (καρτέλα|έτος) έχει ήδη υπολογιστεί, εμφανίζεται ΑΜΕΣΩΣ· τα νέα δεδομένα έρχονται από πίσω και αλλάζουν μόνο τα κελιά που διαφέρουν */
+  const key=sub+'|'+y,cc=(window.__invSC=window.__invSC||{})[key];
   $('invStockTable').classList.toggle('invSWeee',sub==='weee');$('invStockTable').classList.toggle('invSMat',sub!=='weee');
+  if(cc){if(window.__invSShown!==key){invSRows=cc.rows;$('invSBody').dataset.lk=key;invSRender();window.__invSShown=key}}
+  else{window.__invSShown='';if(loadingOnce($('invSBody'),key,'<tr><td class="prodEmpty">Φόρτωση...</td></tr>')!==false){$('invSHead').innerHTML='';$('invSFoot').innerHTML=''}}
   let rows=[];
   try{
     let corr=await api('/inventory/year-corrections?year='+y),cmap={};corr.forEach(c=>cmap[c.kind+'|'+c.key]=c);
@@ -5889,9 +5896,14 @@ async function invSLoad(){
         });
       });
     }
-  }catch(e){if(seq!==invSSeq)return;$('invSBody').innerHTML=`<tr><td class="error">${esc(e.message)}</td></tr>`;return}
+  }catch(e){if(seq!==invSSeq)return;window.__invSShown='';delete window.__invSC[key];$('invSBody').innerHTML=`<tr><td class="error">${esc(e.message)}</td></tr>`;return}
   if(seq!==invSSeq||sub!==invSub)return;
-  invSRows=rows;invSRender();
+  const sig=JSON.stringify(rows);
+  if(cc&&window.__invSShown===key){
+    if(JSON.stringify(invSRows)===sig)return;                                   /* τίποτα δεν άλλαξε */
+    let ae=document.activeElement;if(ae&&ae.classList&&ae.classList.contains('invSIn'))return;   /* ο χρήστης γράφει σε κελί: δεν του αλλάζουμε τον πίνακα κάτω από τα χέρια */
+  }
+  window.__invSC[key]={rows};invSRows=rows;invSRender();window.__invSShown=key;
 }
 function invSSubRows(r){
   if(!(invSSubOn&&r.subs&&r.subs.length))return '';
@@ -12989,10 +13001,14 @@ document.addEventListener('mousedown',e=>{if(!e.target.closest||!e.target.closes
   };
   // κάτω σύνολο: μόνο εντολές (όχι οι γραμμές γκρουπ)
   function total(){
-    let tb=$('receiptRows');if(!tb)return;tb.querySelectorAll('tr.uTotal').forEach(x=>x.remove());
-    let trs=[...tb.querySelectorAll('tr[data-ord]')].filter(tr=>!tr.classList.contains('statHidden'));if(!trs.length)return;
+    /* B271: η γραμμή συνόλου ενημερώνεται επιτόπου (πριν: αφαιρούνταν και ξαναδημιουργούνταν σε κάθε ανανέωση) */
+    let tb=$('receiptRows');if(!tb)return;let ex=[...tb.querySelectorAll('tr.uTotal')];
+    let trs=[...tb.querySelectorAll('tr[data-ord]')].filter(tr=>!tr.classList.contains('statHidden'));if(!trs.length){ex.forEach(x=>x.remove());return}
     let rk=trs.reduce((a,t)=>a+Number(t.dataset.rec||0),0),sk=trs.reduce((a,t)=>a+Number(t.dataset.sort||0),0);
-    tb.insertAdjacentHTML('beforeend',`<tr class="uTotal"><td colspan="5">Σύνολο · ${trs.length} ${trs.length===1?'εντολή':'εντολές'}</td><td class="uNum"><b>${num(rk)}</b></td>${sortCell(sk,rk)}<td></td></tr>`);
+    const inner=`<td colspan="5">Σύνολο · ${trs.length} ${trs.length===1?'εντολή':'εντολές'}</td><td class="uNum"><b>${num(rk)}</b></td>${sortCell(sk,rk)}<td></td>`;
+    let keep=ex.find(x=>x===tb.lastElementChild);ex.forEach(x=>{if(x!==keep)x.remove()});
+    if(keep){if(keep.__h!==inner){keep.innerHTML=inner;keep.__h=inner}}
+    else{tb.insertAdjacentHTML('beforeend','<tr class="uTotal">'+inner+'</tr>');tb.lastElementChild.__h=inner}
   }
 
   // ---- ξαναφόρτωση κιλών ταξινόμησης · ανανέωση σελίδας όταν αλλάζει κάτι από τη φόρμα ταξινόμησης ----
@@ -13627,7 +13643,10 @@ function fit(){q=0;const r=document.getElementById('receipts');if(!r||!r.offsetP
  const t1=0,t2=t1+H(tf)+M(tf),t3=t2+H(ds)+M(ds),t4=t3+H(sr)+M(sr);
  [['--b75T1',t1],['--b75T2',t2],['--b75T3',t3],['--b75T4',t4]].forEach(([k,v])=>{const x=Math.round(v)+'px';if(R.style.getPropertyValue(k)!==x)R.style.setProperty(k,x)});
  const bg=getComputedStyle(document.querySelector('.main')||document.body).backgroundColor,bg2=(bg&&bg!=='rgba(0, 0, 0, 0)')?bg:getComputedStyle(document.body).backgroundColor;if(R.style.getPropertyValue('--b75Bg')!==bg2)R.style.setProperty('--b75Bg',bg2)}
-const req=()=>{if(!q)q=requestAnimationFrame(fit)};window.addEventListener('resize',req);window.addEventListener('tableLayoutChanged',req);setInterval(req,800);req()})();
+const req=()=>{if(!q)q=requestAnimationFrame(fit)};window.addEventListener('resize',req);window.addEventListener('tableLayoutChanged',req);setInterval(req,800);req();
+/* B271: πρώτη εμφάνιση των Παραλαβών — οι θέσεις των σταθερών γραμμών μετριούνται πριν ζωγραφιστεί το πρώτο καρέ (πριν: ζωγραφίζονταν 59px πιο κάτω και μετά ανέβαιναν) */
+{const _s=window.show;if(typeof _s==='function')window.show=function(id){const r=_s.apply(this,arguments);try{if(id==='receipts'&&!document.documentElement.style.getPropertyValue('--b75T2')){if(q){cancelAnimationFrame(q);q=0}fit()}}catch(e){}return r}}
+})();
 </script>
 <style id="barsA">
 /* Α3: το πρώτο κελί των κολλητών κάτω γραμμών (Σύνολο, Τεμάχια, Αποστολές, Τρέχον απόθεμα…) έχει το ίδιο αδιάφανο χρώμα με την υπόλοιπη γραμμή */
@@ -15275,7 +15294,7 @@ html #production #productionKpis .sortingKpiCard.b19Pick.b19Sel,html[data-mode][
   function pick(c){const k=c.dataset.prodgroup;sel=sel===k?null:k;const want=sel||'ALL';const btn=document.querySelector(`#production .prodSegment button[data-prodgroup="${want}"]`);if(btn&&!btn.classList.contains('active'))btn.click();setTimeout(mark,0)}
   document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('#productionKpis .sortingKpiCard.b19Pick');if(c)pick(c)});
   document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const c=e.target.closest&&e.target.closest('#productionKpis .sortingKpiCard.b19Pick');if(c){e.preventDefault();pick(c)}});
-  const go=()=>{const b=box();if(b)new MutationObserver(mark).observe(b,{childList:true});const s=document.querySelector('#production .prodSegment');if(s)new MutationObserver(mark).observe(s,{attributes:true,subtree:true,attributeFilter:['class']});mark()};
+  const go=()=>{const b=box();if(b)new MutationObserver(mark).observe(b,{childList:true,subtree:true,characterData:true});   /* B271: και οι επιτόπιες αλλαγές κειμένου των καρτών — αλλιώς στην επιστροφή από το Δελτίο η γραμμή «Προβολή ποσότητας» φαινόταν για ένα καρέ και όλα πηδούσαν 48px */const s=document.querySelector('#production .prodSegment');if(s)new MutationObserver(mark).observe(s,{attributes:true,subtree:true,attributeFilter:['class']});mark()};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
 })();
 </script>
@@ -16055,7 +16074,7 @@ html:not(.b80W) body.pane .main>.content{padding-bottom:0!important}
     const c=C();if(!c)return;
     const v=[...c.children].find(e=>e.classList&&e.classList.contains('view')&&!e.classList.contains('hidden')&&e.offsetParent);
     const band=v&&!w?(v.querySelector(':scope>.tfBar')||v.querySelector('.tfBar')):null;
-    D.querySelectorAll('.b80Band').forEach(e=>{if(e!==band)e.classList.remove('b80Band')});
+    D.querySelectorAll('.b80Band').forEach(e=>{if(e!==band&&(!v||v.contains(e)))e.classList.remove('b80Band')});   /* B271: οι μπάρες των κρυμμένων σελίδων κρατούν τη σήμανση, ώστε στην επιστροφή να ζωγραφίζονται αμέσως στη θέση τους */
     if(band&&band.offsetParent){if(!band.classList.contains('b80Band'))band.classList.add('b80Band');
       const cs=getComputedStyle(band),br=band.getBoundingClientRect(),cr=c.getBoundingClientRect(),z=br.height/(band.offsetHeight||br.height)||1;
       let bg=cs.backgroundColor;if(!bg||bg==='rgba(0, 0, 0, 0)')bg='#fff';
@@ -16066,7 +16085,7 @@ html:not(.b80W) body.pane .main>.content{padding-bottom:0!important}
     if(v&&v.id)memo[v.id]=KEYS.map(k=>R.style.getPropertyValue(k))}
   /* B269: στην αλλαγή σελίδας οι τιμές της μπάρας μπαίνουν ΑΜΕΣΩΣ από την προηγούμενη μέτρηση της ίδιας σελίδας (πριν από κάθε ανάγνωση διάταξης), ώστε να μη γίνεται δεύτερος πλήρης υπολογισμός εμφάνισης */
   const KEYS=['--b80H','--b80Y','--b80Bg','--b80Lw','--b80Ln','--b80Gap'],memo={};
-  {const _sh=window.show;if(typeof _sh==='function')window.show=function(id){try{const m=memo[id];if(m){KEYS.forEach((k,i)=>{if(m[i])set(k,m[i])});const w=id==='weee';if(R.classList.contains('b80W')!==w)R.classList.toggle('b80W',w)}}catch(e){}return _sh.apply(this,arguments)}}
+  {const _sh=window.show;if(typeof _sh==='function')window.show=function(id){try{const m=memo[id];if(m){KEYS.forEach((k,i)=>{if(m[i])set(k,m[i])});const w=id==='weee';if(R.classList.contains('b80W')!==w)R.classList.toggle('b80W',w)}}catch(e){}const r=_sh.apply(this,arguments);try{if(!memo[id]){if(q){cancelAnimationFrame(q);q=0}sync()}}catch(e){}return r}}   /* B271: πρώτη επίσκεψη σελίδας — η μπάρα μετριέται πριν ζωγραφιστεί το πρώτο καρέ */
   const req=()=>{if(!q)q=requestAnimationFrame(sync)};
   window.addEventListener('resize',req);window.addEventListener('tableLayoutChanged',req);setInterval(()=>{if(!document.hidden)req()},1000);req();
   /* το scroll του «παραθύρου» είναι πλέον το scroll της περιοχής .content */
@@ -17837,4 +17856,10 @@ html body #production td.prodEmpty>.b268E{position:sticky;left:28px;right:28px;d
   function upd(){set('b269Rc',!!(rc&&c&&c.contains(rc)&&!rc.classList.contains('hidden')));set('b269W',!!(w&&!w.classList.contains('hidden')));set('b269BH',!!(c&&c.classList.contains('b174H')))}
   const mo=new MutationObserver(upd);[c,rc,w].forEach(e=>{if(e)mo.observe(e,{attributes:true,attributeFilter:['class']})});upd();window.b269Upd=upd})();
 </script>
+<style id="b271Css">
+/* B271: το κουμπί ανανέωσης «πατιέται» όπως τα διπλανά κουμπιά (ο παλιός κανόνας #refresh απαγόρευε κάθε κίνηση) */
+html body #refresh:active:not(:disabled){transform:translateY(1px)!important}
+/* B271: Υλικά › Πρέσα — ο πίνακας ξεκινά στο ίδιο ύψος με τις άλλες καρτέλες (η περίοδος φαίνεται ήδη πάνω δεξιά· η δεύτερη ετικέτα έσπρωχνε τον πίνακα 23px κάτω όταν φόρτωνε) */
+html body #readyPressPeriodLabel{display:none!important}
+</style>
 </body></html>
