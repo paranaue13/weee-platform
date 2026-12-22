@@ -9351,12 +9351,14 @@ if($('whDemoDelete'))$('whDemoDelete').onclick=async()=>{
     }
     // Επικεφαλίδες ομάδας (colspan, π.χ. «3ο Τρίμηνο»): το colspan = πλήθος ΟΡΑΤΩΝ στηλών της ομάδας (αλλιώς μένει κενή «φάντασμα» στήλη)· πλήρως κρυμμένη ομάδα κρύβεται
     for(const r of t.tHead.rows)for(const c of r.cells){
-      let os=c._pinOS||(c.colSpan||1);if(os<=1)continue;
+      if(c._pinOS&&c._pinSet!=null&&(c.colSpan||1)!==c._pinSet)c._pinOS=0;   /* B267: η κεφαλίδα ξαναζωγραφίστηκε με άλλο πλάτος (π.χ. έκλεισε η ομάδα) -- το παλιό πλάτος δεν ισχύει πια */
+      let os=c._pinOS||(c.colSpan||1);if(os<=1){c._pinOS=0;c._pinSet=null;continue}
       c._pinOS=os;
       let gi=t._pinGrid&&t._pinGrid.has(c)?t._pinGrid.get(c):-1;if(gi<0)continue;
       let vis=0;for(let k=gi;k<gi+os;k++)if(!hiddenColIdx.has(k))vis++;
       if(vis>0){if(c.colSpan!==vis)c.colSpan=vis;c.classList.remove('pinColHide');c.style.removeProperty('display')}
       else{c.classList.add('pinColHide');c.style.setProperty('display','none','important')}
+      c._pinSet=c.colSpan||1;
     }
     for(const it of md.rows){
       if(!it.owns||!it.owns.length)continue;
@@ -17797,4 +17799,12 @@ html body #floatingEditor.b263Prof :is(.floatPanelActions>.btn,[data-revert]):ac
     return p};
 })();
 </script>
+<style id="b267Css">
+/* B267: μενού «Προβολή ▾» -- ποτέ οριζόντια μπάρα (τα μεγάλα ονόματα κόβονται με «…») */
+.pvPop{overflow-x:hidden!important}
+.pvPop>*{max-width:100%;min-width:0}
+.pvPop .pvColsSec{min-width:0;max-width:100%}
+/* ο αόρατος διακόπτης (checkbox) έβγαινε 130px έξω από το μενού και έφτιαχνε οριζόντια κύλιση */
+.pvPop .toggleSwitch>input[type=checkbox]{width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
+</style>
 </body></html>

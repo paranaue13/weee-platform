@@ -46,16 +46,20 @@ SCHEME=[
     ('6Γ0000','ΚΙΝΗΤΑ ΤΗΛΕΦΩΝΑ',[]),
     ('6Δ1000','ΤΟΝΕΡ/ΜΕΛΑΝΙΑ (UNKNOWN TYPE)',['6Δ2000'])
 ]
-# Δικές μας υποκατηγορίες από 1/1/2027, όπως στο «ΠΡΟΤΥΠΟ ΑΠΟΘΕΜΑ ΤΡΕΧΟΝ - ΕΝΤΥΠΟ 9 2027» (καρτέλα Απόθεμα): (τίτλος, κωδικοί που ανήκουν εκεί).
-# Η πρώτη κάθε κατηγορίας παίρνει και ό,τι δεν ανήκει σε άλλη. Οι υπόλοιπες κατηγορίες δεν έχουν υποκατηγορίες.
+# Δικές μας υποκατηγορίες από 1/1/2027, όπως στο «ΠΡΟΤΥΠΟ ΑΠΟΘΕΜΑ ΤΡΕΧΟΝ - ΕΝΤΥΠΟ 9 2027» (καρτέλα Απόθεμα): (κωδικός, τίτλος, παλιοί κωδικοί που μετρούν εκεί).
+# Είναι πραγματικές υποκατηγορίες (κωδικός «S27-…»): ισχύουν μόνο στη νέα κατηγοριοποίηση, ενώ οι παλιές δικές μας υποκατηγορίες ισχύουν μόνο στην παλιά.
+# Η πρώτη κάθε κατηγορίας παίρνει και ό,τι δεν ανήκει σε άλλη. Οι υπόλοιπες κατηγορίες δεν έχουν υποκατηγορίες (ο χρήστης μπορεί να προσθέσει από το Προφίλ ΑΗΗΕ).
+P27='S27-'
 SUBS27={
- '4Α1000':[('Κουζίνες - Πλυντήρια',[]),('Θερμοσίφωνες Other',['4Α3100'])],
- '5Β0000':[('Σκούπες - Σίδερα - Πιστολάκια - Καφετιέρες',[]),('Εικόνα - Ήχος',['5Δ0000','INT-5D-AV','INT-5D-SPEAK','INT-5D-PROJ']),('Ups',['INT-5I2-UPS'])],
- '6Α0000':[('Η/Υ - Server',['INT-6A-PCSERVER']),('Εκτυπωτές',['INT-6A-PRINT']),('Τηλεπικοινωνίες - Κονσόλες',['INT-6A-TELCO','INT-6A-MODEM','6Β0000'])],
+ '4Α1000':[('S27-4A1000-1','Κουζίνες - Πλυντήρια',[]),('S27-4A1000-2','Θερμοσίφωνες Other',['4Α3100'])],
+ '5Β0000':[('S27-5B0000-1','Σκούπες - Σίδερα - Πιστολάκια - Καφετιέρες',[]),('S27-5B0000-2','Εικόνα - Ήχος',['5Δ0000','INT-5D-AV','INT-5D-SPEAK','INT-5D-PROJ']),('S27-5B0000-3','Ups',['INT-5I2-UPS'])],
+ '6Α0000':[('S27-6A0000-1','Η/Υ - Server',['INT-6A-PCSERVER']),('S27-6A0000-2','Εκτυπωτές',['INT-6A-PRINT']),('S27-6A0000-3','Τηλεπικοινωνίες - Κονσόλες',['INT-6A-TELCO','INT-6A-MODEM','6Β0000'])],
 }
+OLD_TO_27={o:c for subs in SUBS27.values() for c,_,olds in subs for o in olds}
+K_SUBS='weee.scheme2.subs_seeded'
 
 def group_stock_rows(rows, official_codes):
-    """Αποθήκη ΑΗΗΕ στη νέα κατηγοριοποίηση: οι γραμμές υποκατηγοριών γίνονται ΜΟΝΟ οι SUBS27· όλα τα άλλα (καταργημένοι κωδικοί, παλιές δικές μας) μπαίνουν στην κατηγορία τους."""
+    """Αποθήκη ΑΗΗΕ στη νέα κατηγοριοποίηση: γραμμές υποκατηγοριών είναι ΜΟΝΟ οι υποκατηγορίες του 2027 (S27-…)· όλα τα άλλα (καταργημένοι κωδικοί, παλιές δικές μας) μετρούν μέσα τους ή στην κατηγορία τους."""
     K=('classification_period','classification_month','processed_period','processed_month','processed_month_hermes','outgoing_period','outgoing_month')
     par={r['official_code']:r for r in rows if r['internal_code']==r['official_code']}
     out=[]; fam={}
@@ -64,26 +68,29 @@ def group_stock_rows(rows, official_codes):
         if p is None or r is p: out.append(r)
         else: fam.setdefault(r['official_code'],[]).append(r)
     for code,members in fam.items():
-        p=par[code]; groups=SUBS27.get(code)
-        if not groups:
+        p=par[code]
+        subs=sorted([m for m in members if str(m['internal_code']).startswith(P27)],key=lambda m:(m['sort_order'] if m['sort_order'] is not None else 999,m['internal_code']))
+        if not subs:
             for m in members:
                 for k in K: p[k]=round(p[k]+m[k],3)
             continue
-        allr=[p]+members; tot={k:sum(m[k] for m in allr) for k in K}; n=0; made=[]
-        for title,codes in groups:
-            ms=[m for m in members if m['internal_code'] in codes or (m['description'] or '').strip().casefold()==title.casefold()]
+        by={m['internal_code']:m for m in subs}; d=subs[0]; tot={k:sum(m[k] for m in [p]+members) for k in K}
+        for m in members:
+            if m in subs: continue
+            t=by.get(OLD_TO_27.get(m['internal_code']))
+            if t is None or t is d: continue          # ό,τι δεν έχει δική του θέση πάει στην πρώτη (υπόλοιπο, πιο κάτω)
+            for k in K: t[k]=round(t[k]+m[k],3)
+            t['own_previous_stock']=round(t['own_previous_stock']+m['own_previous_stock'],3); t['own_current_stock']=round(t['own_current_stock']+m['own_current_stock'],3)
+        n=0
+        for g in subs:
             while True:
                 n+=1; sc=f'{code[:3]}{n:03d}'
                 if sc not in official_codes: break
-            g=dict(p); g.update(id=p['id']+':'+sc,internal_code=sc,description=title,her_description=None,parent_code=code,previous_stock=None,current_stock=None,period_change=None,month_change=None,opening_stock_documented=None,opening_stock_gap=None,sub_code=sc,sort_order=n,sort_index=p['sort_index']+n/1000,
-                     own_previous_stock=round(sum(m['own_previous_stock'] for m in ms),3),own_current_stock=round(sum(m['own_current_stock'] for m in ms),3))
-            for k in K: g[k]=round(sum(m[k] for m in ms),3)
-            made.append(g)
-        d=made[0]     # η πρώτη παίρνει το υπόλοιπο, ώστε υποκατηγορίες = σύνολο κατηγορίας
-        for k in K: d[k]=round(tot[k]-sum(g[k] for g in made[1:]),3); p[k]=0.0
-        d['own_previous_stock']=round((p['previous_stock'] or 0)-sum(g['own_previous_stock'] for g in made[1:]),3)
-        d['own_current_stock']=round((p['current_stock'] or 0)-sum(g['own_current_stock'] for g in made[1:]),3)
-        out+=made
+            g['sub_code']=sc; g['sort_index']=p['sort_index']+n/1000
+        for k in K: d[k]=round(tot[k]-sum(g[k] for g in subs[1:]),3); p[k]=0.0      # η πρώτη παίρνει το υπόλοιπο, ώστε υποκατηγορίες = σύνολο κατηγορίας
+        d['own_previous_stock']=round((p['previous_stock'] or 0)-sum(g['own_previous_stock'] for g in subs[1:]),3)
+        d['own_current_stock']=round((p['current_stock'] or 0)-sum(g['own_current_stock'] for g in subs[1:]),3)
+        out+=subs
     return out
 
 AVG_2027={'4Α1000':Decimal('56.147')}     # χύμα οικιακές Κ1: 21% × 40,9 kg + 79% × 60,2 kg
@@ -112,6 +119,12 @@ def ensure(db, engine):
             for o in olds:
                 if o in by: by[o].succ_code=new
         db.add(AppSetting(key=K_SEEDED,value='1'))
+    if not db.scalar(select(AppSetting).where(AppSetting.key==K_SUBS)):      # μία φορά: οι δικές μας υποκατηγορίες του 2027 (μετά τις διαχειρίζεται ο χρήστης από το Προφίλ ΑΗΗΕ)
+        have={c.code:c for c in db.scalars(select(WEEECategory)).all()}
+        for parent,subs in SUBS27.items():
+            for n,(code,title,_o) in enumerate(subs,1):
+                if code not in have and parent in have: db.add(WEEECategory(code=code,description_el=title,parent_code=parent,is_internal_subcategory=True,average_weight=have[parent].avg_2027 if have[parent].avg_2027 is not None else have[parent].average_weight,active=True,sort_order=n,processable=have[parent].processable))
+        db.add(AppSetting(key=K_SUBS,value='1'))
     db.commit(); reload(db)
 
 def reload(db):
@@ -149,11 +162,16 @@ def decide(request, db):
         _log.exception('scheme27.decide'); return False
 
 def _patch(target, ses):
-    if ses is None or not ses.info.get('s27'): return
+    if ses is None: return
     d=target.__dict__; code=d.get('code')
-    if code is None or 'parent_code' not in d or 'is_internal_subcategory' not in d: return
+    if code is None: return
+    if not ses.info.get('s27'):
+        if str(code).startswith(P27): target.retired27=True      # υποκατηγορία του 2027: στην παλιά κατηγοριοποίηση δεν προσφέρεται
+        return
+    if 'parent_code' not in d or 'is_internal_subcategory' not in d: return
     sv=attributes.set_committed_value       # μόνο στη μνήμη: δεν γράφεται ποτέ στη βάση
     if d['is_internal_subcategory']:
+        if not str(code).startswith(P27): target.retired27=True      # παλιά δική μας υποκατηγορία: στη νέα κατηγοριοποίηση δεν προσφέρεται (οι παλιές καταχωρήσεις της μένουν)
         n=STATE['succ'].get(d['parent_code'])
         if n: sv(target,'parent_code',n)
     elif code in STATE['succ']:

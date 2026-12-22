@@ -1053,8 +1053,8 @@ def save_weee_internal_list(category_id:str, data:schemas.WEEESubcatSave, scheme
     from . import scheme27 as _s27
     _pc=[parent.code]
     _d=_s27._iso(scheme_on)
-    if _d and _s27.is_new(_d): _pc+=[o for o,n in _s27.STATE['succ'].items() if n==parent.code]      # στη νέα κατηγοριοποίηση ανήκουν εδώ και οι υποκατηγορίες των κωδικών που απορροφήθηκαν
-    existing={c.id:c for c in db.scalars(select(WEEECategory).where(WEEECategory.parent_code.in_(_pc),WEEECategory.is_internal_subcategory==True)).all()}
+    _new=bool(_d and _s27.is_new(_d))      # οι υποκατηγορίες κάθε κατηγοριοποίησης είναι χωριστές: νέα = κωδικοί «S27-…», παλιά = οι υπόλοιπες      # στη νέα κατηγοριοποίηση ανήκουν εδώ και οι υποκατηγορίες των κωδικών που απορροφήθηκαν
+    existing={c.id:c for c in db.scalars(select(WEEECategory).where(WEEECategory.parent_code.in_(_pc),WEEECategory.is_internal_subcategory==True)).all() if c.code.startswith(_s27.P27)==_new}
     def _label(c):
         cfg=_weee_display_setting(db,c.id); return cfg.get("display_name") or c.description_el
     before=sorted([c for c in existing.values() if c.active],key=lambda c:(c.sort_order if c.sort_order is not None else 999,c.code))
@@ -1071,8 +1071,8 @@ def save_weee_internal_list(category_id:str, data:schemas.WEEESubcatSave, scheme
             c.active=True
         else:
             n=db.scalar(select(func.count()).select_from(WEEECategory).where(WEEECategory.is_internal_subcategory==True))+1
-            code=f"INT-{n:06d}"
-            while db.scalar(select(WEEECategory).where(WEEECategory.code==code)): n+=1; code=f"INT-{n:06d}"
+            _px=_s27.P27 if _new else "INT-"; code=f"{_px}{n:06d}"
+            while db.scalar(select(WEEECategory).where(WEEECategory.code==code)): n+=1; code=f"{_px}{n:06d}"
             c=WEEECategory(code=code,description_el=name,parent_code=parent.code,is_internal_subcategory=True,average_weight=parent.average_weight,active=True); db.add(c); db.flush()
         c.sort_order=order; order+=1; keep.add(c.id)
     for c in existing.values():
@@ -4813,7 +4813,7 @@ def weee_dashboard(month:str|None=Query(default=None,pattern=r'^\d{4}-\d{2}$'), 
         d=datetime.fromisoformat(day); start=datetime(d.year,d.month,d.day); end=start+timedelta(days=1); period='day'; label=day
     else:
         y,m=(map(int,month.split('-')) if month else (now.year,now.month)); start=datetime(y,m,1); end=datetime(y+1,1,1) if m==12 else datetime(y,m+1,1); period='month'; label=f'{y:04d}-{m:02d}'
-    cats=db.scalars(select(WEEECategory).where(WEEECategory.active==True)).all()
+    cats=[c for c in db.scalars(select(WEEECategory).where(WEEECategory.active==True)).all() if db.info.get('s27') or not c.code.startswith('S27-')]      # οι υποκατηγορίες του 2027 δεν υπάρχουν στην παλιά κατηγοριοποίηση
     cat_by_id={c.id:c for c in cats}
     # Historical Παραλαβές/Ταξινόμηση data was classified only at the official parent
     # code, while historical Παραγωγή data was recorded against the finer internal
