@@ -8909,7 +8909,7 @@ renderProdWeee=function(){
  // ΑΛΛΑΓΗ ΚΓ: κάθε ημέρα/μήνας της περιόδου εμφανίζεται ως γραμμή, ακόμα και χωρίς καταγραφές (κενή)· ο κενός χώρος κάτω συμπληρώνεται από το κοινό component πινάκων (data-datefill)
  const FILE_CORR='Διόρθωση αρχείου παραγωγής';   // οι διορθώσεις αρχείου (γραμμές ΔΙΟΡΘΩΣΗ του Excel) ΔΕΝ μπαίνουν στη γραμμή ημερομηνίας: εμφανίζονται στη γραμμή «Διορθώσεις (αρχείου)»
  let buckets=prodDateBuckets().filter(dt=>entries.some(e=>e.notes!==FILE_CORR&&prodEntryBucket(e)===prodBucketKey(dt)));      // μόνο ημέρες με καταχώρηση (πάντα, χωρίς διακόπτη)
- $('prodWeeeBody').innerHTML=buckets.map(dt=>{let key=prodBucketKey(dt),a=entries.filter(e=>e.notes!==FILE_CORR&&prodEntryBucket(e)===key),total=a.reduce((sum,e)=>sum+Number(e.weight_kg||0),0),label=prodState.period==='day'||prodState.period==='month'?dt.toLocaleDateString('el-GR',{day:'2-digit',month:'2-digit',year:'numeric'}):dt.toLocaleDateString('el-GR',{month:'short',year:'numeric'});return `<tr><td>${label}</td><td><b>${prodVal(total)}</b></td>${bodyCols.map(c=>`<td class="${cellCls(c)}"${cellAttrs(c,key)}>${prodVal(colValue(a,c))}</td>`).join('')}</tr>`}).join('')||`<tr><td class="prodEmpty" colspan="${2+bodyCols.length}">Καμία ενεργή ημερομηνία σε αυτή την περίοδο.</td></tr>`;
+ $('prodWeeeBody').innerHTML=buckets.map(dt=>{let key=prodBucketKey(dt),a=entries.filter(e=>e.notes!==FILE_CORR&&prodEntryBucket(e)===key),total=a.reduce((sum,e)=>sum+Number(e.weight_kg||0),0),label=prodState.period==='day'||prodState.period==='month'?dt.toLocaleDateString('el-GR',{day:'2-digit',month:'2-digit',year:'numeric'}):dt.toLocaleDateString('el-GR',{month:'short',year:'numeric'});return `<tr><td>${label}</td><td><b>${prodVal(total)}</b></td>${bodyCols.map(c=>`<td class="${cellCls(c)}"${cellAttrs(c,key)}>${prodVal(colValue(a,c))}</td>`).join('')}</tr>`}).join('')||`<tr><td class="prodEmpty" colspan="${2+bodyCols.length}"><span class="b268E">Καμία ενεργή ημερομηνία σε αυτή την περίοδο.</span></td></tr>`;
  let total=entries.reduce((sum,e)=>sum+Number(e.weight_kg||0),0);
  // Source workbooks (κάρτελες 1-2) carry an unlabeled correction row just above their "HERMES"
  // block -- imported with this fixed notes string so it can be pulled out and shown separately
@@ -11670,7 +11670,7 @@ ${pcsOk?`<div class="sfPf b242P"><div class="sfFl">Τεμάχια</div><span cla
     let rh=Math.max(20,Math.round(ref.getBoundingClientRect().height/vzOf(ref))||34);
     f.style.setProperty('--tfRow',rh+'px');
     f.style.display='';
-    let used=(t.getBoundingClientRect().height-f.getBoundingClientRect().height)/vzOf(t),fill=Math.floor(w.clientHeight-used);
+    let used=(t.getBoundingClientRect().height-f.getBoundingClientRect().height)/vzOf(t),fill=Math.floor((w.clientHeight-used)*64)/64;
     if(fill>=2){[...f.cells].forEach(td=>td.style.height=fill+'px');f.style.height=fill+'px'}
     else{f.style.display='none'}
   }
@@ -17807,4 +17807,19 @@ html body #floatingEditor.b263Prof :is(.floatPanelActions>.btn,[data-revert]):ac
 /* ο αόρατος διακόπτης (checkbox) έβγαινε 130px έξω από το μενού και έφτιαχνε οριζόντια κύλιση */
 .pvPop .toggleSwitch>input[type=checkbox]{width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
 </style>
+<style id="b268Css">
+/* B268: τα καρφωμένα αριστερά κελιά κεφαλίδας (Ημερομηνία, Σύνολο) είναι πάντα πάνω από τις υπόλοιπες κεφαλίδες */
+html body #app #prodWeeeHead>tr:first-child>th:nth-child(-n+2){z-index:9!important}
+/* B268: η οριζόντια κύλιση του πίνακα Παραγωγής δεν περνά στη σελίδα/πλοήγηση όταν φτάσει στο τέρμα */
+html body #production .prodTableWrap{overscroll-behavior-x:contain}
+/* B268: το μήνυμα άδειου μήνα μένει ορατό στην οριζόντια κύλιση */
+html body #app #production td.prodEmpty{overflow:visible!important}
+html body #production td.prodEmpty>.b268E{position:sticky;left:28px;right:28px;display:inline-block}
+</style>
+<script id="b268Js">/* B268: η ροδέλα δεν μετακινεί τη σελίδα κατά το βοηθητικό 1px του B211 (η σελίδα δεν «παίζει» πάνω-κάτω)· η κύλιση μέσα σε πίνακες/λίστες μένει όπως ήταν */
+(function(){var c=document.querySelector(".main>.content");if(!c)return;c.addEventListener("wheel",function(e){
+  if(e.ctrlKey||e.shiftKey||e.deltaX||!e.deltaY||e.defaultPrevented)return;var ov=c.scrollHeight-c.clientHeight;if(ov<=0||ov>2)return;
+  for(var n=e.target;n&&n!==c&&n.nodeType===1;n=n.parentElement){if(n.scrollHeight>n.clientHeight+1){var oy=getComputedStyle(n).overflowY;if(oy==="auto"||oy==="scroll"){if(e.deltaY>0?n.scrollTop<n.scrollHeight-n.clientHeight-1:n.scrollTop>0)return}}}
+  e.preventDefault()},{passive:false})})();
+</script>
 </body></html>
