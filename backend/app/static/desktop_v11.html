@@ -14963,10 +14963,14 @@ html[data-mode="light"][data-pal] #receipts .sortingKpiCard:is(.k1,.k2,.k3,.k4):
     if(/^#(.)\1(.)\2(.)\3$/i.test(hex(c))){const s='#'+hex(c)[1]+hex(c)[3]+hex(c)[5];RX.push([new RegExp(s+'(?![0-9a-f])','gi'),v,sc,s])}});
   const isBg=p=>/^background/.test(p)||p==='--surface'||p==='--panel'||p==='--pin-bg'||/^--(bg|canvas|surface-2|stripe|hover|accent-bg|soft)$/.test(p);
   const isLine=p=>/border|outline|shadow|^--(line|line-strong|ln|grpLine)$/.test(p)||/^--th-.*line$/.test(p);
+  const LIT=new Set(RX.map(r=>String(r[3]).toLowerCase())),TOK=/#[0-9a-f]+|rgb\([^)]*\)/gi;
   function fix(val,prop){
-    if(!val||val.indexOf('var(--p')>=0)return null;let out=val,ch=false;
+    if(!val||val.indexOf('var(--p')>=0)return null;
+    if(val.indexOf('#')<0&&val.indexOf('rgb(')<0)return null;   /* B270: γρήγορη απόρριψη — οι περισσότερες δηλώσεις δεν έχουν χρώμα· πριν, κάθε δήλωση περνούσε από ~230 ελέγχους στην εκκίνηση */
+    {let hit=false,m;TOK.lastIndex=0;while((m=TOK.exec(val))){if(LIT.has(m[0].toLowerCase())){hit=true;break}}if(!hit)return null}
+    const bgP=isBg(prop),lnP=isLine(prop);let out=val,ch=false;
     for(const [re,v,sc,lit] of RX){
-      if(sc==='b'&&!isBg(prop))continue;if(sc==='l'&&!isLine(prop))continue;
+      if(sc==='b'&&!bgP)continue;if(sc==='l'&&!lnP)continue;
       if(sc==='a'&&prop==='color'&&false)continue;
       re.lastIndex=0;if(re.test(out)){re.lastIndex=0;out=out.replace(re,m=>`var(--${v}, ${m})`);ch=true}}
     return ch?out:null}
