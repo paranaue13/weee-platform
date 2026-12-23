@@ -2275,7 +2275,7 @@ body.b4Deltio #flowBar{display:none!important}
   function cardsHtml(d){
     const x=dayInfo(d),T=x?x.types:{};
     const one=(t,name,v,tot)=>{const p=v.kg>0?v.sk/v.kg*100:0;
-      return `<div class="b6Card${tot?' tot':''}${(R.flt||'TOT')===t?' sel':''}" data-flt="${t}" role="button" tabindex="0" aria-pressed="${(R.flt||'TOT')===t}"><div class="b244T"><span class="ic">${ICN[t]}</span><b>${name}</b></div><div class="b244B"><em>Ταξινομήθηκαν</em><span class="b244V">${v.n||v.kg?`<i>${v.done||0}/${v.n}</i><i>${kgS(v.sk)} kg</i>`:'<i>-</i><i style="visibility:hidden">0 kg</i>'}</span><div class="b6Bar"><i style="width:${Math.min(100,p)}%"></i></div></div></div>`};
+      return `<div class="b6Card${tot?' tot':''}${(R.flt||'TOT')===t?' sel':''}" data-flt="${t}" role="button" tabindex="0" aria-pressed="${(R.flt||'TOT')===t}"><div class="b244T"><span class="ic">${ICN[t]}</span><b>${name}</b></div><div class="b244B"><em>Ταξινομήθηκαν</em><span class="b244V">${v.n||v.kg?`<i>${v.done||0}/${v.n}</i><i>${kgS(v.sk)} kg</i>`:'<i>-</i><i style="visibility:hidden">0 kg</i>'}</span><div class="b279R"><div class="b6Bar"><i style="width:${Math.min(100,p)}%"></i></div><span class="b279P">${p>0?pctS(p):'0%'}</span></div></div></div>`};   /* B279: μπάρα πιο μέσα + ποσοστό δεξιά της, στην ίδια γραμμή */
     const vs=TYPES.map(([t])=>T[t]||{n:0,kg:0,sk:0}),tot=vs.reduce((a,v)=>({n:a.n+v.n,kg:a.kg+v.kg,sk:a.sk+v.sk,done:a.done+(v.done||0)}),{n:0,kg:0,sk:0,done:0});
     return '<div class="b6Cards">'+TYPES.map(([t,n],i)=>one(t,n,vs[i])).join('')+one('TOT','Σύνολο ημέρας',tot,true)+'</div>';
   }
@@ -2297,7 +2297,7 @@ body.b4Deltio #flowBar{display:none!important}
         return `<button type="button" class="b6Open" data-open="${o0.day}"><span class="t">${esc(loadDayLabel(o0.day))}</span><span class="k">${kgS(o.kg)} kg</span><span class="n">${o.n} ${o.n===1?'παραλαβή':'παραλαβές'}</span><span></span><span class="p"><span class="b6Bar"><i style="width:${Math.min(100,p)}%"></i></span><em>${pctS(p)}</em></span></button>`}).join('')||'<div class="muted">Καμία ανοιχτή παραλαβή.</div>');
     }
     box.innerHTML=h;
-    const sel=box.querySelector(R.mid?`#b6Strip [data-d="${R.month}-15"]`:'#b6Strip .sel');if(sel){const s=$('b6Strip'),ctr=()=>{const a=sel.getBoundingClientRect(),b=s.getBoundingClientRect();if(!b.width)return;s.scrollLeft=Math.max(0,s.scrollLeft+(a.left-b.left)-(s.clientWidth-a.width)/2)};ctr();requestAnimationFrame(ctr)}   /* B30: επιλεγμένη ημέρα στο κέντρο της γραμμής */
+    const sel=box.querySelector(R.mid?`#b6Strip [data-d="${R.month===today.slice(0,7)?today:R.month+'-15'}"]`:'#b6Strip .sel');   /* B279: τρέχων μήνας = σήμερα στο κέντρο, άλλοι μήνες = 15η */if(sel){const s=$('b6Strip'),ctr=()=>{const a=sel.getBoundingClientRect(),b=s.getBoundingClientRect();if(!b.width)return;s.scrollLeft=Math.max(0,s.scrollLeft+(a.left-b.left)-(s.clientWidth-a.width)/2)};ctr();requestAnimationFrame(ctr)}   /* B30: επιλεγμένη ημέρα στο κέντρο της γραμμής */
   }
   window.b6RcvRender=render;
   loadLoads=async function(force){if(!token)return;try{await data(force===true)}catch(e){const b=$('loadList');if(b&&!Object.keys(R.sum).length)b.innerHTML='<div class="error">Σφάλμα φόρτωσης: '+esc(e?.message||e)+'</div>';return}render()};
@@ -2922,7 +2922,8 @@ html[data-pal="cur"] #b25Tp{background:#0f1e36}
     });
     /* B266: πάνω γραμμή -- τα κουμπιά της (ΠΙΣΩ, ΠΙΡΟΥΝΙΑ/ΠΛΑΚΕΣ, ΕΡΓΑΖΟΜΕΝΟΙ) δεν πέφτουν ποτέ το ένα πάνω στο άλλο: το κείμενό τους μικραίνει μαζί όσο χρειάζεται */
     {const B=[...document.querySelectorAll('.topDark button,.top button')].filter(e=>e.offsetParent&&!e.classList.contains('b84Btn')&&e.textContent.trim());
-      const hit=()=>B.some((a,i)=>B.slice(i+1).some(b=>{const A=a.getBoundingClientRect(),C=b.getBoundingClientRect();return Math.min(A.right,C.right)-Math.max(A.left,C.left)>-2&&Math.min(A.bottom,C.bottom)-Math.max(A.top,C.top)>3}));
+      const X=[...document.querySelectorAll('.topDark .b84Btn')];   /* B279: και τα Αναίρεση/Επανάληψη της κάτω σειράς μετράνε ως εμπόδιο */
+      const hit=()=>{if(window.b84Place)window.b84Place();const B2=B.concat(X.filter(e=>!e.classList.contains('hid')));return B2.some((a,i)=>B2.slice(i+1).some(b=>{const A=a.getBoundingClientRect(),C=b.getBoundingClientRect();return Math.min(A.right,C.right)-Math.max(A.left,C.left)>-2&&Math.min(A.bottom,C.bottom)-Math.max(A.top,C.top)>3}))};
       for(let i=0;i<40&&hit();i++){let ch=false;B.forEach(b=>{if(shrink(b))ch=true});if(!ch)break}}
     /* B266: 4 κάρτες ημέρας -- ίδιο μέγεθος κειμένου και στις 4· οι αριθμοί κρατούν το κοινό μέγεθος και, αν δεν χωράνε, το «kg» πέφτει κάτω από το «5/5» */
     const cq=q=>[...document.querySelectorAll('#loadList .b6Card '+q)].filter(e=>e.offsetParent),px=(e,v)=>e.style.setProperty('font-size',v+'px','important');
@@ -2932,7 +2933,7 @@ html[data-pal="cur"] #b25Tp{background:#0f1e36}
     const w=document.getElementById('who'),n=document.getElementById('net'),r=document.getElementById('b84R');
     if(w&&n&&r&&r.offsetParent)for(let i=0;i<8;i++){
       if(window.b84Place)window.b84Place();
-      if(r.getBoundingClientRect().right<=n.getBoundingClientRect().left-1)break;
+      if(w.getBoundingClientRect().right<=n.getBoundingClientRect().left-1)break;   /* B279: τα Αναίρεση/Επανάληψη έφυγαν από την πάνω σειρά */
       if(!(shrink(w)|shrink(n)))break;
     }
   }
@@ -2948,7 +2949,7 @@ html[data-pal="cur"] #b25Tp{background:#0f1e36}
     });
   }
   // B205: η μπάρα ημερών μένει κεντραρισμένη στην επιλεγμένη ημέρα σε κάθε αλλαγή μεγέθους
-  window.b205Center=s=>{const R=window.b6R,sel=s&&s.querySelector(R&&R.mid&&s.id==='b6Strip'?`[data-d="${R.month}-15"]`:'.sel');if(!sel||!s.offsetParent)return;const a=sel.getBoundingClientRect(),c=s.getBoundingClientRect();if(!c.width)return;s.scrollLeft=Math.max(0,s.scrollLeft+(a.left-c.left)-(s.clientWidth-a.width)/2)};
+  window.b205Center=s=>{const R=window.b6R,t9=new Date(),k9=t9.getFullYear()+'-'+String(t9.getMonth()+1).padStart(2,'0'),sel=s&&s.querySelector(R&&R.mid&&s.id==='b6Strip'?`[data-d="${R.month===k9?k9+'-'+String(t9.getDate()).padStart(2,'0'):R.month+'-15'}"]`:'.sel');if(!sel||!s.offsetParent)return;const a=sel.getBoundingClientRect(),c=s.getBoundingClientRect();if(!c.width)return;s.scrollLeft=Math.max(0,s.scrollLeft+(a.left-c.left)-(s.clientWidth-a.width)/2)};
   const centerAll=()=>document.querySelectorAll('.b6Strip').forEach(window.b205Center);
   window.addEventListener('resize',()=>requestAnimationFrame(centerAll));
   function run(){clearTimeout(queued);queued=0;obs.disconnect();try{const P=pads();sizeIt(P);twoCols();fitPads(P);fitText();if(window.b84Place)window.b84Place();centerAll();requestAnimationFrame(centerAll)}finally{watch()}}
@@ -3777,22 +3778,30 @@ html body #app #work>#entry.b30E>#b30Form,html body #b30Sh .p39m{max-height:none
   document.body.appendChild(ov);
   const bd=$$('p42bd');
   const freq=()=>{const used=(flFreq||[]).map(id=>cats.find(x=>x.id===id)).filter(Boolean);return [...used,...quickCats().filter(c=>!used.includes(c))].slice(0,6)};
+  /* B279: όνομα γενικής κατηγορίας χωρίς «1 ·»· υλικό που δεν επεξεργάζεται (μητρώο ΑΗΗΕ: «Προς επεξεργασία» = όχι) = κεχριμπαρί κουμπί με υπότιτλο «Προς αποθήκευση» */
+  const gName=n=>String(generalNames[n]||'').replace(/^\d+\s*·\s*/,'');
+  const stOnly=c=>c.processable===false&&!/^\d{6}$/.test(c.official_code||c.code||'');
+  const cBtn=c=>stOnly(c)?`<button type="button" class="p39b b279S" data-c="${c.id}"><span>${esc(dname(c))}</span></button>`:`<button type="button" class="p39b" data-c="${c.id}">${esc(dname(c))}</button>`;
+  /* B279: ο τίτλος της κατηγορίας μικραίνει όσο χρειάζεται ώστε η κεφαλίδα να έχει πάντα το ίδιο ύψος (τα κουμπιά ξεκινούν στο ίδιο σημείο σε κάθε σελίδα) */
+  function tFit(){const t=$$('p42t'),s=t&&t.querySelector('.b279Tag+span'),k=$$('p42bk');if(!s||!t.offsetParent)return;const lim=Math.max(k?k.offsetHeight:0,43);let f=parseFloat(getComputedStyle(s).fontSize);
+    for(let i=0;i<40&&t.offsetHeight>lim+1&&f>11;i++){f-=0.5;s.style.setProperty('font-size',f+'px','important')}}
+  try{new ResizeObserver(tFit).observe($$('p42t'))}catch(_){}
   function paint(){
     const t=$$('p42t'),sb=$$('p42s');
     if(V.view==='items'){
-      t.textContent=generalNames[V.g]||'';sb.textContent='';bd.className='p42bd wide';
+      {const nm=generalNames[V.g]||'',h9=/^\d$/.test(String(V.g))?`<span class="b279Tag">${V.g}</span><span>${esc(gName(V.g))}</span>`:esc(nm);if(t.__h279!==h9){t.__h279=h9;t.innerHTML=h9}tFit()}sb.textContent='';bd.className='p42bd wide';   /* B279: ο αριθμός ως ετικέτα πετρόλ, χωρίς τελεία */
       let a=cats.filter(c=>mGroup(c)===String(V.g)&&c.active!==false);const par=new Set(a.filter(c=>c.is_internal_subcategory).map(c=>c.official_code));
       a=a.filter(c=>c.is_internal_subcategory||!par.has(c.code));
       let h='<div class="p42it">';
       a.forEach(c=>{const code=c.official_code||c.code;
         if(V.g==='1'&&(code==='1Β1100'||code==='1Γ0000'))h+='<hr class="p42hr">';
         if(V.g==='2'&&(code==='2Α2110'||code==='2Β1000'))h+='<hr class="p42hr">';
-        h+=`<button type="button" class="p39b" data-c="${c.id}">${esc(dname(c))}</button>`});
+        h+=cBtn(c)});
       bd.innerHTML=h+'</div>';return}
-    t.textContent='Νέα Καταχώρηση';sb.textContent='';bd.className='p42bd vis';
+    if(t.__h279!=='Νέα Καταχώρηση'){t.__h279='Νέα Καταχώρηση';t.textContent='Νέα Καταχώρηση'}sb.textContent='';bd.className='p42bd vis';
     const f=freq();
-    bd.innerHTML=`<div class="p39l">Συχνά</div><div class="p39g3">${f.map(c=>`<button type="button" class="p39b" data-c="${c.id}">${esc(dname(c))}</button>`).join('')}</div>`+
-      `<div class="p39l">Κατηγορίες ΑΗΗΕ</div><div class="p39g3">${['1','2','3','4','5','6'].map(n=>`<button type="button" class="p39b" data-g="${n}">${generalNames[n]}</button>`).join('')}</div>`+
+    bd.innerHTML=`<div class="p39l">Συχνά</div><div class="p39g3">${f.map(cBtn).join('')}</div>`+
+      `<div class="p39l">Κατηγορίες ΑΗΗΕ</div><div class="p39g3">${['1','2','3','4','5','6'].map(n=>`<button type="button" class="p39b b279G" data-g="${n}"><i class="b279N">${n}</i><span>${esc(gName(n))}</span></button>`).join('')}</div>`+
       `<div class="p39l">Υλικά ΜΗ ΑΗΗΕ</div><div class="p42ab">${[['A','Τύπου Α · Επικίνδυνα'],['B','Τύπου Β · Μη Επικίνδυνα']].map(([n,t])=>`<button type="button" class="p39b" data-g="${n}">${t}</button>`).join('')}</div>`+
       `<div class="p39sw" style="margin-top:auto"><div id="p42Dd" class="p39dd" hidden></div><input id="p42q" placeholder="Αναζήτηση περιγραφής" autocomplete="off"></div>`}
   function show(){try{document.documentElement.style.setProperty('--b39Top',Math.round(document.querySelector('#app .topDark').getBoundingClientRect().bottom)+'px')}catch(_){}
@@ -3973,10 +3982,12 @@ html body #app #b10Tabs #flowBar,html body #app #secProduction #flowBar,html bod
   function histHtml(){
     const ids=Q.dep?[Q.dep]:units().map(u=>u.id);let day=0,g='';
     ids.forEach(d=>{const l=listOf(d);if(!l.length)return;const t=l.reduce((a,m)=>a+m.kg,0);day+=t;
-      g+=`<div class="p45gh"><span>${esc(uName(d))}</span><b>${fmt(t)} kg</b></div><div class="p45ge"></div>`+l.map(m=>{const dn=done(m,l);
-        return `<div class="p45it" ${m.readonly?'':`data-a="hed" data-i="${m.entry_id}"`}><div><b>${esc(cName(m.category_id))}</b><small>${esc(mvTitle(m))} · ${m.carry_from?'από '+esc(m.carry_from):esc(hhmm(m.at))}${m.employee_id?' · <b class="who">'+esc(eName(m.employee_id))+'</b>':''}${dn&&!m.readonly?' · <em>Ολοκληρώθηκε</em>'+(m.left?' · περίσσεψαν '+fmt(m.left)+' kg':''):''}</small></div><span>${fmt(m.kg)} kg${m.readonly?'':' <i class="cv">›</i>'}</span></div>`}).join('')});
+      g+=`<div class="p45gh"><span>${esc(uName(d))}</span><b class="b279K">${fmt(t)} kg<i class="cv" style="visibility:hidden">›</i></b></div><div class="p45ge"></div>`+l.map(m=>{const dn=done(m,l);
+        return `<div class="p45it" ${m.readonly?'':`data-a="hed" data-i="${m.entry_id}"`}><div><b>${esc(cName(m.category_id))}</b><small>${esc(mvTitle(m))} · ${m.carry_from?'από '+esc(m.carry_from):esc(hhmm(m.at))}${m.employee_id?' · <b class="who">'+esc(eName(m.employee_id))+'</b>':''}${dn&&!m.readonly?' · <em>Ολοκληρώθηκε</em>'+(m.left?' · περίσσεψαν '+fmt(m.left)+' kg':''):''}</small></div><span>${fmt(m.kg)} kg${m.readonly?'<i class="cv" style="visibility:hidden">›</i>':' <i class="cv">›</i>'}</span></div>`}).join('')});
     if(!g)g='<div class="p45it ro"><div><small>Καμία καταχώρηση.</small></div></div>';
-    return `<div class="p45card"><h4>${Q.dep?'Σύνολο τμήματος':'Σύνολο ημέρας'}<span>${day?fmt(day)+' kg':''}</span></h4>${g}</div>`}
+    /* B279: «Σύνολο» + ολόκληρη η ημέρα + ημερομηνία της επιλεγμένης ημέρας· γραμμή από κάτω όπως στα τμήματα· όλα τα κιλά τελειώνουν στην ίδια κάθετη γραμμή πριν από το «›» */
+    const dT=Q.dep?'Σύνολο τμήματος':'Σύνολο '+(w=>w.charAt(0).toUpperCase()+w.slice(1))(new Date(Q.day+'T12:00:00').toLocaleDateString('el-GR',{weekday:'long'}))+' '+Q.day.split('-').reverse().join('/');
+    return `<div class="p45card"><h4><em class="b279D">${dT}</em><span class="b279K">${day?fmt(day)+' kg':''}<i class="cv" style="visibility:hidden">›</i></span></h4><div class="p45ge"></div>${g}</div>`}
   function paint(){
     const [y,mo]=Q.month.split('-').map(Number);
     cal.innerHTML=`<div class="b10Mon"><button type="button" data-mon="-1" aria-label="Προηγούμενος μήνας">‹</button><button type="button" class="l" data-c="1">${MN[mo-1]} ${y}</button><button type="button" data-mon="1" aria-label="Επόμενος μήνας">›</button></div><div class="b10Days"><div class="b6Strip" id="p45Strip">${days()}</div></div>`;
@@ -4102,7 +4113,8 @@ html body #app #b10Tabs #flowBar,html body #app #secProduction #flowBar,html bod
         /* όλο ή τίποτα στον server: αν η αλλαγή δεν γίνεται, η παλιά κίνηση μένει όπως ήταν */
         await api('/production/transfers/'+old.transfer_id+'/replace',{method:'POST',body:JSON.stringify({destination_org_unit_id:P.dep,weee_category_id:x.cat,medium_id:x.mid||null,weight_kg:kg,employee_id:P.who||null,work_date:Q.day+'T'+t,notes:P.who?('Χειριστής: '+eName(P.who)):null})})}
       else await place(P.dep,P.who,x.cat,x.mid,kg);
-      Q.toast=P.mode==='edit'?'Η αλλαγή υποβλήθηκε':'Στάλθηκε στην παραγωγή';Q.P=null;Q.busy=false;await Promise.all([loadDay(),loadStock().catch(()=>{})]);setTimeout(()=>{Q.toast='';paint()},2500)}
+      Q.toast=P.mode==='edit'?'Η αλλαγή υποβλήθηκε':'Στάλθηκε στην παραγωγή';if(P.mode!=='edit')Q.dep=null;   /* B279: μετά την αποστολή, αρχική σελίδα Παραγωγής χωρίς επιλεγμένο τμήμα */
+      Q.P=null;Q.busy=false;await Promise.all([loadDay(),loadStock().catch(()=>{})]);setTimeout(()=>{Q.toast='';paint()},2500)}
     catch(e){Q.busy=false;P.err=e.message||String(e);try{await Promise.all([loadDay(),loadStock().catch(()=>{})])}catch(_){}paintPop()}}
   async function reloadPeople(){const [u,e]=await Promise.all([api('/master/org-units'),api('/master/employees')]);androidApplyMasters(u,e);try{const a=await api('/production/attendance/effective?date='+Q.day);Q.hours={};Q.att={};a.forEach(x=>{Q.hours[x.employee_id]=x.net_minutes;Q.att[x.employee_id]=x})}catch(_){}}
   async function act(a,t,ev){const P=Q.P;
@@ -4500,13 +4512,26 @@ html body #b30Sh #b30Msg:empty{display:none}
 /* B84: Αναίρεση / Επανάληψη στο Android — ίδια λογική και ίδιο ιστορικό με τα Windows (/history/state, /history/undo, /history/redo)· μία κίνηση κάθε φορά, επιβεβαίωση πριν την εκτέλεση */
 (function(){
   const D=document,top=D.querySelector('.topDark');if(!top)return;
-  const mk=(id,sym,t)=>{const b=D.createElement('button');b.type='button';b.id=id;b.className='b84Btn';b.setAttribute('aria-label',t);b.title=t;b.textContent=sym;b.disabled=true;return b};
+  const AR={'\u21B6':'<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>','\u21B7':'<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>'};   /* B279: μεγάλα βέλη (όπως στο σχέδιο) */
+  const mk=(id,sym,t)=>{const b=D.createElement('button');b.type='button';b.id=id;b.className='b84Btn';b.setAttribute('aria-label',t);b.title=t;b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+AR[sym]+'</svg>';b.disabled=true;return b};
   const u=mk('b84U','\u21B6','Αναίρεση'),r=mk('b84R','\u21B7','Επανάληψη');top.appendChild(u);top.appendChild(r);
   let st={can_undo:false,can_redo:false},busy=false;
-  function place(){const w=D.getElementById('who'),n=D.getElementById('net');if(!w||!n||!n.offsetParent){u.classList.add('hid');r.classList.add('hid');return}
-    const T=top.getBoundingClientRect(),wr=w.getBoundingClientRect(),nr=n.getBoundingClientRect(),avail=nr.left-wr.right-6;
-    const gap=avail<50?3:4,bw=Math.max(18,Math.min(30,Math.floor((avail-gap)/2))),total=bw*2+gap,left=wr.right+3+Math.max(0,(avail-total)/2)-T.left,bh=Math.round(nr.height),tp=nr.top-T.top;
-    [u,r].forEach((b,i)=>{b.classList.remove('hid');b.style.width=bw+'px';b.style.height=bh+'px';b.style.minHeight=bh+'px';b.style.left=Math.round(left+i*(bw+gap))+'px';b.style.top=Math.round(tp)+'px'})}
+  /* B279: Αναίρεση / Επανάληψη στην κάτω σειρά, ανάμεσα στο «ΠΙΡΟΥΝΙΑ» και στο «ΕΡΓΑΖΟΜΕΝΟΙ» — δύο κουμπιά με κενό, ίδιο ύψος με τη σειρά· η ανανέωση στρογγυλή στο ύψος του SERVER */
+  let nk='';
+  function place(){const m=D.getElementById('b4ModeBtn'),e=D.getElementById('topDeltioBtn'),k=D.getElementById('b4Back'),n=D.getElementById('net'),rf=D.getElementById('refreshBtn');
+    if(n&&rf&&n.offsetParent){const nh=Math.round(n.getBoundingClientRect().height),px=nh+'px';if(rf.style.minHeight!==px||rf.style.width!==px||rf.style.height!==px){rf.style.setProperty('width',px,'important');rf.style.setProperty('height',px,'important');rf.style.setProperty('min-height',px,'important')}
+      const mr=(nh+10)+'px';if(n.style.marginRight!==mr)n.style.setProperty('margin-right',mr,'important')}
+    if(!m||!m.offsetParent){u.classList.add('hid');r.classList.add('hid');return}
+    const T=top.getBoundingClientRect(),eo=!!(e&&e.offsetParent),R=eo?e.getBoundingClientRect().left:T.right-10,L=(k&&k.offsetParent)?k.getBoundingClientRect().right:T.left+10,ref=(eo?e:m).getBoundingClientRect();
+    const key=[Math.round(T.width),Math.round(L),Math.round(R),m.textContent,getComputedStyle(m).fontSize].join('|');
+    if(key!==nk){nk=key;if(m.style.left||m.dataset.b279){m.style.removeProperty('left');m.style.removeProperty('position');m.style.removeProperty('width');delete m.dataset.b279}
+      let mr=m.getBoundingClientRect();const need=72;
+      if(R-mr.right<need){   /* στενή οθόνη: το «ΠΙΡΟΥΝΙΑ» πάει όσο χρειάζεται αριστερά (και στενεύει ως το κείμενό του) για να χωρέσουν τα δύο κουμπιά */
+        const rg=D.createRange();rg.selectNodeContents(m);const tw=Math.ceil(rg.getBoundingClientRect().width)+12,tr=R-need,w=Math.max(Math.min(tw,mr.width),Math.min(mr.width,tr-(L+5))),tl=Math.max(L+5,tr-w);
+        if(w<mr.width-.5){m.style.setProperty('width',Math.floor(w)+'px','important');mr=m.getBoundingClientRect()}
+        m.style.setProperty('position','relative','important');m.style.setProperty('left',Math.round(tl-mr.left)+'px','important');m.dataset.b279='1'}}
+    const mr=m.getBoundingClientRect(),avail=R-mr.right,nar=avail<150,gap=nar?5:11,pad=nar?4:6,bw=Math.max(18,Math.min(67,Math.floor((avail-gap-2*pad)/2))),total=bw*2+gap,left=mr.right+(eo?Math.max(pad,(avail-total)/2):14)-T.left,bh=Math.round(ref.height),tp=ref.top-T.top,ic=Math.round(Math.min(bh*.6,bw*.68));
+    [u,r].forEach((b,i)=>{b.classList.remove('hid');b.style.width=bw+'px';b.style.height=bh+'px';b.style.minHeight=bh+'px';b.style.left=Math.round(left+i*(bw+gap))+'px';b.style.top=Math.round(tp)+'px';const s=b.firstElementChild;if(s&&s.style.width!==ic+'px'){s.style.width=ic+'px';s.style.height=ic+'px'}})}
   window.b84Place=place;
   function paint(s){st=s||st;u.disabled=!st.can_undo;r.disabled=!st.can_redo;u.title=st.undo_label?('Αναίρεση: '+st.undo_label):(st.undo_msg||'Δεν υπάρχει κίνηση για αναίρεση');r.title=st.redo_label?('Επανάληψη: '+st.redo_label):(st.redo_msg||'Δεν υπάρχει κίνηση για επανάληψη')}
   async function load(){try{if(typeof token==='undefined'||!token)return;paint(await api('/history/state'))}catch(e){}}
@@ -4662,6 +4687,11 @@ html body #b30Sh #b30Msg:empty{display:none}
   D.addEventListener('click',e=>{
     const t=e.target;if(!t.closest)return;
     const m=t.closest('[data-b111m]');if(m&&D.getElementById('matArea')&&D.getElementById('matArea').contains(m)){const k=m.dataset.b111m;if(k===mode)return;mode=k;if(typeof mtStockRender==='function')mtStockRender();return}
+    /* B279: «Προς αποστολή» — το πάτημα σε υλικό ανοίγει το ίδιο παράθυρο (Πίσω · όνομα · σύνολο kg · πλήθος μέσων · μία γραμμή ανά μέσο ή «Χύμα»), η σελίδα δεν αλλάζει */
+    const w=t.closest('.b4WhMat[data-sel]');if(w&&mode==='ship'&&D.getElementById('matArea')&&D.getElementById('matArea').contains(w)){e.stopPropagation();e.preventDefault();
+      const dd=typeof mt!=='undefined'&&mt.whData,mat=dd&&dd.categories.flatMap(c=>c.materials).find(m=>'m:'+m.material_id===w.dataset.sel);if(!mat)return;
+      const med=mat.items.filter(it=>it.kind!=='bulk'),ln=it=>'<div class="b111M"><span>'+E(it.label||'Χύμα')+(it.code?' · '+E(String(it.code).replace(/^I2-/,'')):'')+(it.kind==='inventory'?' <small>(απογραφή)</small>':'')+'</span><span class="kg">'+num(it.kg)+' kg</span></div>';
+      cur=null;ov.innerHTML='<div class="d"><div class="b111Hd"><button type="button" class="p39bk" data-b111x="1">‹ Πίσω</button><div class="t">'+E(mat.material)+'</div><div class="k">'+num(mat.total_kg)+' kg</div></div><div class="b111N">'+med.length+(med.length===1?' μέσο':' μέσα')+'</div>'+(mat.items.length?mat.items.map(ln).join(''):ln({label:'Χύμα',kg:mat.total_kg}))+'</div>';ov.hidden=false;return}
     const c=t.closest('[data-b111c]');if(c){cur={row:rows[+c.dataset.b111c],media:[],step:'list'};ov.innerHTML='<div class="d"><div class="muted">Φόρτωση…</div></div>';ov.hidden=false;loadPopup();return}
     if(cf.contains(t)||t===cf){const ok=t.closest('[data-b111ok]');if(ok){doFull(+ok.dataset.b111ok);return}if(t===cf||t.closest('[data-b111n]')){cf.hidden=true;cf.innerHTML=''}return}
     if(ov.contains(t)||t===ov){if(t.closest('[data-b111x]')||t===ov){closeAll();return}if(t.closest('[data-b111bk]')){if(cur){cur.err='';cur.step=cur.step==='cf'?'dep':'list';paintPopup()}return}const mm=t.closest('[data-b111m2]');if(mm){pickMed(+mm.dataset.b111m2);return}const dd=t.closest('[data-b111d]');if(dd){pickDep(dd.dataset.b111d);return}const ww=t.closest('[data-b111w]');if(ww&&cur){cur.who=ww.dataset.b111w;paintPopup();return}if(t.closest('[data-b111go]')){sendProd()}return}
@@ -4962,7 +4992,7 @@ html body #app:not(#z9) .b6Card[data-flt="TOT"] .ic{width:28px!important;height:
   function paint(){
     if(typeof mt==='undefined')return;
     const [y,m]=cm.split('-').map(Number),n=new Date(y,m,0).getDate(),td=iso(new Date()),has=new Set((typeof matHist!=='undefined'&&matHist?matHist:[]).filter(d=>d.items&&d.items.length).map(d=>d.date));
-    const ex=mt.tab==='export'&&!mt.countNew;let h='';
+    const ex=!(mt.tab==='export'&&mt.countNew);let h='';   /* B279: ο μήνας και η σειρά ημερών μένουν στη θέση τους και στην «Αποθήκη» / «Απογραφή» */
     if(ex){let ds='';for(let i=-11;i<=n+12;i++){const dt=new Date(y,m-1,i),d=iso(dt);ds+=`<button type="button" data-d="${d}" class="${dt.getMonth()!==m-1?'pad ':''}${has.has(d)?'g ':''}${d===td?'td ':''}${d===window.b232Day?'sel':''}">${dt.getDate()}<small>${WD[dt.getDay()]}</small></button>`}
       h+=`<div class="b10Mon"><button type="button" data-mon="-1" aria-label="Προηγούμενος μήνας">‹</button><button type="button" class="l">${MN[m-1]} ${y}</button><button type="button" data-mon="1" aria-label="Επόμενος μήνας">›</button></div><div class="b10Days"><div class="b6Strip" id="mtStrip">${ds}</div></div>`}
     h+='<div class="b232Tabs">'+[['export','Εξαγωγή','exp'],['stock','Αποθήκη','mat'],['count','Απογραφή','cnt']].map(([k,l,i])=>`<button type="button" class="b232Tab${mt.tab===k&&!(k==='export'&&mt.countNew)?' on':''}" data-t="${k}"><span class="b232ti">${IC[i]}</span><span>${l}</span></button>`).join('')+'</div>';
@@ -5233,4 +5263,58 @@ html body.b194Big #app #loadList .b6Card .b244V{flex-wrap:wrap!important}
   (window.requestIdleCallback||function(f){setTimeout(f,1500)})(function(){try{frameDoc()}catch(e){}});
 })();
 </script>
+<style id="b279aCss">
+/* B279 · πάνω μπάρα: Αναίρεση/Επανάληψη, SERVER και ανανέωση = λευκά 3D κουμπιά όπως το «ΠΙΣΩ» */
+html body .topDark .b84Btn:not(#_a){border:1px solid #D6D0C3!important;border-bottom:2px solid #D6D0C3!important;border-radius:9px!important;background:linear-gradient(#FFFFFF,#F8F6F9)!important;color:#14222B!important;box-shadow:0 1px 2px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.7)!important;opacity:1!important}
+html body .topDark .b84Btn:disabled:not(#_a){background:#657A8A!important;border-color:#657A8A!important;color:#9FB0BC!important;box-shadow:none!important}
+html body .topDark .b84Btn:not(:disabled):active:not(#_a){transform:translateY(1px);border-bottom-width:1px!important;box-shadow:inset 0 2px 3px rgba(0,0,0,.28)!important}
+html body .topDark .b84Btn>svg{display:block;flex:none}
+html body .topDark #net:not(#_a):not(#_b),html body .topDark #refreshBtn:not(#_a):not(#_b){background:linear-gradient(#FFFFFF,#F8F6F9)!important;color:#14222B!important;border:1px solid #D6D0C3!important;border-bottom:2px solid #D6D0C3!important;box-shadow:0 1px 2px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.7)!important}
+html body .topDark #net:not(#_a):not(#_b) :is(span,b){color:#14222B!important}
+html body .topDark #refreshBtn:not(#_a):not(#_b){border-radius:50%!important;padding:0!important;margin:0!important;box-sizing:border-box!important}
+html body .topDark :is(#net,#refreshBtn):active:not(#_a):not(#_b){transform:translateY(1px);border-bottom-width:1px!important;box-shadow:inset 0 2px 3px rgba(0,0,0,.28)!important}
+</style>
+<style id="b279bCss">
+/* B279 · Παραλαβές: σημερινή ημέρα με σκούρο περίγραμμα· μπάρα προόδου πιο μέσα με το ποσοστό δεξιά της */
+html body #app:not(#z1):not(#z2) #b6Strip button.td:not(.sel):not(#_a){border:2px solid #14181C!important}
+html body #app #loadList .b6Card .b279R{display:flex;align-items:center;gap:clamp(4px,1vw,8px);margin:2px clamp(3px,1.5vw,12px) 0;min-width:0}
+html body #app #loadList .b6Card .b279R .b6Bar{flex:1 1 0;min-width:0;margin:0!important}
+html body #app #loadList .b6Card .b279P{flex:none;min-width:2.7em;text-align:right;font-weight:700;color:#1A1B20;white-space:nowrap;line-height:1;font-size:clamp(10px,2.8vw,14px)}
+</style>
+<style id="b279dCss">
+/* B279 · Παραγωγή: επικεφαλίδα συνόλου ημέρας μεγαλύτερη, κιλά σε μία κάθετη γραμμή πριν από το «›» */
+html body #app #p45 .p45card>h4:has(>.b279K):not(#z1):not(#z2){font-size:clamp(17px,2.9vw,23px);align-items:center;gap:8px}
+html body #app #p45 .p45card>h4>.b279D{font-style:normal;min-width:0}
+html body #app #p45 .p45card>h4>.b279K{padding-right:0}
+html body #app #p45 .p45card:has(>h4>.b279K) :is(.b279K,.p45it>span){display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex:none}
+html body #app #p45 .p45card:has(>h4>.b279K) .p45it{padding-right:12px}
+html body #app #p45 .p45card:has(>h4>.b279K) .cv{flex:none;width:14px}
+</style>
+<script id="b279bJs">
+/* B279 · Παραλαβές: σύρσιμο της σειράς ημερών πέρα από την αρχή/το τέλος της = προηγούμενος/επόμενος μήνας */
+(function(){
+  let g=null;
+  const X=e=>(e.changedTouches&&e.changedTouches[0]||e.touches&&e.touches[0]||e).clientX;
+  document.addEventListener('touchstart',e=>{const s=e.target.closest&&e.target.closest('#b6Strip');g=s?{s,dir:0,ex:0,x:X(e)}:null},{passive:true,capture:true});
+  document.addEventListener('touchmove',e=>{if(!g)return;const s=g.s,x=X(e),max=s.scrollWidth-s.clientWidth,d=s.scrollLeft<=1?-1:s.scrollLeft>=max-1?1:0;
+    if(d!==g.dir){g.dir=d;g.ex=x}g.x=x},{passive:true,capture:true});
+  document.addEventListener('touchend',e=>{const q=g;g=null;if(!q||!q.dir)return;const x=X(e),pull=q.dir<0?x-q.ex:q.ex-x;if(pull<45)return;
+    const b=document.querySelector('#loadList .b6Mon [data-mon="'+q.dir+'"]');if(b)b.click()},{passive:true,capture:true});
+  document.addEventListener('touchcancel',()=>{g=null},{passive:true,capture:true});
+})();
+</script>
+<style id="b279cCss">
+/* B279 · Νέα καταχώρηση: αριθμός κατηγορίας ως ετικέτα πετρόλ (κουμπί + τίτλος), 20px κάτω από την πορτοκαλί γραμμή, κουμπί «Προς αποθήκευση» */
+html body #p42Mat .p39b.b279G:not(#_a){position:relative;overflow:hidden;padding-top:1.3em!important;padding-bottom:3px!important}
+html body #p42Mat .p39b.b279G .b279N{position:absolute;left:0;top:0;background:#1D6F7A;color:#fff;font-style:normal;font-weight:700;font-size:.8em;line-height:1.2;padding:1px 9px 2px;border-radius:0 0 7px 0}
+html body #p42Mat .p39tt b#p42t:not(#_a){display:flex!important;align-items:center;gap:9px;min-width:0;line-height:1.12}
+html body #p42Mat #p42t .b279Tag+span{white-space:normal}
+html body #p42Mat #p42t .b279Tag{flex:none;background:#1D6F7A;color:#fff;font-size:.86em;line-height:1.2;padding:3px 11px;border-radius:5px}
+html body #p42Mat #p42t .b279Tag+span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+html body #p42Mat #p42bd.wide>.p42it:not(#_a){margin-top:12px}
+html body #p42Mat .p39b.b279S:not(#_a){background:linear-gradient(#FBF3DF,#F5E8C6)!important;border-color:#E3C98A!important;border-bottom-color:#D3B66F!important;padding-top:2px!important;padding-bottom:2px!important}
+html body #p42Mat .p39b.b279S>span:not(#_a){position:relative;display:block;text-align:center;flex:0 0 auto!important;width:100%;min-width:0;height:auto!important;align-self:center!important;margin:auto 0}
+html body #p42Mat .p39b.b279S>span::before{content:"";display:block;height:.8em}
+html body #p42Mat .p39b.b279S>span::after{content:"Προς αποθήκευση";display:block;white-space:nowrap;font-size:.7em;font-weight:400;line-height:1.15;color:#7A6730}
+</style>
 </body></html>
