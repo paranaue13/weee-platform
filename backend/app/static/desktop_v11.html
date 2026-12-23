@@ -10747,6 +10747,7 @@ ${pcsOk?`<div class="sfPf b242P"><div class="sfFl">Τεμάχια</div><span cla
     if(prev){if(S.subSel)S.subSel[prev]=null;S.editing[prev]=null;S.rm[prev]=null;S.rt[prev]=null;S.bulk[prev]=false;S.bulkMed[prev]=false}
     S.sel=cid;S.open[cid]=true;msg('');defBulk(cid);prefillLast(cid);
     document.querySelectorAll('#sfList tr.sfCat.sel').forEach(r=>r.classList.remove('sel'));
+    document.querySelectorAll('#sfList tr.sfSubR.sel').forEach(r=>{if(r.dataset.c!==cid)r.classList.remove('sel')});   /* B273: η υποκατηγορία της προηγούμενης κατηγορίας δεν μένει χρωματισμένη */
     let r=document.querySelector(`#sfList tr.sfCat[data-c="${cid}"]`);
     if(r){r.classList.add('sel');try{r.scrollIntoView({block:'nearest'})}catch(_){}}else{let c=C.rows.find(x=>x.id===cid);if(c&&visible(c))redoGroup(cid,false)}
     renderPanel(cid,false);
