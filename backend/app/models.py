@@ -594,6 +594,7 @@ class SortingSession(Base, TimestampMixin):
     check_special: Mapped[bool] = mapped_column(Boolean, default=False)
     check_kday: Mapped[bool] = mapped_column(Boolean, default=False)
     check_non_integer: Mapped[bool] = mapped_column(Boolean, default=False)
+    check_foreign: Mapped[bool|None] = mapped_column(Boolean, nullable=True)
 
 class SortingEntry(Base, TimestampMixin):
     __tablename__ = "sorting_entries"

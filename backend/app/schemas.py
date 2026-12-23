@@ -474,6 +474,7 @@ class SortingMetaUpdate(BaseModel):
     check_special: bool = False
     check_kday: bool = False
     check_non_integer: bool = False
+    check_foreign: bool|None = None
 
 class SortingAdjustmentCreate(BaseModel):
     new_weight: Decimal

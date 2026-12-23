@@ -105,7 +105,7 @@ async def lifespan(app: FastAPI):
                 conn.execute(text("ALTER TABLE sorting_entries ADD COLUMN weigh_mode VARCHAR(1)"))
         if "sorting_sessions" in tables:
             sort_cols={c["name"] for c in inspect(engine).get_columns("sorting_sessions")}
-            for col,sqltype in [("foreign_materials","VARCHAR(200)"),("foreign_weight","NUMERIC(14,3)"),("special_waste","VARCHAR(200)"),("special_waste_weight","NUMERIC(14,3)"),("load_pure","BOOLEAN DEFAULT 0"),("check_special","BOOLEAN DEFAULT 0"),("check_kday","BOOLEAN DEFAULT 0"),("check_non_integer","BOOLEAN DEFAULT 0")]:
+            for col,sqltype in [("foreign_materials","VARCHAR(200)"),("foreign_weight","NUMERIC(14,3)"),("special_waste","VARCHAR(200)"),("special_waste_weight","NUMERIC(14,3)"),("load_pure","BOOLEAN DEFAULT 0"),("check_special","BOOLEAN DEFAULT 0"),("check_kday","BOOLEAN DEFAULT 0"),("check_non_integer","BOOLEAN DEFAULT 0"),("check_foreign","BOOLEAN")]:
                 if col not in sort_cols:
                     conn.execute(text(f"ALTER TABLE sorting_sessions ADD COLUMN {col} {sqltype}"))
         if "inbound_trips" in tables:
@@ -3561,7 +3561,7 @@ def sorting_detail(load_id:str, db:Session=Depends(get_db), user=Depends(require
     return {'cancelled_at':trip.cancelled_at.isoformat() if trip.cancelled_at else None,'cancel_reason':trip.cancel_reason,'load_id':load.id,'receipt_id':trip.id,'status':(ses.status if ses else load.status),'correction':bool(ses.correction) if ses else False,'receipt_number':trip.receipt_number,'receipt_type':trip.receipt_type,'receipt_date':trip.receipt_date.isoformat(),
       'supplier':(sup.trade_name or sup.legal_name) if sup else '', 'carrier':((carrier.trade_name or carrier.legal_name) if carrier else ''), 'order_number':load.order_number,'net_weight':float(load.net_weight or 0),
       'sorting_weight':sum((r['approved_weight'] if r['approved_weight'] is not None else r['raw_weight']) for r in rows),'entries':rows,
-      'dpp_number':load.dpp_number,'foreign_materials':(ses.foreign_materials if ses else None),'foreign_weight':(float(ses.foreign_weight) if ses and ses.foreign_weight is not None else 0),
+      'dpp_number':load.dpp_number,'check_foreign':(ses.check_foreign if ses else None),'foreign_materials':(ses.foreign_materials if ses else None),'foreign_weight':(float(ses.foreign_weight) if ses and ses.foreign_weight is not None else 0),
       'special_waste':(ses.special_waste if ses else None),'special_waste_weight':(float(ses.special_waste_weight) if ses and ses.special_waste_weight is not None else 0),'load_pure':bool(ses.load_pure) if ses else False,'check_special':bool(ses.check_special) if ses else False,'check_kday':bool(ses.check_kday) if ses else False,'check_non_integer':bool(ses.check_non_integer) if ses else False,
       'photos':[{'id':p.id,'filename':p.filename,'category':p.category,'created_at':p.created_at.isoformat()} for p in photos],
       'history':[{'action':a.action,'reason':a.reason,'created_at':a.created_at.isoformat()} for a in audits if a.entity_id in ({ses.id} if ses else set()) | {e.id for e in entries}]}
@@ -3873,8 +3873,12 @@ def sorting_metadata(load_id:str, data:schemas.SortingMetaUpdate, db:Session=Dep
         _nonneg(v,'Καθαρό βάρος ξένων υλικών' if field=='foreign_weight' else 'Καθαρό βάρος αποβλήτων ειδικής διαχείρισης')
         if v is not None and Decimal(v)!=Decimal(v).to_integral_value():
             raise HTTPException(422,'Τα βάρη καταχωρούνται σε ακέραια kg')
+    old_fw=float(ses.foreign_weight or 0)
     ses.foreign_materials=(data.foreign_materials or '').strip() or None
     ses.foreign_weight=data.foreign_weight or 0
+    # «Ξένα υλικά»: χειροκίνητη επιλογή όταν στέλνεται· αλλιώς (π.χ. Android) γυρνά σε αυτόματο όταν αλλάζει το βάρος
+    if 'check_foreign' in data.model_fields_set: ses.check_foreign=data.check_foreign
+    elif float(data.foreign_weight or 0)!=old_fw: ses.check_foreign=None
     ses.special_waste=(data.special_waste or '').strip() or None
     ses.special_waste_weight=data.special_waste_weight or 0
     ses.load_pure=bool(data.load_pure); ses.check_special=bool(data.check_special); ses.check_kday=bool(data.check_kday); ses.check_non_integer=bool(data.check_non_integer)
