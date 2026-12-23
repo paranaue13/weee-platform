@@ -10573,9 +10573,8 @@ ${pcsOk?`<div class="sfPf b242P"><div class="sfFl">Τεμάχια</div><span cla
     if(!S.rm[cid]&&!S.bulk[cid]&&!S.bulkMed[cid]&&!S.rt[cid]){let d=defType(cid);if(d)S.rt[cid]=d}
     P.innerHTML=`<div class="sfFormBox"><div class="sfFt">${esc2(formTitle(cid))}</div>${newRowHtml(c)}</div><div class="sfEnts" id="sfEnts">${entsHtml(cid)}</div>`;
     syncClose(P.querySelector('.sfNr'));sfAlign();sfColLines();
-    try{if(P._for!==cid){P._for=cid;      /* νέα επιλογή: η γραμμή της κατηγορίας ανεβαίνει ακριβώς κάτω από την επικεφαλίδα· αν η λίστα είναι μεγάλη, κυλά μέσα στον πίνακα */
-      let L=$('sfList'),row=L&&L.querySelector(`tr.sfCat[data-c="${cid}"]`),th=L&&L.querySelector('thead');
-      if(L&&row){let d=row.getBoundingClientRect().top-L.getBoundingClientRect().top-(th?th.getBoundingClientRect().height:0);if(Math.abs(d)>1)L.scrollTop+=d}}}catch(e){}
+    try{if(P._for!==cid){P._for=cid;      /* νέα επιλογή: κύλιση μόνο όσο χρειάζεται για να φαίνεται ολόκληρη (γραμμή + φόρμα) */
+      sfReveal(cid)}}catch(e){}
   }
   // εμφάνιση πάνελ: επιλεγμένο μέσο, «Γεμάτο», πράσινο πλαίσιο και σφάλμα κάτω από αυτό (μόνο προβολή· οι υπολογισμοί μένουν όπως ήταν)
   /* είδος μέσου από το όνομα του τύπου στα Μητρώα (Καλάθι Μεγάλο/μικρό/Infocycle → «Καλάθι», Σάκος 1kg → «Σάκος», Πλαστικό Κουτί → «Πλαστικό κουτί»)· γένος: -ος αρσενικό, -α/-η θηλυκό, αλλιώς ουδέτερο */
@@ -10750,8 +10749,20 @@ ${pcsOk?`<div class="sfPf b242P"><div class="sfFl">Τεμάχια</div><span cla
     document.querySelectorAll('#sfList tr.sfSubR.sel').forEach(r=>{if(r.dataset.c!==cid)r.classList.remove('sel')});   /* B273: η υποκατηγορία της προηγούμενης κατηγορίας δεν μένει χρωματισμένη */
     let r=document.querySelector(`#sfList tr.sfCat[data-c="${cid}"]`);
     if(r){r.classList.add('sel');try{r.scrollIntoView({block:'nearest'})}catch(_){}}else{let c=C.rows.find(x=>x.id===cid);if(c&&visible(c))redoGroup(cid,false)}
-    renderPanel(cid,false);
+    renderPanel(cid,false);sfReveal(cid);requestAnimationFrame(()=>{sfReveal(cid);requestAnimationFrame(()=>sfReveal(cid))});
   }
+  /* B274: η επιλεγμένη κατηγορία (γραμμή + υποκατηγορίες + φόρμα καταχώρησης) φαίνεται πάντα ΟΛΟΚΛΗΡΗ· η λίστα κυλά μόνο όσο χρειάζεται (πριν: όταν έκλεινε η φόρμα της προηγούμενης κατηγορίας, η νέα επιλογή ανέβαινε έξω από το ορατό μέρος) */
+  function sfReveal(cid){try{
+    const cb=document.querySelector(`#sfList tbody.sfBd[data-c="${cid}"]`);if(!cb)return;
+    const nx=cb.nextElementSibling,ex=nx&&nx.classList.contains('sfExpB')?nx:null,t=$('sfTable');let first=true;
+    for(let sc=cb.parentElement;sc&&sc!==document.body;sc=sc.parentElement){
+      const o=getComputedStyle(sc).overflowY;if(!((o==='auto'||o==='scroll')&&sc.scrollHeight>sc.clientHeight+1))continue;
+      const R=sc.getBoundingClientRect();let vTop=R.top+sc.clientTop;const vBot=vTop+sc.clientHeight;
+      if(first&&t&&t.tHead&&t.tHead.rows[0]&&getComputedStyle(t.tHead.rows[0].cells[0]).position==='sticky')vTop=Math.max(vTop,t.tHead.rows[t.tHead.rows.length-1].cells[0].getBoundingClientRect().bottom);
+      first=false;
+      const a=cb.getBoundingClientRect().top,b=(ex||cb).getBoundingClientRect().bottom;
+      if(a<vTop)sc.scrollTop-=Math.ceil(vTop-a);else if(b>vBot)sc.scrollTop+=Math.ceil(Math.min(b-vBot,a-vTop));
+    }}catch(e){}}
   // ενημέρωση απόβαρου + υπολογισμός μεικτό ↔ καθαρό (γράφει ο χρήστης το ένα, το άλλο υπολογίζεται και φαίνεται «auto»)
   function calc(row,src){
     let cid=row.dataset.c,b=baseKg(cid),G=row.querySelector('.sfGr'),K=row.querySelector('.sfK'),aG=row.querySelector('[data-for=G]'),aK=row.querySelector('[data-for=K]');
@@ -11187,7 +11198,7 @@ ${pcsOk?`<div class="sfPf b242P"><div class="sfFl">Τεμάχια</div><span cla
       if(d=e.target.closest('.sfAdd')){let row=d.closest('.sfNr');if(!row)return;commit(row,true).then(ok=>{if(!ok){let f=row.querySelector('.sfGr');f&&f.focus()}});return}
       if(d=e.target.closest('.sfSegB')){let row=d.closest('.sfNr');if(!row)return;DD.input=row.querySelector('.sfT');if(d.dataset.t==='BULK')pickBulk(false);else selectType(d.dataset.t);return}
       if(d=e.target.closest('.sfFull')){let row=d.closest('.sfNr'),cl=row&&row.querySelector('.sfCl');if(cl&&!cl.disabled){cl.checked=!cl.checked;syncPanel(row)}return}
-      if(d=e.target.closest('tr.sfSubR')){let pc=d.dataset.c,sid=d.dataset.sub;(async()=>{if(S.sel!==pc)await selectCat(pc);S.subSel[pc]=sid;redoGroup(pc,false,false)})();return}
+      if(d=e.target.closest('tr.sfSubR')){let pc=d.dataset.c,sid=d.dataset.sub;(async()=>{if(S.sel!==pc)await selectCat(pc);S.subSel[pc]=sid;redoGroup(pc,false,false);sfReveal(pc)})();return}
       if(d=e.target.closest('tr.sfCat')){let pc=d.dataset.c;if(S.sel===pc&&S.subSel&&S.subSel[pc]){S.subSel[pc]=null;redoGroup(pc,false,false);return}selectCat(pc);return}
     });
     L.addEventListener('keydown',e=>{
