@@ -17862,4 +17862,14 @@ html body #refresh:active:not(:disabled){transform:translateY(1px)!important}
 /* B271: Υλικά › Πρέσα — ο πίνακας ξεκινά στο ίδιο ύψος με τις άλλες καρτέλες (η περίοδος φαίνεται ήδη πάνω δεξιά· η δεύτερη ετικέτα έσπρωχνε τον πίνακα 23px κάτω όταν φόρτωνε) */
 html body #readyPressPeriodLabel{display:none!important}
 </style>
+<style id="b272Css">
+/* B272: τα κουμπιά ενεργειών σε ΟΛΑ τα παράθυρα/διαλόγους έχουν το ίδιο «ήπιο 3D» με τα κουμπιά των σελίδων (B40) — μόνο σκιά και κάτω γραμμή· μέγεθος, θέση, χρώματα και κείμενα όπως ήταν.
+   (ο παλιός κανόνας popupTheme «.floatPanelActions>.btn{box-shadow:none}» τα άφηνε επίπεδα) */
+html body :is(#floatingEditor,#receiptForm,#sortingDetail,#stockModal,.repPop,.drpPop,.floatPanel,.cxOverlay,.lmOverlay,.prepAskBack) :is(.btn:not(.alt):not(.warn):not(.danger):not(.good):not(.review),.btn.alt.ok):not(#_a):not(#_b){box-shadow:var(--b40-d)!important}
+html body :is(#floatingEditor,#receiptForm,#sortingDetail,#stockModal,.repPop,.drpPop,.floatPanel,.cxOverlay,.lmOverlay,.prepAskBack) :is(.btn.alt:not(.ok),.btn.review,.spAdd,.spFolder,.ldFolder):not(#_a):not(#_b){box-shadow:var(--b40-l)!important}
+html body :is(#floatingEditor,#receiptForm,#sortingDetail,#stockModal,.repPop,.drpPop,.floatPanel,.cxOverlay,.lmOverlay,.prepAskBack) .btn.warn:not(#_a):not(#_b){box-shadow:0 1px 1px rgba(20,34,43,.08),inset 0 1px 0 rgba(255,255,255,.6),inset 0 -1px 0 #D3AD6C!important}
+html body :is(#floatingEditor,#receiptForm,#sortingDetail,#stockModal,.repPop,.drpPop,.floatPanel,.cxOverlay,.lmOverlay,.prepAskBack) .btn.danger:not(#_a):not(#_b){box-shadow:0 1px 1px rgba(20,34,43,.08),inset 0 1px 0 rgba(255,255,255,.6),inset 0 -1px 0 #E0B4AE!important}
+html body :is(#floatingEditor,#receiptForm,#sortingDetail,#stockModal,.repPop,.drpPop,.floatPanel,.cxOverlay,.lmOverlay,.prepAskBack) .btn.good:not(#_a):not(#_b){box-shadow:0 1px 1px rgba(20,34,43,.08),inset 0 1px 0 rgba(255,255,255,.6),inset 0 -1px 0 #A4C8B3!important}
+html body :is(#floatingEditor,#receiptForm,#sortingDetail,#stockModal,.repPop,.drpPop,.floatPanel,.cxOverlay,.lmOverlay,.prepAskBack) :is(.btn,.spAdd,.spFolder,.ldFolder):active:not(:disabled):not(#_a):not(#_b){transform:translateY(1px)!important}
+</style>
 </body></html>
