@@ -2760,6 +2760,7 @@ body[data-theme="dark"] #weee .stockTable tbody tr.weeeCatTot td{background:#223
 <label>Οδηγός<input id="pfDriver" list="pfDrivers" autocomplete="off"><datalist id="pfDrivers"></datalist></label>
 <label>Σκοπός φόρτωσης<select id="pfPurpose"></select></label>
 <label>Όρος πληρωμής<select id="pfPay"><option value="002">Πίστωση 5 ημερών</option><option value="001">Πίστωση 30 ημερών</option></select></label>
+<div id="pfOrds" class="hidden"></div>
 <label class="dvSpan3">Παρατηρήσεις<textarea id="pfNotes" placeholder="προαιρετικά" rows="2"></textarea></label>
 <label class="dvChk"><input type="checkbox" id="pfPieces"><span>Αναγραφή τεμαχίων</span></label>
 </div>
@@ -3084,6 +3085,7 @@ async function loadElectrocycle(){
    let todayStatus=(targetDay===todayIso)?st:todayPayload.status;
    let onlySender=allToday.filter(o=>EC_HIDDEN_SENDER.test(o.sender||''));
    $('loadingEcRows').innerHTML=onlySender.map(ecRow).join('')||'<tr><td colspan="6" class="muted">Καμία εντολή σήμερα.</td></tr>';
+   window.__loadingEcOrders=onlySender;   /* B280: οι σημερινές εντολές, για αυτόματη προσθήκη όσων έχουν ίδιο παραλήπτη */
    $('loadingEcRows').querySelectorAll('.ecRow').forEach(tr=>tr.onclick=(e)=>openEcOrderMenu(onlySender[Number(tr.dataset.i)],e,'loading'));
    ecCardVisible('loadingEcCard',todayStatus,onlySender.length,todayPayload.server_now||d.server_now);
    if($('loadingEcStatus'))$('loadingEcStatus').textContent=todayStatus&&todayStatus.last_success_at?'Ενημερώθηκε '+new Date(todayStatus.last_success_at).toLocaleString('el-GR'):'';
@@ -7185,7 +7187,7 @@ function openDateRangePicker(fromISO,toISO,onApply){
 }
 function actionButtons(saveId,delId=null,dangerId=null,dangerLabel='Οριστική Διαγραφή'){return `<div class="floatPanelActions"><button class="btn" id="${saveId}">Αποθήκευση</button>${delId?`<button class="btn warn" id="${delId}">Διαγραφή / Μη ενεργό</button>`:''}${dangerId?`<button class="btn danger" id="${dangerId}">${esc(dangerLabel)}</button>`:''}</div>`}
 function searchFilter(rows,q,textFn){q=(q||'').trim().sn();if(!q)return rows;return rows.filter(x=>textFn(x).sn().includes(q))}
-async function editOrgPopup(role,kind,obj=null,onSaved=null,prefillName=null){openFloat(obj?'Επεξεργασία':'Νέα εγγραφή',`<div class="formgrid">${field('Επωνυμία','fpLegal',obj?.legal_name||prefillName||'')}${field('Διακριτικός τίτλος','fpTrade',obj?.trade_name||'')}${field('ΑΦΜ','fpTax',obj?.tax_id||'')}${field('Email','fpEmail',obj?.email||'','email')}${field('Τηλέφωνο','fpPhone',obj?.phone||'')}${['CARRIER','CLIENT','PARTNER'].includes(role)?field('Άδεια','fpPermit',obj?.permit_number||'')+field('ΑΔΑ άδειας','fpAda',obj?.permit_ada||''):''}${role==='SUPPLIER'?`<label>Κατηγορία προμηθευτή<select id="fpKind"><option value="COMPANY" ${obj?.supplier_kind!=='SCRAP_DEALER'?'selected':''}>Εταιρεία / Δήμος</option><option value="SCRAP_DEALER" ${obj?.supplier_kind==='SCRAP_DEALER'?'selected':''}>Scrap dealer</option></select></label><label>Προμηθευτής παραλαβής από ζωντανή ροή<select id="fpSource"><option value="SENDER" ${obj?.supplier_source!=='PICKUP_POINT'?'selected':''}>Ο αποστολέας</option><option value="PICKUP_POINT" ${obj?.supplier_source==='PICKUP_POINT'?'selected':''}>Το σημείο παραλαβής (διαμεσολαβητής)</option></select></label>`:''}</div>${actionButtons('fpSave',obj?'fpDelete':null,obj?'fpPurge':null)}`);$('fpSave').onclick=async()=>{let data={legal_name:$('fpLegal').value.trim(),trade_name:$('fpTrade').value.trim()||null,tax_id:$('fpTax').value.trim()||null,email:$('fpEmail').value.trim()||null,phone:$('fpPhone').value.trim()||null,roles:[role]};if($('fpPermit')){data.permit_number=$('fpPermit').value.trim()||null;data.permit_ada=$('fpAda').value.trim()||null}if($('fpKind'))data.supplier_kind=$('fpKind').value;if($('fpSource'))data.supplier_source=$('fpSource').value;if(!data.legal_name)return alert('Συμπλήρωσε επωνυμία');let saved=await api(obj?'/master/organizations/'+obj.id:'/master/organizations',{method:obj?'PUT':'POST',body:JSON.stringify(data)});$('floatingEditor').classList.add('hidden');await preload();if($('master')&&!$('master').classList.contains('hidden'))await loadMaster();if(typeof onSaved==='function')await onSaved(saved)};if(obj){$('fpDelete').textContent=obj.active?'Μη ενεργό':'Ενεργοποίηση';$('fpDelete').onclick=async()=>{await api(obj.active?'/master/organizations/'+obj.id:'/master/organizations/'+obj.id+'/activate',{method:obj.active?'DELETE':'POST'});$('floatingEditor').classList.add('hidden');await preload();await loadMaster()};$('fpPurge').onclick=async()=>{if(!await uiConfirm('Οριστική διαγραφή εγγραφής;'))return;try{await api('/master/organizations/'+obj.id+'/purge',{method:'DELETE'});$('floatingEditor').classList.add('hidden');await preload();await loadMaster()}catch(e){alert(e.message)}}}}
+async function editOrgPopup(role,kind,obj=null,onSaved=null,prefillName=null){openFloat(obj?'Επεξεργασία':'Νέα εγγραφή',`<div class="formgrid">${field('Επωνυμία','fpLegal',obj?.legal_name||prefillName||'')}${field('Διακριτικός τίτλος','fpTrade',obj?.trade_name||'')}${field('ΑΦΜ','fpTax',obj?.tax_id||'')}${role==='CLIENT'?field('Δ.Ο.Υ.','fpTaxOffice',obj?.tax_office||''):''}${field('Email','fpEmail',obj?.email||'','email')}${field('Τηλέφωνο','fpPhone',obj?.phone||'')}${['CARRIER','CLIENT','PARTNER'].includes(role)?field('Άδεια','fpPermit',obj?.permit_number||'')+field('ΑΔΑ άδειας','fpAda',obj?.permit_ada||''):''}${role==='SUPPLIER'?`<label>Κατηγορία προμηθευτή<select id="fpKind"><option value="COMPANY" ${obj?.supplier_kind!=='SCRAP_DEALER'?'selected':''}>Εταιρεία / Δήμος</option><option value="SCRAP_DEALER" ${obj?.supplier_kind==='SCRAP_DEALER'?'selected':''}>Scrap dealer</option></select></label><label>Προμηθευτής παραλαβής από ζωντανή ροή<select id="fpSource"><option value="SENDER" ${obj?.supplier_source!=='PICKUP_POINT'?'selected':''}>Ο αποστολέας</option><option value="PICKUP_POINT" ${obj?.supplier_source==='PICKUP_POINT'?'selected':''}>Το σημείο παραλαβής (διαμεσολαβητής)</option></select></label>`:''}</div>${actionButtons('fpSave',obj?'fpDelete':null,obj?'fpPurge':null)}`);$('fpSave').onclick=async()=>{let data={legal_name:$('fpLegal').value.trim(),trade_name:$('fpTrade').value.trim()||null,tax_id:$('fpTax').value.trim()||null,email:$('fpEmail').value.trim()||null,phone:$('fpPhone').value.trim()||null,roles:[role]};if($('fpPermit')){data.permit_number=$('fpPermit').value.trim()||null;data.permit_ada=$('fpAda').value.trim()||null}if($('fpTaxOffice'))data.tax_office=$('fpTaxOffice').value.trim()||null;if($('fpKind'))data.supplier_kind=$('fpKind').value;if($('fpSource'))data.supplier_source=$('fpSource').value;if(!data.legal_name)return alert('Συμπλήρωσε επωνυμία');let saved=await api(obj?'/master/organizations/'+obj.id:'/master/organizations',{method:obj?'PUT':'POST',body:JSON.stringify(data)});$('floatingEditor').classList.add('hidden');await preload();if($('master')&&!$('master').classList.contains('hidden'))await loadMaster();if(typeof onSaved==='function')await onSaved(saved)};if(obj){$('fpDelete').textContent=obj.active?'Μη ενεργό':'Ενεργοποίηση';$('fpDelete').onclick=async()=>{await api(obj.active?'/master/organizations/'+obj.id:'/master/organizations/'+obj.id+'/activate',{method:obj.active?'DELETE':'POST'});$('floatingEditor').classList.add('hidden');await preload();await loadMaster()};$('fpPurge').onclick=async()=>{if(!await uiConfirm('Οριστική διαγραφή εγγραφής;'))return;try{await api('/master/organizations/'+obj.id+'/purge',{method:'DELETE'});$('floatingEditor').classList.add('hidden');await preload();await loadMaster()}catch(e){alert(e.message)}}}}
 async function renderOrgRole(role,kind,rowId){let a=await api('/master/organizations?role='+role+'&include_inactive=true');masterCache[rowId]=a;let inp=$(kind+'Search');let render=()=>{let rows=searchFilter(a,inp?.value||'',x=>[x.legal_name,x.trade_name,x.tax_id,x.phone].filter(Boolean).join(' '));$(rowId).innerHTML=rows.map(x=>`<div class="masterResult masterItem ${x.active?'':'inactiveMaster'}" data-id="${x.id}"><b>${esc(x.trade_name||x.legal_name)}</b> · ${esc(x.tax_id||'')} · <span class="pill ${x.active?'green':'inactiveBadge'}">${x.active?'Ενεργός':'Μη ενεργός'}</span></div>`).join('')||'<div class="muted">Δεν υπάρχουν αποτελέσματα.</div>';document.querySelectorAll(`#${rowId} .masterItem`).forEach(el=>el.onclick=()=>editOrgPopup(role,kind,a.find(x=>x.id===el.dataset.id)))};if(inp&&!inp.dataset.bound){inp.dataset.bound='1';inp.addEventListener('input',render)};render()}
 async function loadMaster(){let tab=currentMasterTab,sy=window.scrollY;await preload();await Promise.all([renderOrgRole('SUPPLIER','supplier','supplierRows'),renderOrgRole('CARRIER','carrier','carrierRows'),renderOrgRole('PARTNER','partner','partnerRows'),loadMasterContainers(),loadMasterMedia(),loadWeeeNames(),loadMasterMaterials(),loadMasterDepartments()]);masterTab(currentMasterTab);requestAnimationFrame(()=>window.scrollTo(0,sy))}
 [['supplierCreate','SUPPLIER','supplier'],['carrierCreate','CARRIER','carrier'],['partnerCreate','PARTNER','partner']].forEach(([id,r,k])=>$(id).onclick=()=>editOrgPopup(r,k));
@@ -10049,6 +10051,24 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
     return [...m].map(([l,n])=>n+' × '+l).join(', ');
   }
   const PCS_RE=/(?:^|\n)[ \t]*\d+ × [^\n]*$/;
+  /* B280 · Ενδοδιακίνηση από εντολή: γραμμή ανά εντολή (Αρ. εντολής · Αρ. σφραγίδας · Αρ. κάδου) και αυτόματο κείμενο στις Παρατηρήσεις.
+     Το κείμενο είναι η μόνη αποθήκευση: στο ξανάνοιγμα οι γραμμές διαβάζονται πίσω από αυτό. */
+  const ORD_RE=/^ΠΑΡΑΛΗΠΤΗΣ: [^\n]*?ΑΡ\.ΕΝΤΟΛΗΣ: [^\n]*(?:\n|$)/;
+  P.ords=[];P.rinfo={};
+  function ordsParse(t){const m=(t||'').match(ORD_RE),out=[];if(!m)return out;const re=/ΑΡ\.ΕΝΤΟΛΗΣ: (.*?)\. ΑΡ\.ΣΦΡΑΓΙΔΑΣ: (.*?)\. ΑΡ\.ΚΑΔΟΥ: (.*?)\.(?= & ΑΡ\.ΕΝΤΟΛΗΣ: |\s*$)/g;let x;while((x=re.exec(m[0])))out.push({no:x[1],seal:x[2],bin:x[3]});return out}
+  async function ordsInfo(id){if(!id)return null;if(P.rinfo[id])return P.rinfo[id];try{P.rinfo[id]=await api('/loading/recipient-info/'+id)}catch(e){return null}return P.rinfo[id]}
+  function ordsText(r){const cu=P.clients&&P.clients.find(o=>o.id===$('pfCustomer').value),v=x=>String(x==null?'':x).trim();
+    return 'ΠΑΡΑΛΗΠΤΗΣ: '+v((r&&r.name)||(cu&&cu.legal_name))+', ΑΦΜ: '+v(r&&r.tax_id)+', Δ.Ο.Υ.: '+v(r&&r.tax_office)+', ΕΔΡΑ: '+v(r&&r.seat)+'   -  '+P.ords.map(o=>'ΑΡ.ΕΝΤΟΛΗΣ: '+v(o.no)+'. ΑΡ.ΣΦΡΑΓΙΔΑΣ: '+v(o.seal)+'. ΑΡ.ΚΑΔΟΥ: '+v(o.bin)+'.').join(' & ')}
+  let ordSeq=0;
+  async function ordsApply(){const n=$('pfNotes'),on=isIntra()&&P.ords.length>0,seq=++ordSeq;let r=null;
+    if(on){r=await ordsInfo($('pfCustomer').value);if(seq!==ordSeq)return}
+    const rest=(n.value||'').replace(ORD_RE,''),v=on?ordsText(r)+(rest?'\n'+rest:''):rest;
+    if(n.value!==v)n.value=v}
+  function ordsRender(){const box=$('pfOrds');if(!box)return;const on=isIntra()&&P.ords.length>0,dis=$('pfDate')&&$('pfDate').disabled?' disabled':'';box.classList.toggle('hidden',!on);
+    box.innerHTML=on?P.ords.map((o,i)=>`<label>Αρ. εντολής<input value="${escH(o.no)}" readonly tabindex="-1"${dis}></label><label>Αρ. σφραγίδας<input data-ordf="seal" data-i="${i}" value="${escH(o.seal||'')}" autocomplete="off"${dis}></label><label>Αρ. κάδου<input data-ordf="bin" data-i="${i}" value="${escH(o.bin||'')}" autocomplete="off"${dis}></label><button type="button" class="pfOrdX" data-ordx="${i}" title="Αφαίρεση εντολής" aria-label="Αφαίρεση εντολής"${dis}>✕</button>`).join(''):'';
+    if(!box.__w){box.__w=1;
+      box.oninput=e=>{const t=e.target,f=t.dataset&&t.dataset.ordf,o=f&&P.ords[+t.dataset.i];if(!o)return;o[f]=t.value.replace(/\n/g,' ');ordsApply()};
+      box.onclick=e=>{const b=e.target.closest&&e.target.closest('[data-ordx]');if(!b||b.disabled)return;P.ords.splice(+b.dataset.ordx,1);ordsRender();ordsApply()}}}
   function applyPieces(){
     let n=$('pfNotes'),on=$('pfPieces').checked,base=n.value||'';
     if(P.autoTxt)base=base.replace(PCS_RE,'');
@@ -10166,6 +10186,7 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
     $('pfEka').value=o?.eka_code||'';$('pfReptool').value=o?.reptool_code||'';$('pfDa').value=o?.dispatch_document_number||'';
     $('pfDate').value=o?.delivery_date||isoToday();$('pfNotes').value=o?.notes||'';$('pfMax').value=o?Number(o.max_allowed_weight):25000;
     $('pfPieces').checked=!!(o&&o.write_pieces);P.autoTxt='';
+    P.ords=ordsParse($('pfNotes').value);ordsRender();   /* B280 */
     $('pfPay').value=(o&&o.payment_term==='001')?'001':'002';$('pfTitle').value=o?.loading_title||'';
     pfSyncCombos();
   }
@@ -10272,7 +10293,7 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
       if(e.id==='pfNotes'||e.id==='pfPieces'){e.disabled=false;return}
       e.disabled=!!on;
     });
-    PANEL.querySelectorAll('.pfCbIn,.pfCbDrop,.pfCbPlus').forEach(e=>e.disabled=!!on);
+    PANEL.querySelectorAll('.pfCbIn,.pfCbDrop,.pfCbPlus,.pfOrdX').forEach(e=>e.disabled=!!on);
   }
   /* B187: φωτογραφίες φορτίου και μέσα στο παράθυρο του δελτίου (μόλις αποθηκευτεί η φόρτωση) */
   function photoBox(){
@@ -10407,9 +10428,10 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
   async function ensure(){
     if(P.ready)return;
     await loadLists();wireDrop();
-    $('pfCustomer').onchange=()=>{loadFreq();if(P.synced)autoSave()};
+    $('pfCustomer').onchange=()=>{loadFreq();ordsApply();if(P.synced)autoSave()};
     $('pfCarrier').onchange=loadCarrierLists;
     $('pfPurpose').addEventListener('change',()=>syncMode(true));
+    $('pfPurpose').addEventListener('change',()=>{ordsRender();ordsApply()});   /* B280 */
     $('pfSearch').oninput=renderWh;
     $('pfAdd').onclick=addSelected;
     $('pfRemove').onclick=removeSelected;
@@ -10442,6 +10464,10 @@ PinTable.register({match:t=>!!t.closest('#readyMatPanel'),id:()=>'ready:'+readyS
     else if(rc){let inp=cs.nextElementSibling&&cs.nextElementSibling.querySelector('.pfCbIn');if(inp)inp.value=rc;msg('Ο παραλήπτης «'+rc+'» δεν βρέθηκε στα Μητρώα (Πελάτες)· πρόσθεσέ τον από το πεδίο «Πελάτης / Παραλήπτης».')}
     pfSyncCombos();
     if(m&&o.comments&&!$('pfNotes').value)$('pfNotes').value=o.comments;
+    /* B280: η εντολή που πατήθηκε + όσες σημερινές έχουν ίδιο παραλήπτη και μεταφορέα· ο χρήστης γράφει μόνο σφραγίδα και κάδο */
+    if(o&&o.order_no){const k=x=>String(x||'').replace(/\s+/g,' ').trim().toUpperCase(),all=(window.__loadingEcOrders||[]).filter(x=>x.order_no&&x.order_no!==o.order_no&&rc&&k(x.recipient)===k(rc)&&k(x.carrier)===k(o.carrier));
+      P.ords=[o,...all].map(x=>String(x.order_no)).sort((a,b)=>a.localeCompare(b,'el',{numeric:true})).map(no=>({no,seal:'',bin:''}));
+      ordsRender();await ordsApply()}
   }
   async function openDraft(id){
     try{
@@ -11522,7 +11548,7 @@ ${pcsOk?`<div class="sfPf b242P"><div class="sfFl">Τεμάχια</div><span cla
     if(!m){box.innerHTML='<div class="muted">Δεν υπάρχουν μεταφορείς.</div>';return}
     let cs=ctrsOf(m.id),vs=vehData.filter(v=>v.carrier_id===m.id);
     box.innerHTML=`<div class="carrHd"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h3>${esc(nameOf(m))}</h3>${cBadge(m.active)}</div><button type="button" class="btn alt" id="carrEdit">✎ Επεξεργασία μεταφορέα</button></div>
-    ${(()=>{let f=[['Διακριτικός τίτλος',m.trade_name],['ΑΦΜ',m.tax_id],['Τηλέφωνο',m.phone],['Email',m.email],['Άδεια',m.permit_number],['ΑΔΑ άδειας',m.permit_ada]].filter(([l,v])=>v!=null&&String(v).trim()!=='');return f.length?`<div class="carrDet">${f.map(([l,v])=>`<div><small>${l}</small>${esc(v)}</div>`).join('')}</div>`:''})()}
+    ${(()=>{let f=[['Διακριτικός τίτλος',m.trade_name],['ΑΦΜ',m.tax_id],['Δ.Ο.Υ.',m.tax_office],['Τηλέφωνο',m.phone],['Email',m.email],['Άδεια',m.permit_number],['ΑΔΑ άδειας',m.permit_ada]].filter(([l,v])=>v!=null&&String(v).trim()!=='');return f.length?`<div class="carrDet">${f.map(([l,v])=>`<div><small>${l}</small>${esc(v)}</div>`).join('')}</div>`:''})()}
     <div class="carrCtrHd"><b>Containers (${cs.length})</b><span style="display:flex;gap:8px"><button type="button" class="btn alt" id="carrCtrHist">Ιστορικό αλλαγών</button><button type="button" class="btn" id="carrNewCtr">+ Νέο container</button></span></div>${cs.length?`<input id="carrCtrQ" class="carrCtrQ" placeholder="Αναζήτηση αριθμού container…" autocomplete="off" value="${esc(ctrQ)}">`:''}<div id="carrCtrBody">${ctrTable(cs)}</div>
     <div class="carrCtrHd"><b>Οχήματα (${vs.length})</b><span style="display:flex;gap:8px"><button type="button" class="btn" id="carrNewVeh">+ Νέο όχημα</button></span></div>${vehTable(vs)}`;
     $('carrEdit').onclick=()=>editOrgPopup('CARRIER','carrier',m);
@@ -17932,5 +17958,14 @@ html body #app #deltioKpis>.kc>span.ic>svg.ln:not(#_a){stroke:#5A4A2A!important;
 html body #app #deltioKpis>.kc>div:not(#_a){min-width:0!important;line-height:1.25!important}
 html body #app #deltioKpis>.kc .l:not(#_a){font-size:15px!important;font-weight:400!important;color:#5E6B73!important;line-height:1.25!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html body #app #deltioKpis>.kc .v:not(#_a){font-size:15px!important;font-weight:700!important;color:#14222B!important;line-height:1.25!important;white-space:nowrap}
+</style>
+<style id="b280Css">
+/* B280 · Νέα Φόρτωση (Ενδοδιακίνηση από εντολή): γραμμές «Αρ. εντολής · Αρ. σφραγίδας · Αρ. κάδου» πάνω από τις Παρατηρήσεις, ίδια εμφάνιση με τα υπόλοιπα πεδία */
+#prepPanel .dvGrid #pfOrds{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 14px;align-items:stretch}
+#prepPanel .dvGrid #pfOrds.hidden{display:none}
+#prepPanel .dvGrid #pfOrds>label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:500;color:var(--pop-label,#44474f);min-width:0}
+#prepPanel .dvGrid #pfOrds>label>input{flex:1 1 auto;min-height:40px;height:auto;box-sizing:border-box;border:1px solid var(--line-strong,#b9bdc9);border-radius:var(--r-box);background:var(--surface,#fff);color:var(--fg,#1a1b20);padding:0 12px;font-size:14px;width:100%}
+#prepPanel .dvGrid #pfOrds .pfOrdX{align-self:end;justify-self:start;width:40px;height:40px;min-height:40px;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid var(--line-strong,#b9bdc9);border-radius:var(--r-box);background:var(--surface,#fff);color:var(--fg,#1a1b20);font-size:14px;cursor:pointer}
+#prepPanel .dvGrid #pfOrds .pfOrdX:disabled{opacity:.5;cursor:default}
 </style>
 </body></html>

@@ -129,6 +129,7 @@ class OrganizationCreate(BaseModel):
     supplier_source: str|None = None
     permit_number: str|None = None
     permit_ada: str|None = None
+    tax_office: str|None = None
     roles: list[str] = []
 
 
@@ -142,6 +143,7 @@ class OrganizationUpdate(BaseModel):
     supplier_source: str|None = None
     permit_number: str|None = None
     permit_ada: str|None = None
+    tax_office: str|None = None
     roles: list[str] = []
 
 class OrganizationMergeRequest(BaseModel):
@@ -162,6 +164,7 @@ class OrganizationOut(BaseModel):
     supplier_source: str|None = None
     permit_number: str|None = None
     permit_ada: str|None = None
+    tax_office: str|None = None
 
 
 

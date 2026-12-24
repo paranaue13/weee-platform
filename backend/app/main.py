@@ -177,6 +177,7 @@ async def lifespan(app: FastAPI):
             o_cols={c["name"] for c in inspect(engine).get_columns("organizations")}
             for col in ("permit_number","permit_ada"):
                 if col not in o_cols: conn.execute(text(f"ALTER TABLE organizations ADD COLUMN {col} VARCHAR(100)"))
+            if "tax_office" not in o_cols: conn.execute(text("ALTER TABLE organizations ADD COLUMN tax_office VARCHAR(150)"))   # B280: Δ.Ο.Υ.
         if "loading_orders" in tables:
             lo_cols={c["name"] for c in inspect(engine).get_columns("loading_orders")}
             for col,typ in [("driver_name","VARCHAR(200)"),("eka_code","VARCHAR(60)"),("reptool_code","VARCHAR(80)"),("delivery_date","VARCHAR(10)"),("prep_mode","VARCHAR(10)")]:
@@ -730,7 +731,7 @@ def update_organization(organization_id:str, data:schemas.OrganizationUpdate, db
     if data.supplier_source not in (None,"SENDER","PICKUP_POINT"): raise HTTPException(422,"Μη έγκυρη πηγή προμηθευτή")
     old={"legal_name":obj.legal_name,"trade_name":obj.trade_name,"tax_id":obj.tax_id,"email":obj.email,"phone":obj.phone,"supplier_kind":obj.supplier_kind,"supplier_source":obj.supplier_source}
     for k,v in data.model_dump(exclude={"roles"}).items():
-        if k in ("supplier_kind","supplier_source","permit_number","permit_ada") and k not in data.model_fields_set: continue
+        if k in ("supplier_kind","supplier_source","permit_number","permit_ada","tax_office") and k not in data.model_fields_set: continue
         setattr(obj,k,v)
     db.execute(models.organization_roles.delete().where(models.organization_roles.c.organization_id==organization_id))
     for role in sorted(set(data.roles)):
@@ -6686,6 +6687,25 @@ def loading_prep_cargo(order_id:str,data:schemas.LoadingPrepCargoIn,db:Session=D
         _prep_replace_bulk(db,o,[schemas.LoadingBulkIn(material_label=k,weight_kg=v) for k,v in bulk.items()])
     write_audit(db,user,'loading_order',o.id,'PREP_CARGO',new={'add':len(data.add_lots),'remove':len(data.remove_lots),'bulk':len(data.bulk_set),'bulk_remove':len(data.bulk_remove)})
     db.commit(); return _loading_out(db,o)
+
+# B280: στοιχεία παραλήπτη για το κείμενο παρατηρήσεων της Ενδοδιακίνησης (επωνυμία, ΑΦΜ, Δ.Ο.Υ., έδρα).
+# Αν η εγγραφή του πελάτη δεν έχει διεύθυνση/Δ.Ο.Υ., συμπληρώνονται από άλλη εγγραφή του μητρώου με το ίδιο ΑΦΜ.
+@app.get('/loading/recipient-info/{organization_id}')
+def loading_recipient_info(organization_id:str,db:Session=Depends(get_db),user=Depends(require_permission('loading.view'))):
+    o=db.get(Organization,organization_id)
+    if not o: raise HTTPException(404,'Ο πελάτης δεν βρέθηκε')
+    def seat_of(org):
+        d=db.scalar(select(models.OrganizationRegistryDetail).where(models.OrganizationRegistryDetail.organization_id==org.id))
+        s=(d.street or '').strip() if d else ''
+        if not s: return None
+        n=(d.street_number or '').strip()
+        if n and n!='0' and n not in s.split(): s=s+' '+n
+        return s
+    seat=seat_of(o); office=(o.tax_office or '').strip() or None; tax=(o.tax_id or '').strip()
+    if tax and (not seat or not office):
+        for x in db.scalars(select(Organization).where(Organization.tax_id==o.tax_id,Organization.id!=o.id).order_by(Organization.active.desc(),Organization.legal_name)).all():
+            seat=seat or seat_of(x); office=office or ((x.tax_office or '').strip() or None)
+    return {'id':o.id,'name':o.legal_name,'tax_id':tax or None,'tax_office':office,'seat':seat}
 
 @app.get('/loading/prep/{order_id}')
 def loading_prep_get(order_id:str,db:Session=Depends(get_db),user=Depends(require_permission('loading.view'))):

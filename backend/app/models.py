@@ -319,6 +319,7 @@ class Organization(Base, TimestampMixin):
     legal_name: Mapped[str] = mapped_column(String(200))
     trade_name: Mapped[str|None] = mapped_column(String(200), nullable=True)
     tax_id: Mapped[str|None] = mapped_column(String(30), nullable=True, index=True)
+    tax_office: Mapped[str|None] = mapped_column(String(150), nullable=True)   # B280: Δ.Ο.Υ.
     email: Mapped[str|None] = mapped_column(String(255), nullable=True)
     phone: Mapped[str|None] = mapped_column(String(50), nullable=True)
     galaxy_id: Mapped[str|None] = mapped_column(String(100), nullable=True)
