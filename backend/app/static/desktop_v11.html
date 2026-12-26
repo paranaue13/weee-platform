@@ -17992,7 +17992,7 @@ html body #app:not(#z9):not(#z8) #receiptStats>.sortingKpiCard.uK2 .sortingKpiTe
 html body #app:not(#z9):not(#z8) #receiptStats>.sortingKpiCard.uK2 .sortingKpiText>.uKbarRow>em{font-size:18px!important;line-height:21px!important;min-width:60px!important;text-align:right!important;white-space:nowrap}
 /* 3. Παραλαβές › Συγκεντρωτικά παραλαβών: εικονίδιο + τίτλος αριστερά, «Παραλήφθηκαν» + τιμή δεξιά */
 html body #app:not(#z9):not(#z8) :is(#receiptMonthSummary,#sortingMonthSummary) .ovCards{margin-bottom:16px!important}
-html body #app:not(#z9):not(#z8) #receiptMonthSummary .ovCards{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(340px,min(calc((100% - 10px)/2),calc((1390px - 100%)*999)))),1fr))!important}
+html body #app:not(#z9):not(#z8) #receiptMonthSummary .ovCards{grid-template-columns:none!important;grid-auto-flow:column!important;grid-auto-columns:minmax(min(var(--b282M,340px),340px),1fr)!important;overflow-x:auto!important;overflow-y:hidden!important;padding:0 4px 8px!important;margin-left:-4px!important;margin-right:-4px!important;margin-bottom:8px!important}
 html body #app:not(#z9):not(#z8) #receiptMonthSummary .ovCards>.ovCard.sortingKpiCard{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:12px!important;min-height:106px!important;height:auto!important;padding:6px 13px 6px 11px!important;text-align:left!important}
 html body #app:not(#z9):not(#z8) #receiptMonthSummary .ovCards>.ovCard.sortingKpiCard>.sortingKpiIcon{flex:none!important}
 html body #app:not(#z9):not(#z8) #receiptMonthSummary .ovCards>.ovCard.sortingKpiCard .sortingKpiText>small{flex:1 1 auto!important;min-width:0!important;font-size:18px!important;font-weight:700!important;line-height:21px!important;margin:0!important;white-space:normal!important;overflow:visible!important}
@@ -18005,7 +18005,7 @@ html body #app:not(#z9):not(#z8) #sortingMonthSummary .ovCards>.ovCard.sortingKp
 html body #app:not(#z9):not(#z8) #sortingMonthSummary .ovCards>.ovCard.sortingKpiCard .sortingKpiText>b,html body #app:not(#z9):not(#z8) #sortingMonthSummary .ovCards>.ovCard.sortingKpiCard .sortingKpiText>b>*{font-size:18px!important;line-height:21px!important}
 html body #app:not(#z9):not(#z8) #sortingMonthSummary .ovCards>.ovCard.sortingKpiCard .uKbarRow em{font-size:18px!important;line-height:21px!important;min-width:54px!important;white-space:nowrap}
 /* 4. Φορτώσεις › Συγκεντρωτικά: εικονίδια, τίτλος + τιμή δίπλα, ύψος όπως των Παραλαβών */
-html body #app:not(#z9):not(#z8) #loadingOvPanel .ovCards{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(246px,min(calc((100% - 10px)/2),calc((1014px - 100%)*999)))),1fr))!important}
+html body #app:not(#z9):not(#z8) #loadingOvPanel .ovCards{grid-template-columns:none!important;grid-auto-flow:column!important;grid-auto-columns:minmax(var(--b282M,max-content),1fr)!important;overflow-x:auto!important;overflow-y:hidden!important;padding:0 4px 8px!important;margin-left:-4px!important;margin-right:-4px!important;margin-bottom:6px!important}
 html body #app:not(#z9):not(#z8) #loadingOvPanel .ovCards+.ovHint{margin:-2px 0 16px!important}
 html body #app:not(#z9):not(#z8) #loadingOvPanel .ovCards>.ovCard.sortingKpiCard{display:flex!important;align-items:center!important;gap:12px!important;min-height:106px!important;height:auto!important;padding:6px 13px 6px 11px!important;text-align:left!important}
 html body #app:not(#z9):not(#z8) #loadingOvPanel .ovCards>.ovCard.sortingKpiCard>.sortingKpiIcon{width:47px!important;height:47px!important;min-width:0!important;flex:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0!important;overflow:visible!important;background:var(--zi-sigma) center/contain no-repeat!important;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))!important}
@@ -18017,12 +18017,19 @@ html body #app:not(#z9):not(#z8) #loadingOvPanel .ovCards>.ovCard.sortingKpiCard
 html body #app:not(#z9):not(#z8) #loadingOvPanel .ovCards>.ovCard.sortingKpiCard>.sortingKpiText>small{font-size:18px!important;font-weight:400!important;line-height:21px!important;margin:0!important;white-space:normal!important}
 html body #app:not(#z9):not(#z8) #loadingOvPanel .ovCards>.ovCard.sortingKpiCard>.sortingKpiText>b{font-size:18px!important;line-height:21px!important;margin:0!important;white-space:nowrap!important}
 /* 6. Αποθήκη ΑΗΗΕ (και οι 3 καρτέλες): γραμμές ακριβώς κάτω από τη διαχωριστική, ίσο κενό πάνω/κάτω, 18px */
-html body #app:not(#z9):not(#z8) #weeeKpis:has(>.wk4){grid-template-columns:repeat(auto-fit,minmax(min(100%,max(390px,min(calc((100% - 10px)/2),calc((1590px - 100%)*999)))),1fr))!important}
-html body #app:not(#z9):not(#z8) #weeeKpis>.wk4{height:auto!important;min-height:128px!important;padding:0 13px 0 11px!important;cursor:pointer!important}
-html body #app:not(#z9):not(#z8) #weeeKpis>.wk4>.wkX{padding:14px 0!important}
-html body #app:not(#z9):not(#z8) #weeeKpis>.wk4 .wkH{margin:0 0 6px!important;padding:0 0 5px!important}
-html body #app:not(#z9):not(#z8) #weeeKpis>.wk4 .wkH>:is(small,strong){font-size:18px!important;line-height:21px!important}
-html body #app:not(#z9):not(#z8) #weeeKpis>.wk4 .wkR{font-size:18px!important;line-height:21px!important;margin:0!important}
+/* B282: οι κάρτες συνόλων μένουν ΠΑΝΤΑ σε μία σειρά, σε ίσα μέρη· αν δεν χωράνε, οριζόντια κύλιση στη σειρά των καρτών — ποτέ δεύτερη σειρά, ποτέ κομμένο κείμενο (Αποθήκη ΑΗΗΕ, Παραλαβές › Συγκεντρωτικά, Φορτώσεις › Συγκεντρωτικά). Αποθήκη ΑΗΗΕ: μεγέθη σχεδίου (τραβηγμένο σε ζουμ 110%) ÷ 1,1 */
+html body #app:not(#z9):not(#z8) #weeeKpis:has(>.wk4){grid-template-columns:repeat(4,minmax(var(--b282M,max-content),1fr))!important;overflow-x:auto!important;overflow-y:hidden!important;padding:0 4px 8px!important;margin-left:-4px!important;margin-right:-4px!important;margin-bottom:0!important}
+html body #app:not(#z9):not(#z8) #weeeKpis[data-b282m]:has(>.wk4){grid-template-columns:repeat(4,max-content)!important}
+html body #app:not(#z9):not(#z8) :is(#receiptMonthSummary,#loadingOvPanel)[data-b282m] .ovCards{grid-auto-columns:max-content!important}
+html body #app:not(#z9):not(#z8) :is(#weeeKpis:has(>.wk4),#receiptMonthSummary .ovCards,#loadingOvPanel .ovCards)::-webkit-scrollbar{display:block!important;width:0!important;height:8px!important}
+html body #app:not(#z9):not(#z8) :is(#weeeKpis:has(>.wk4),#receiptMonthSummary .ovCards,#loadingOvPanel .ovCards)::-webkit-scrollbar-thumb{background:#b4af9f!important;border:0!important;border-radius:4px!important;background-clip:border-box!important;min-width:44px}
+html body #app:not(#z9):not(#z8) :is(#weeeKpis:has(>.wk4),#receiptMonthSummary .ovCards,#loadingOvPanel .ovCards)::-webkit-scrollbar-thumb:hover{background:#8f8a7a!important}
+html body #app:not(#z9):not(#z8) :is(#weeeKpis:has(>.wk4),#receiptMonthSummary .ovCards,#loadingOvPanel .ovCards)::-webkit-scrollbar-track{background:transparent!important;margin:0 4px!important}
+html body #app:not(#z9):not(#z8) #weeeKpis>.wk4{height:auto!important;min-height:116px!important;min-width:0!important;padding:0 12px 0 11px!important;cursor:pointer!important}
+html body #app:not(#z9):not(#z8) #weeeKpis>.wk4>.wkX{padding:12.5px 0!important;min-width:max-content!important}
+html body #app:not(#z9):not(#z8) #weeeKpis>.wk4 .wkH{margin:0 0 5.5px!important;padding:0 0 4.5px!important;gap:10px!important}
+html body #app:not(#z9):not(#z8) #weeeKpis>.wk4 .wkH>:is(small,strong){font-size:16.4px!important;line-height:19px!important;overflow:visible!important;text-overflow:clip!important}
+html body #app:not(#z9):not(#z8) #weeeKpis>.wk4 .wkR{font-size:16.4px!important;line-height:19px!important;margin:0!important;gap:10px!important}
 html body #app:not(#z9):not(#z8) #weeeKpis>.wk4 .wkR+.wkR{margin-top:1px!important}
 </style>
 <script id="b281Js">
@@ -18039,6 +18046,20 @@ html body #app:not(#z9):not(#z8) #weeeKpis>.wk4 .wkR+.wkR{margin-top:1px!importa
     try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}
     paint()});
   paint();
+})();
+/* B282: κάρτες συνόλων σε μία σειρά — ίσο ελάχιστο πλάτος = όσο χρειάζεται η πιο φαρδιά κάρτα της σειράς (--b282M)· μετριέται συγχρονισμένα, πριν ζωγραφιστεί το καρέ */
+(function(){
+  const G=[['weeeKpis',''],['receiptMonthSummary','.ovCards'],['loadingOvPanel','.ovCards']],seen=new WeakSet();let ro=null;
+  const fit=(id,sub)=>{const r=document.getElementById(id);if(!r)return;const g=sub?r.querySelector(sub):r;if(!g)return;
+    if(ro&&!seen.has(g)){seen.add(g);ro.observe(g)}
+    if(!g.offsetWidth||(!sub&&!g.querySelector(':scope>.wk4')))return;
+    let m=0;r.setAttribute('data-b282m','1');for(const c of g.children){const w=c.getBoundingClientRect().width;if(w>m)m=w}r.removeAttribute('data-b282m');
+    if(!m)return;const v=Math.ceil(m)+'px';if(r.style.getPropertyValue('--b282M')!==v)r.style.setProperty('--b282M',v)};
+  const all=()=>G.forEach(x=>fit(x[0],x[1]));
+  try{ro=new ResizeObserver(all)}catch(e){}
+  G.forEach(x=>{const r=document.getElementById(x[0]);if(r)try{new MutationObserver(()=>fit(x[0],x[1])).observe(r,{childList:true,subtree:true,characterData:true})}catch(e){}});
+  try{document.fonts.ready.then(all)}catch(e){}
+  all();
 })();
 </script>
 </body></html>
