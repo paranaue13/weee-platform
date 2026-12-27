@@ -585,7 +585,7 @@ def system_backup_status(user: User=Depends(current_user)):
 @app.get("/me")
 def me(db: Session=Depends(get_db), user: User=Depends(current_user)):
     person=db.get(Person,user.person_id) if user.person_id else None
-    return {"id":user.id,"username":user.username,"email":(person.email if person else None),"roles":[r.code for r in user.roles],"permissions":sorted({p.code for r in user.roles for p in r.permissions})}
+    return {"id":user.id,"username":user.username,"name":((" ".join(x for x in [person.first_name,person.last_name] if x)).strip() if person else "") or user.username,"email":(person.email if person else None),"roles":[r.code for r in user.roles],"permissions":sorted({p.code for r in user.roles for p in r.permissions})}
 
 @app.get("/me/mobile-prefs")
 def me_mobile_prefs(db: Session=Depends(get_db), user: User=Depends(current_user)):
@@ -610,6 +610,116 @@ def me_mobile_prefs_put(data: dict, db: Session=Depends(get_db), user: User=Depe
 def account_role_levels(db:Session=Depends(get_db), user:User=Depends(current_user)):
     roles=db.scalars(select(models.Role).order_by(models.Role.name_el)).all()
     return [{"code":r.code,"name":r.name_el,"permissions":sorted(p.code for p in r.permissions)} for r in roles]
+
+# ── B287: Χρήστες (Ρυθμίσεις › Χρήστες) ─────────────────────────────────────────
+# Ο χρήστης είναι το άτομο, το τμήμα είναι ο ρόλος του. Κωδικοί/PIN αποθηκεύονται μόνο ως hash (argon2) και δεν
+# επιστρέφονται ποτέ. Χρήστης χωρίς κωδικό έχει password_hash "!" (δεν ταιριάζει με τίποτα) και δεν μπορεί να συνδεθεί.
+_NO_PW="!"
+_PIN_FAILS={}   # user_id -> [πλήθος λαθών, μέχρι πότε είναι κλειδωμένο]
+def _user_out(db, u):
+    pe=db.get(Person,u.person_id) if u.person_id else None
+    name=(" ".join(x for x in [(pe.first_name if pe else ""),(pe.last_name if pe else "")] if x)).strip()
+    return {"id":u.id,"username":u.username,"first_name":(pe.first_name if pe else ""),"last_name":(pe.last_name if pe else ""),"name":name or u.username,
+            "roles":[r.code for r in u.roles],"role_names":[r.name_el for r in u.roles],"active":bool(u.active),
+            "has_password":bool(u.password_hash) and u.password_hash!=_NO_PW,"has_pin":bool(u.pin_hash),
+            "last_login":u.last_login.isoformat() if u.last_login else None}
+def _is_admin(u): return any(p.code=="*" for r in u.roles for p in r.permissions)
+def _other_active_admin(db, uid):
+    return any(_is_admin(x) and x.active and x.password_hash!=_NO_PW for x in db.scalars(select(User).where(User.id!=uid)).all())
+def _roles_from(db, codes):
+    codes=[str(c) for c in (codes or [])]
+    rs=db.scalars(select(models.Role).where(models.Role.code.in_(codes))).all() if codes else []
+    if len(rs)!=len(set(codes)): raise HTTPException(422,"Άγνωστος ρόλος")
+    return rs
+def _check_pw(v):
+    v=str(v or "")
+    if len(v)<6: raise HTTPException(422,"Ο κωδικός θέλει τουλάχιστον 6 χαρακτήρες")
+    return v
+def _check_pin(v):
+    v=str(v or "").strip()
+    if not re.fullmatch(r"\d{4}",v): raise HTTPException(422,"Το PIN είναι 4 ψηφία")
+    return v
+def _check_username(db, v, uid=None):
+    v=str(v or "").strip().lower()
+    if not re.fullmatch(r"[a-z0-9._-]{3,40}",v): raise HTTPException(422,"Όνομα χρήστη: 3–40 λατινικά γράμματα/αριθμοί, χωρίς κενά")
+    o=db.scalar(select(User).where(User.username==v))
+    if o and o.id!=uid: raise HTTPException(409,"Υπάρχει ήδη χρήστης με αυτό το όνομα χρήστη")
+    return v
+
+@app.get("/users")
+def users_list(db:Session=Depends(get_db), user:User=Depends(require_permission("users.manage"))):
+    us=db.scalars(select(User)).all()
+    out=[_user_out(db,u) for u in us]
+    out.sort(key=lambda x:(not x["active"],x["name"].lower()))
+    return out
+
+@app.post("/users")
+def users_create(data:dict=Body(...), db:Session=Depends(get_db), user:User=Depends(require_permission("users.manage"))):
+    from .security import hash_password
+    first=str(data.get("first_name") or "").strip(); last=str(data.get("last_name") or "").strip()
+    if not first: raise HTTPException(422,"Χρειάζεται όνομα")
+    uname=_check_username(db,data.get("username")); roles=_roles_from(db,data.get("roles"))
+    if not roles: raise HTTPException(422,"Χρειάζεται τουλάχιστον ένας ρόλος")
+    pe=Person(first_name=first,last_name=last); db.add(pe); db.flush()
+    u=User(person_id=pe.id,username=uname,password_hash=(hash_password(_check_pw(data["password"])) if data.get("password") else _NO_PW),
+           pin_hash=(hash_password(_check_pin(data["pin"])) if data.get("pin") else None),active=True)
+    u.roles=roles; db.add(u); db.flush()
+    write_audit(db,user,"user",u.id,"create",new={"username":uname,"roles":[r.code for r in roles]})
+    db.commit(); return _user_out(db,u)
+
+@app.put("/users/{uid}")
+def users_update(uid:str, data:dict=Body(...), db:Session=Depends(get_db), user:User=Depends(require_permission("users.manage"))):
+    u=db.get(User,uid)
+    if not u: raise HTTPException(404,"Δεν βρέθηκε ο χρήστης")
+    old={"username":u.username,"roles":[r.code for r in u.roles],"active":bool(u.active)}
+    if "username" in data: u.username=_check_username(db,data.get("username"),u.id)
+    if "first_name" in data or "last_name" in data:
+        first=str(data.get("first_name") or "").strip(); last=str(data.get("last_name") or "").strip()
+        if not first: raise HTTPException(422,"Χρειάζεται όνομα")
+        pe=db.get(Person,u.person_id) if u.person_id else None
+        if pe: pe.first_name=first; pe.last_name=last
+        else:
+            pe=Person(first_name=first,last_name=last); db.add(pe); db.flush(); u.person_id=pe.id
+    if "roles" in data:
+        roles=_roles_from(db,data.get("roles"))
+        if not roles: raise HTTPException(422,"Χρειάζεται τουλάχιστον ένας ρόλος")
+        was=_is_admin(u); u.roles=roles
+        if was and not _is_admin(u) and not _other_active_admin(db,u.id): raise HTTPException(409,"Πρέπει να μένει τουλάχιστον ένας ενεργός χρήστης «Διοίκηση» με κωδικό")
+    if "active" in data:
+        act=bool(data.get("active"))
+        if not act and u.id==user.id: raise HTTPException(409,"Δεν μπορείτε να απενεργοποιήσετε τον δικό σας χρήστη")
+        if not act and _is_admin(u) and not _other_active_admin(db,u.id): raise HTTPException(409,"Πρέπει να μένει τουλάχιστον ένας ενεργός χρήστης «Διοίκηση» με κωδικό")
+        u.active=act
+    write_audit(db,user,"user",u.id,"update",old=old,new={"username":u.username,"roles":[r.code for r in u.roles],"active":bool(u.active)})
+    db.commit(); return _user_out(db,u)
+
+@app.put("/users/{uid}/password")
+def users_set_password(uid:str, data:dict=Body(...), db:Session=Depends(get_db), user:User=Depends(require_permission("users.manage"))):
+    from .security import hash_password
+    u=db.get(User,uid)
+    if not u: raise HTTPException(404,"Δεν βρέθηκε ο χρήστης")
+    u.password_hash=hash_password(_check_pw(data.get("password")))
+    write_audit(db,user,"user",u.id,"set_password"); db.commit(); return _user_out(db,u)
+
+@app.put("/users/{uid}/pin")
+def users_set_pin(uid:str, data:dict=Body(...), db:Session=Depends(get_db), user:User=Depends(require_permission("users.manage"))):
+    from .security import hash_password
+    u=db.get(User,uid)
+    if not u: raise HTTPException(404,"Δεν βρέθηκε ο χρήστης")
+    pin=data.get("pin")
+    if pin in (None,""): u.pin_hash=None
+    else:
+        if _is_admin(u): raise HTTPException(409,"Χρήστης «Διοίκηση» μπαίνει μόνο με κωδικό, όχι με PIN")
+        u.pin_hash=hash_password(_check_pin(pin))
+    _PIN_FAILS.pop(u.id,None)
+    write_audit(db,user,"user",u.id,"set_pin" if u.pin_hash else "clear_pin"); db.commit(); return _user_out(db,u)
+
+@app.put("/me/password")
+def me_set_password(data:dict=Body(...), db:Session=Depends(get_db), user:User=Depends(current_user)):
+    from .security import hash_password
+    if not verify_password(str(data.get("old_password") or ""),user.password_hash): raise HTTPException(403,"Λάθος τρέχων κωδικός")
+    user.password_hash=hash_password(_check_pw(data.get("password")))
+    write_audit(db,user,"user",user.id,"change_password"); db.commit(); return {"ok":True}
 
 @app.get("/master/org-units", response_model=list[schemas.OrgUnitOut])
 def list_org_units(include_inactive:bool=Query(default=False), db:Session=Depends(get_db), user=Depends(require_permission("master.view"))):

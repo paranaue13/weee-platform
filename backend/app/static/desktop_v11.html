@@ -18072,4 +18072,75 @@ html body #app:not(#z9):not(#z8) :is(#receiptMonthSummary,#loadingOvPanel) .ovTb
   paint();
 })();
 </script>
+<style id="b287Css">
+/* B287 · Ρυθμίσεις › Χρήστες */
+#floatingEditorBody>.usrBox{flex:1 1 0;min-height:0;overflow:auto;padding:14px 16px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px}
+.usrBox .usrRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;background:var(--card,#fff);color:inherit;border:1px solid var(--line,#e3e5ec);border-radius:var(--r-box,8px);padding:9px 12px;cursor:pointer;font:inherit}
+.usrBox .usrRow:hover{border-color:var(--fg-2,#5b6475)}
+.usrBox .usrRow.off{opacity:.55}
+.usrBox .usrRow b{display:block;font-size:14px}
+.usrBox .usrRow small{display:block;margin-top:2px;color:var(--fg-2,#5b6475);font-size:13px}
+.usrBox .usrTags{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.usrBox .usrRoles{display:flex;flex-wrap:wrap;gap:6px 16px}
+.usrBox .usrRoles label{display:flex;flex-direction:row;align-items:center;gap:6px;font-weight:400;cursor:pointer}
+.usrBox .usrSec{border-top:1px solid var(--line,#e3e5ec);padding-top:10px;display:flex;flex-direction:column;gap:8px}
+.usrBox .usrSec>b{font-size:14px}
+.usrBox .usrLine{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.usrBox .usrLine input{flex:1 1 180px;min-width:0}
+.usrBox .usrBtns{display:flex;gap:10px;flex-wrap:wrap}
+.usrBox .usrMsg{min-height:18px;font-size:13px}
+</style>
+<script id="b287Js">
+/* B287: Ρυθμίσεις › Χρήστες — λίστα χρηστών, νέος χρήστης, ρόλοι, ενεργός/ανενεργός, ορισμός κωδικού και PIN. Οι κωδικοί δεν εμφανίζονται ποτέ. */
+(function(){
+  const can=()=>{try{const p=(me&&me.permissions)||[];return p.includes('*')||p.includes('users.manage')}catch(e){return false}};
+  const E=x=>esc(x==null?'':String(x));
+  let ROLES=[];
+  const msg=(t,ok)=>{const m=document.getElementById('usrMsg');if(m){m.className='usrMsg '+(ok?'oktext':'error');m.textContent=t||''}};
+  const err=e=>{let t=(e&&e.message)||String(e);try{const j=JSON.parse(t);if(j&&j.detail)t=typeof j.detail==='string'?j.detail:JSON.stringify(j.detail)}catch(_){}return t};
+  const tag=(t,cls)=>`<span class="pill ${cls}">${t}</span>`;
+  async function list(note){
+    let us=[];try{[us,ROLES]=await Promise.all([api('/users?t='+Date.now()),api('/account/role-levels')])}catch(e){openFloat('Χρήστες',`<div class="usrBox"><div class="error">${E(err(e))}</div></div>`);return}
+    openFloat('Χρήστες',`<div class="usrBox"><div class="usrBtns"><button type="button" class="btn" id="usrNew">+ Νέος χρήστης</button></div><div class="usrMsg oktext" id="usrMsg">${E(note||'')}</div>${us.map(u=>`<button type="button" class="usrRow${u.active?'':' off'}" data-uid="${E(u.id)}"><span><b>${E(u.name)}</b><small>${E(u.username)} · ${E((u.role_names||[]).join(', ')||'χωρίς ρόλο')}</small></span><span class="usrTags">${u.active?'':tag('Ανενεργός','gray')}${u.has_password?tag('Κωδικός ✓','green'):tag('Χωρίς κωδικό','gray')}${u.has_pin?tag('PIN ✓','green'):''}</span></button>`).join('')}</div>`);
+    document.getElementById('usrNew').onclick=()=>form(null);
+    document.querySelectorAll('.usrBox .usrRow').forEach(b=>b.onclick=()=>form(us.find(x=>x.id===b.dataset.uid)));
+  }
+  function form(u){
+    const isNew=!u,has=c=>u&&(u.roles||[]).includes(c);
+    openFloat(isNew?'Νέος χρήστης':'Χρήστης: '+u.name,`<div class="usrBox">
+      <div class="formgrid">${field('Όνομα','usrFirst',u?u.first_name||u.name:'')}${field('Επώνυμο','usrLast',u?u.last_name:'')}${field('Όνομα χρήστη (για τη σύνδεση)','usrName',u?u.username:'')}</div>
+      <div class="usrSec"><b>Ρόλοι</b><div class="usrRoles">${ROLES.map(r=>`<label><input type="checkbox" class="usrRole" value="${E(r.code)}"${has(r.code)?' checked':''}> ${E(r.name)}</label>`).join('')}</div>
+      ${isNew?'':`<div class="usrRoles"><label><input type="checkbox" id="usrActive"${u.active?' checked':''}> Ενεργός χρήστης</label></div>`}</div>
+      <div class="usrBtns"><button type="button" class="btn" id="usrSave">Αποθήκευση</button><button type="button" class="btn alt" id="usrBack">Πίσω στη λίστα</button></div>
+      ${isNew?'':`<div class="usrSec"><b>Κωδικός (Windows και κινητό)</b><small class="muted">${u.has_password?'Έχει οριστεί. Γράψε νέο μόνο αν θέλεις να τον αλλάξεις.':'Δεν έχει οριστεί — ο χρήστης δεν μπορεί να συνδεθεί.'}</small><div class="usrLine"><input type="password" id="usrPw" autocomplete="new-password" placeholder="Νέος κωδικός (τουλάχιστον 6)"><input type="password" id="usrPw2" autocomplete="new-password" placeholder="Ξανά ο ίδιος"><button type="button" class="btn alt" id="usrPwSet">Ορισμός κωδικού</button></div></div>
+      <div class="usrSec"><b>PIN κινητού (4 ψηφία)</b><small class="muted">${u.has_pin?'Έχει οριστεί.':'Δεν έχει οριστεί.'} Ισχύει μόνο για είσοδο από το κινητό.</small><div class="usrLine"><input type="password" id="usrPin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4 ψηφία"><button type="button" class="btn alt" id="usrPinSet">Ορισμός PIN</button>${u.has_pin?'<button type="button" class="btn alt" id="usrPinClr">Κατάργηση PIN</button>':''}</div></div>`}
+      <div class="usrMsg" id="usrMsg"></div></div>`);
+    const g=id=>document.getElementById(id);
+    g('usrBack').onclick=()=>list();
+    g('usrSave').onclick=async()=>{
+      const d={first_name:g('usrFirst').value.trim(),last_name:g('usrLast').value.trim(),username:g('usrName').value.trim().toLowerCase(),roles:[...document.querySelectorAll('.usrRole:checked')].map(x=>x.value)};
+      if(!isNew)d.active=g('usrActive').checked;
+      try{if(isNew){const n=await api('/users',{method:'POST',body:JSON.stringify(d)});form(n);msg('Ο χρήστης δημιουργήθηκε. Όρισε τώρα κωδικό ή PIN.',true)}else{await api('/users/'+u.id,{method:'PUT',body:JSON.stringify(d)});list('Αποθηκεύτηκε.')}}catch(e){msg(err(e))}};
+    if(isNew)return;
+    g('usrPwSet').onclick=async()=>{const a=g('usrPw').value,b=g('usrPw2').value;if(a!==b){msg('Οι δύο κωδικοί δεν είναι ίδιοι.');return}
+      try{const n=await api('/users/'+u.id+'/password',{method:'PUT',body:JSON.stringify({password:a})});form(n);msg('Ο κωδικός ορίστηκε.',true)}catch(e){msg(err(e))}};
+    g('usrPinSet').onclick=async()=>{try{const n=await api('/users/'+u.id+'/pin',{method:'PUT',body:JSON.stringify({pin:g('usrPin').value.trim()})});form(n);msg('Το PIN ορίστηκε.',true)}catch(e){msg(err(e))}};
+    if(g('usrPinClr'))g('usrPinClr').onclick=async()=>{try{const n=await api('/users/'+u.id+'/pin',{method:'PUT',body:JSON.stringify({pin:null})});form(n);msg('Το PIN καταργήθηκε.',true)}catch(e){msg(err(e))}};
+  }
+  // γραμμή του μενού Ρυθμίσεις: «Χρήστες» (μόνο για όποιον έχει δικαίωμα διαχείρισης χρηστών)
+  const row=document.getElementById('roleLevelsBtn'),menu=document.getElementById('settingsMenu');
+  if(row){const t=row.querySelector('.rowText');if(t)t.innerHTML='<b>Χρήστες</b><small>Χρήστες, ρόλοι και κωδικοί</small>';
+    row.onclick=()=>{if(menu)menu.classList.add('hidden');list()}}
+  const sync=()=>{if(row)row.style.display=can()?'':'none';try{if(me&&me.name){const n=document.getElementById('sideUsername');if(n&&n.textContent!==me.name)n.textContent=me.name}}catch(e){}};
+  const mb=document.getElementById('settingsMenuBtn');if(mb)mb.addEventListener('click',sync,true);
+  if(typeof login==='function'){const _l=login;login=async function(){const r=await _l.apply(this,arguments);sync();return r}}
+  // Προφίλ χρήστη: αλλαγή του δικού μου κωδικού
+  document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('#profileEditBtn');if(!b)return;e.stopImmediatePropagation();e.preventDefault();
+    openFloat('Αλλαγή κωδικού',`<div class="usrBox"><div class="formgrid">${field('Τρέχων κωδικός','mePwOld','','password')}${field('Νέος κωδικός (τουλάχιστον 6)','mePwNew','','password')}${field('Ξανά ο νέος κωδικός','mePwNew2','','password')}</div><div class="usrBtns"><button type="button" class="btn" id="mePwSave">Αλλαγή κωδικού</button></div><div class="usrMsg" id="usrMsg"></div></div>`);
+    document.getElementById('mePwSave').onclick=async()=>{const o=document.getElementById('mePwOld').value,a=document.getElementById('mePwNew').value,c=document.getElementById('mePwNew2').value;if(a!==c){msg('Οι δύο νέοι κωδικοί δεν είναι ίδιοι.');return}
+      try{await api('/me/password',{method:'PUT',body:JSON.stringify({old_password:o,password:a})});msg('Ο κωδικός άλλαξε.',true)}catch(er){msg(err(er))}}},true);
+  // το κουμπί του Προφίλ γράφει τι κάνει
+  new MutationObserver(()=>{const b=document.getElementById('profileEditBtn');if(b&&b.textContent!=='Αλλαγή κωδικού')b.textContent='Αλλαγή κωδικού'}).observe(document.getElementById('floatingEditorBody')||document.body,{childList:true,subtree:true});
+})();
+</script>
 </body></html>
