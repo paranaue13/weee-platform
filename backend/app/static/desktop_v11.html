@@ -7531,7 +7531,7 @@ async function openMediumHistory(id,back){$('floatingEditorBody').innerHTML='<di
   $('mediumHistBack').onclick=back}catch(e){$('floatingEditorBody').innerHTML=`<div class="error">${esc(e.message)}</div>`}}
 async function renderWeeeNon(){let rows=weeeLastNonRows||[],wr=weeeRange(),pc={};
  try{pc=await api('/inventory/weee/non-weee-summary?start='+wr.startISO+'&end='+wr.endISO)}catch{}
- $('weeeNonHead').innerHTML='<tr><th>Κωδικός</th><th>Τύπος</th><th class="weeeDescHeader">Περιγραφή</th><th>Απόθεμα έναρξης</th><th>Παραλαβές '+weeePW()+'</th><th>Τεμάχια '+weeePW()+'</th><th>Απόθεμα</th><th>Τεμάχια αποθέματος</th></tr>';bindWeeeDescHeader('weeeNonHead');
+ $('weeeNonHead').innerHTML='<tr><th>Κωδικός</th><th>Τύπος</th><th class="weeeDescHeader">Περιγραφή</th><th>Απόθεμα έναρξης</th><th>Παραλαβές '+String(weeePW()).replace(/\s+\d{4}$/,'')+'</th><th>Τεμάχια '+String(weeePW()).replace(/\s+\d{4}$/,'')+'</th><th>Απόθεμα</th><th>Τεμάχια αποθέματος</th></tr>';bindWeeeDescHeader('weeeNonHead');
  let n=v=>{v=Math.round(Number(v||0));return v?v.toLocaleString('el-GR'):''};
  let nAll=rows,nShow=weeeSwAvail?rows.filter(x=>Math.round(Number(x.stock_process)||0)>0):rows;
  let nTot=(lbl,t)=>`<tr class="weeeCatTot"><td></td><td></td><td>Σύνολο ${lbl}</td><td>${blankKg(t.opening)}</td><td>${blankKg(t.receipts)}</td><td>${n(t.pp)}</td><td>${blankKg(t.stock)}</td><td>${n(t.ps)}</td></tr>`;
@@ -7575,7 +7575,7 @@ function weeeCards4(d,k){
   +card('wk3',WK_LINE('<path d="M3 20V9l6 4V9l6 4V5h3v15zM3 20h18"/>'),'Επεξεργασία - Αποστολές',pr+sh,[['Επεξεργασία',pr],['HERMES',he],['Αποστολές',sh]])
   +card('wk1',WK_STOCK,'Απόθεμα',cP+cS,[['Προς επεξεργασία',cP],['Προς αποστολή',cS]]);
 }
-loadWeee=async function(){let seq=++weeeLoadSeq;let wr=weeeRange();let d=await api('/inventory/weee-dashboard?start='+wr.startISO+'&end='+wr.endISO),k=d.kpis||{};if(seq!==weeeLoadSeq)return;weeeLastMedia=d.media||null;$('weeePeriodKind').textContent='Εικόνα αποθέματος';$('weeePeriodTitle').textContent=weeePeriodLabel();document.querySelectorAll('.weeeRcvTh').forEach(th=>th.textContent='Παραλαβές '+weeePW());
+loadWeee=async function(){let seq=++weeeLoadSeq;let wr=weeeRange();let d=await api('/inventory/weee-dashboard?start='+wr.startISO+'&end='+wr.endISO),k=d.kpis||{};if(seq!==weeeLoadSeq)return;weeeLastMedia=d.media||null;$('weeePeriodKind').textContent='Εικόνα αποθέματος';$('weeePeriodTitle').textContent=weeePeriodLabel();document.querySelectorAll('.weeeRcvTh').forEach(th=>th.textContent='Παραλαβές '+String(weeePW()).replace(/\s+\d{4}$/,''));
 let kpiIcons={
   inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
   clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
