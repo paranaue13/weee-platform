@@ -18169,7 +18169,7 @@ html body #app:not(#z9):not(#z8) :is(#receiptMonthSummary,#loadingOvPanel) .ovTb
     const sel=(id,opts,v)=>`<select id="${id}">${opts.map(o=>`<option value="${o[0]}"${o[0]===v?' selected':''}>${o[1]}</option>`).join('')}</select>`;
     openFloat('Email',`<div class="usrBox">
       <div class="formgrid"><label>Πάροχος${sel('mlPre',[['gmail','Gmail'],['ms','Microsoft 365 / Outlook'],['other','Άλλος']],pre)}</label>${field('Διεύθυνση email αποστολέα','mlUser',c.username,'email')}<label>Κωδικός του λογαριασμού email<input id="mlPw" type="password" autocomplete="new-password" placeholder="${c.has_password?'Έχει οριστεί — γράψε μόνο για αλλαγή':''}"></label>${field('Όνομα που φαίνεται στον παραλήπτη','mlName',c.from_name)}${field('Server αποστολής (SMTP)','mlHost',c.host)}${field('Θύρα','mlPort',c.port,'number')}<label>Ασφάλεια σύνδεσης${sel('mlSec',[['starttls','STARTTLS (θύρα 587)'],['ssl','SSL (θύρα 465)'],['none','Καμία (μόνο σε αυτόν τον υπολογιστή)']],c.security)}</label></div>
-      <div class="usrBtns"><button type="button" class="btn" id="mlSave">Αποθήκευση</button></div>
+      <div class="floatPanelActions usrFoot"><button type="button" class="btn" id="mlSave">Αποθήκευση</button></div>
       <div class="usrSec"><b>Δοκιμή</b><div class="usrLine"><input type="email" id="mlTo" placeholder="Διεύθυνση παραλήπτη" value="${E((me&&me.email)||'')}"><button type="button" class="btn alt" id="mlTest">Αποστολή δοκιμής</button></div></div>
       <div class="usrMsg" id="usrMsg"></div></div>`);
     g('mlPre').onchange=()=>{const v=PRE[g('mlPre').value];if(v){g('mlHost').value=v[0];g('mlPort').value=v[1];g('mlSec').value=v[2]}};
@@ -18223,21 +18223,6 @@ html:not(.b289And) #sideUser{cursor:default!important;pointer-events:none!import
 .usrForm .usrG2.usrG2c{grid-template-columns:minmax(0,1fr) 170px 170px}
 html body #floatingEditor .usrForm :is(.usrG3,.usrG2)>:is(input,.btn):not(#_a):not(#_b){height:44px!important;min-height:44px!important;box-sizing:border-box!important;margin:0!important;width:100%!important;min-width:0!important;padding-top:0!important;padding-bottom:0!important;white-space:nowrap}
 .usrForm .usrMsg{margin-top:10px}
-/* B289 · παράθυρα Μητρώων (Επεξεργασία/Δημιουργία) στη μορφή της φόρμας χρήστη: χωρίς λευκό πλαίσιο, κουμπιά σε σταθερή λωρίδα κάτω */
-html body:has(#master:not(.hidden)) #floatingEditor #floatingEditorBody>:is(.formgrid,.nmGrid):not(#_a):not(#_b){background:transparent!important;border-color:transparent!important;box-shadow:none!important}
-:is(html body:has(#master:not(.hidden)) #floatingEditor:has(>#floatingEditorBody>:is(.floatPanelActions,.nmGrid~.depConfirmActions)),html body #floatingEditor:has(>#floatingEditorBody>.usrFoot)):not(.hidden):not(.popupMin):not(#_a){display:flex!important;flex-direction:column!important;padding-bottom:0!important}
-:is(html body:has(#master:not(.hidden)) #floatingEditor:has(>#floatingEditorBody>:is(.floatPanelActions,.nmGrid~.depConfirmActions)),html body #floatingEditor:has(>#floatingEditorBody>.usrFoot)):not(.hidden):not(.popupMin):not(#_a)>#floatingEditorHandle{flex:none!important}
-:is(html body:has(#master:not(.hidden)) #floatingEditor:has(>#floatingEditorBody>:is(.floatPanelActions,.nmGrid~.depConfirmActions)),html body #floatingEditor:has(>#floatingEditorBody>.usrFoot)):not(.hidden):not(.popupMin):not(#_a)>#floatingEditorBody{flex:1 0 auto!important;display:flex!important;flex-direction:column!important;min-height:0}
-html body #floatingEditor #floatingEditorBody>.usrBox.usrForm:not(#_a){flex:0 0 auto!important;overflow:visible!important}
-:is(html body:has(#master:not(.hidden)) #floatingEditor #floatingEditorBody>.floatPanelActions,html body:has(#master:not(.hidden)) #floatingEditor #floatingEditorBody>.nmGrid~.depConfirmActions,html body #floatingEditor #floatingEditorBody>.usrFoot):not(#_a):not(#_b){position:sticky!important;bottom:0!important;z-index:3;flex:none!important;order:99;margin:auto -8px 0 -16px!important;padding:12px 24px 12px 32px!important;background:#f6ecd9!important;background-clip:padding-box!important;border:0!important;border-top:18px solid transparent!important;box-shadow:inset 0 1px 0 #e6dcc6!important;box-sizing:border-box!important;justify-content:flex-end}
-body[data-theme="dark"] :is(html body:has(#master:not(.hidden)) #floatingEditor #floatingEditorBody>.floatPanelActions,html body:has(#master:not(.hidden)) #floatingEditor #floatingEditorBody>.nmGrid~.depConfirmActions,html body #floatingEditor #floatingEditorBody>.usrFoot):not(#_a):not(#_b){background:var(--surface)!important;background-clip:padding-box!important;box-shadow:inset 0 1px 0 var(--line)!important}
-html body:has(#master:not(.hidden)) #floatingEditor #floatingEditorBody .mpBar:not(#_a):not(#_b){margin-left:-16px!important;margin-right:-8px!important;padding:12px 24px 12px 32px!important;background:#f6ecd9!important;border:0!important;box-shadow:inset 0 1px 0 #e6dcc6!important;box-sizing:border-box!important}
-body[data-theme="dark"] html body:has(#master:not(.hidden)) #floatingEditor #floatingEditorBody .mpBar:not(#_a):not(#_b){background:var(--surface)!important;box-shadow:inset 0 1px 0 var(--line)!important}
-:is(html body:has(#master:not(.hidden)) #floatingEditor #floatingEditorBody :is(.floatPanelActions,.nmGrid~.depConfirmActions),html body #floatingEditor #floatingEditorBody>.usrFoot)>.btn:not(.warn):not(.danger):not(.alt):not(.good):not(#_a){box-shadow:0 1px 1px rgba(20,34,43,.15),inset 0 1px 0 rgba(255,255,255,.1),inset 0 -2px 0 rgba(0,0,0,.35)!important}
-:is(html body:has(#master:not(.hidden)) #floatingEditor #floatingEditorBody .floatPanelActions,html body #floatingEditor #floatingEditorBody>.usrFoot)>.btn.warn:not(#_a){box-shadow:0 1px 1px rgba(20,34,43,.08),inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 0 #D3AD6C!important}
-html body:has(#master:not(.hidden)) #floatingEditor #floatingEditorBody .floatPanelActions>.btn.danger:not(#_a){background:#fffaf8!important;box-shadow:0 1px 1px rgba(20,34,43,.08),inset 0 -2px 0 #E0B4AE!important}
-body[data-theme="dark"] html body:has(#master:not(.hidden)) #floatingEditor #floatingEditorBody .floatPanelActions>.btn.danger:not(#_a){background:transparent!important}
-:is(html body:has(#master:not(.hidden)) #floatingEditor #floatingEditorBody .floatPanelActions,html body #floatingEditor #floatingEditorBody>.usrFoot)>.btn:active{transform:translateY(1px)}
 </style>
 <script id="b289Js">
 /* B289: η γραμμή χρήστη του πλαϊνού μενού δείχνει μόνο ποιος είναι συνδεδεμένος (σε Windows δεν πατιέται) */
@@ -18245,6 +18230,161 @@ body[data-theme="dark"] html body:has(#master:not(.hidden)) #floatingEditor #flo
   if(/Android/i.test(navigator.userAgent||'')){document.documentElement.classList.add('b289And');return}
   const fix=()=>{const u=document.getElementById('sideUser');if(u){u.removeAttribute('role');u.removeAttribute('tabindex');u.removeAttribute('title')}};
   fix();window.addEventListener('load',fix);
+})();
+</script>
+<style id="b290Css">
+/* B290 · ενιαία μορφή παραθύρων: κουμπιά ενεργειών σε σταθερή μπεζ λωρίδα κάτω (60px) από άκρη σε άκρη· χωρίς λευκά πλαίσια γύρω από ομάδες πεδίων (οι ενότητες χωρίζονται με λεπτή γραμμή)· ίδια λωρίδα στα μενού «Αναφορά». Η σήμανση (.b290Bar κ.λπ.) μπαίνει από το b290Js */
+:root{--b290Bg:#f6ecd9;--b290Ln:#e6dcc6;--b290Sep:#e0dccf}
+:is(body[data-theme="dark"],html[data-mode="dark"] body){--b290Bg:var(--surface,#1f2630);--b290Ln:var(--line,#3a4350);--b290Sep:var(--line,#3a4350)}
+/* λωρίδα: εμφάνιση + σειρά κουμπιών (Πίσω/διαγραφή αριστερά · Κλείσιμο/Άκυρο, Μη ενεργό, Αποθήκευση/Καταχώρηση δεξιά) */
+html body .b290Bar:not(#_a):not(#_b){display:flex!important;flex-wrap:wrap!important;align-items:center!important;justify-content:flex-end!important;gap:8px 12px!important;min-height:60px!important;padding-top:7px!important;padding-bottom:7px!important;background:var(--b290Bg)!important;background-clip:padding-box!important;border:0!important;box-shadow:inset 0 1px 0 var(--b290Ln)!important;box-sizing:border-box!important}
+html body .b290Bar:not(#_a)>*{margin:0!important}
+html body .b290Bar:not(#_a)>.b290L{order:-2!important}
+html body .b290Bar:not(#_a)>.b290L.b290LE{margin-right:auto!important}
+html body .b290Bar:not(#_a)>.b290M{order:-1!important;flex:1 1 60px!important;min-width:0!important;text-align:left}
+html body .b290Bar:not(#_a)>.b290X{order:0!important}
+html body .b290Bar:not(#_a)>.b290C{order:1!important}
+html body .b290Bar:not(#_a)>.b290W{order:2!important}
+html body .b290Bar:not(#_a)>.b290P{order:3!important}
+/* κοινό παράθυρο (#floatingEditor): η λωρίδα κολλά κάτω και κλείνει το παράθυρο */
+html body #floatingEditor.b290Has:not(.hidden):not(.popupMin):not(.dvWin):not(#_a){display:flex!important;flex-direction:column!important;padding-bottom:0!important}
+html body #floatingEditor.b290Has:not(.hidden):not(.popupMin):not(.dvWin):not(#_a)>#floatingEditorHandle{flex:none!important}
+html body #floatingEditor.b290Has:not(.hidden):not(.popupMin):not(.dvWin):not(#_a)>#floatingEditorBody{flex:1 0 auto!important;display:flex!important;flex-direction:column!important;min-height:0}
+html body #floatingEditor.b290Has:not(.dvWin) #floatingEditorBody .b290Wrap:not(#_a):not(#_b){flex:1 0 auto!important;display:flex!important;flex-direction:column!important;padding-bottom:0!important;margin-bottom:0!important}
+html body #floatingEditor.b290Has:not(.dvWin) #floatingEditorBody .b290Wrap:not(#_a):not(#_b){overflow:visible!important}
+html body #floatingEditor.b290Has:not(.hidden):not(.popupMin):not(.dvWin)>#floatingEditorBody>:not(.b290Bar):not(.b290Wrap):not(#_a){flex:0 0 auto!important}
+html body #floatingEditor #floatingEditorBody>.usrBox.usrForm:not(#_a){overflow:visible!important}
+html body #floatingEditor .b290Bar.b290Stk:not(#_a):not(#_b){position:sticky!important;bottom:0!important;left:0!important;z-index:6;flex:none!important;order:99!important;margin:auto var(--b290MR,-8px) 0 var(--b290ML,-16px)!important;transform:translateX(var(--b290TX,0px))!important;padding-left:var(--b290PL,32px)!important;padding-right:var(--b290PR,24px)!important;min-height:78px!important;border-top:18px solid transparent!important}
+html body #floatingEditor :is(.floatPanelActions,.depConfirmActions,.usrFoot).b290Stk>.btn:not(.warn):not(.danger):not(.alt):not(.good):not(#_a){box-shadow:0 1px 1px rgba(20,34,43,.15),inset 0 1px 0 rgba(255,255,255,.1),inset 0 -2px 0 rgba(0,0,0,.35)!important}
+html body #floatingEditor :is(.floatPanelActions,.depConfirmActions,.usrFoot).b290Stk>.btn.warn:not(#_a){box-shadow:0 1px 1px rgba(20,34,43,.08),inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 0 #D3AD6C!important}
+html body #floatingEditor :is(.floatPanelActions,.depConfirmActions,.usrFoot).b290Stk>.btn.danger:not(#_a){background:#fffaf8!important;box-shadow:0 1px 1px rgba(20,34,43,.08),inset 0 -2px 0 #E0B4AE!important}
+:is(body[data-theme="dark"],html[data-mode="dark"] body) #floatingEditor :is(.floatPanelActions,.depConfirmActions,.usrFoot).b290Stk>.btn.danger:not(#_a){background:transparent!important}
+html body #floatingEditor :is(.floatPanelActions,.depConfirmActions,.usrFoot).b290Stk>.btn:active{transform:translateY(1px)}
+/* λωρίδα σε παράθυρα/μενού που δεν κυλούν τα ίδια (Νέα Φόρτωση, Εντολή παραγωγής, μενού «Αναφορά»): απλώνει ως τις άκρες με αρνητικά περιθώρια που μετρά το b290Js */
+html body .b290Bar.b290Sta:not(#_a):not(#_b){position:relative!important;flex:none!important;margin:var(--b290MT,12px) var(--b290MR,0px) var(--b290MB,0px) var(--b290ML,0px)!important;padding-left:var(--b290PL,0px)!important;padding-right:var(--b290PR,0px)!important;border-radius:0 0 var(--b290R,0px) var(--b290R,0px)!important}
+html body #floatingEditor.dvWin :is(#floatingEditorBody,#prepPanel):not(#_a){overflow:clip!important;overflow-clip-margin:18px}
+html body .repPop .rpF.b290Bar:not(#_a):not(#_b){min-height:0!important}
+html body #floatingEditor.daWin .daFoot.b290Bar:not(#_a)>.daFootL{margin-right:auto!important}
+/* Παραλαβή: τα κουμπιά μένουν κολλημένα κάτω (.recFoot)· η λωρίδα είναι η γραμμή των κουμπιών */
+html body #receiptForm .recBody>.recFoot:not(#_a):not(#_b){padding-top:0!important;padding-bottom:0!important;padding-left:0!important;padding-right:0!important;background:transparent!important;pointer-events:none}
+html body #receiptForm .recBody>.recFoot>*{pointer-events:auto}
+html body #receiptForm .recBody>.recFoot>.floatPanelActions.b290Bar:not(#_a):not(#_b){margin-top:12px!important;padding-left:34px!important;padding-right:34px!important}
+html body #receiptForm .recBody>.recFoot>:is(#negWeighMsg,#receiptMsg):not(#_a){background:var(--wBg,#f1f0ec);padding:4px 34px!important;margin:0!important}
+/* η μπάρα scroll σταματά πάνω από τη λωρίδα· το κομμάτι της δίπλα στη λωρίδα το καλύπτει το .b290Corner (ίδιος τρόπος με την πάνω μπάρα, B94) */
+:is(#floatingEditor,#receiptForm .recBody)::-webkit-scrollbar-track{margin-bottom:var(--b290F,0px)}
+.b290Corner{position:fixed;pointer-events:none;box-sizing:border-box;background:var(--b290Bg);box-shadow:inset 0 1px 0 var(--b290Ln)}
+.b290Corner[hidden]{display:none}
+.b290Corner.b290Grip{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M7.5 2.5l-5 5M7.5 5.5l-2 2' stroke='%23777' stroke-width='1' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 0 bottom 0}
+/* χωρίς λευκά πλαίσια γύρω από ομάδες πεδίων· πίνακες, λίστες και ειδοποιήσεις δεν αλλάζουν */
+html body :is(#floatingEditorBody>:is(.formgrid,.nmGrid),#floatingEditor :is(.mpSec,.dvForm),#receiptForm .recGrp):not(#_a):not(#_b){background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+html body #floatingEditor .mpSec:not(#_a):not(#_b){border-radius:0!important}
+html body #floatingEditor .mpSec~.mpSec:not(#_a):not(#_b){border-top-color:var(--b290Sep)!important}
+html body #floatingEditor .mpSec>h4:not(#_a):not(#_b){border-bottom-color:transparent!important}
+html body #receiptForm .recBody>.recGrp:not(#_a){position:relative}
+html body #receiptForm .recBody>.recGrp~.recGrp:not(.hidden)::before{content:"";position:absolute;left:14px;right:14px;top:-5px;height:1px;background:var(--b290Sep);pointer-events:none}
+</style>
+<script id="b290Js">
+/* B290 · σημαδεύει τη γραμμή κουμπιών κάθε παραθύρου ως κάτω λωρίδα, βάζει τα κουμπιά στη σωστή πλευρά και μετρά ώστε η λωρίδα να φτάνει από άκρη σε άκρη (με ή χωρίς μπάρα scroll). Δεν μετακινεί ούτε ξαναφτιάχνει στοιχεία */
+(function(){
+  const D=document,HOSTS='#floatingEditor,#receiptForm,.dkPn,.repPop,.prepAsk,.cxDlg,.dfBox,.b20Box,.ynBox';
+  const vis=e=>!!(e&&e.getClientRects().length);
+  const tx=b=>(b.textContent||'').replace(/\s+/g,' ').trim();
+  const isBtn=e=>e.tagName==='BUTTON'||e.classList.contains('btn');
+  const FORMY='input,select,textarea,table,button,.btn';
+  const K=['L','C','W','P','M','X'],DLG='.b20Ft,.ynBtns,.cxBtns,.prepAskBtns,.dfBtns';
+  function tagBar(bar,kind){
+    const cl=bar.classList;if(!cl.contains('b290Bar')){const c0=getComputedStyle(bar);bar.__b290op=[parseFloat(c0.paddingLeft)||0,parseFloat(c0.paddingRight)||0];cl.add('b290Bar')}
+    if(cl.contains('b290Stk')!==(kind==='Stk'))cl.toggle('b290Stk',kind==='Stk');
+    if(cl.contains('b290Sta')!==(kind==='Sta'))cl.toggle('b290Sta',kind==='Sta');
+    const shown=c=>!c.hidden&&!c.classList.contains('hidden')&&c.style.display!=='none';
+    let sig=kind;for(const c of bar.children)sig+='|'+c.tagName+(shown(c)?1:0)+c.className.replace(/\s*b290\w+/g,'')+(isBtn(c)?tx(c):'');
+    if(bar.__b290t===sig&&[...bar.children].every(c=>/\bb290[LCWPMX]\b/.test(c.className)))return;bar.__b290t=sig;
+    let lastL=null,lastP=-1;const ks=[],dlg=bar.matches(DLG);
+    for(const c of bar.children){let k='M';
+      if(isBtn(c)){const t=tx(c);k=dlg?(/^(Άκυρο|Ακύρωση|Κλείσιμο|Όχι|Πίσω.*)$/.test(t)?'C':'P'):(/Διαγραφ|Πίσω|^Ακύρωση \S/.test(t)||c.classList.contains('danger'))?'L':/^(Άκυρο|Ακύρωση|Κλείσιμο)$/.test(t)?'C':(c.classList.contains('warn')||/^(Μη ενεργ[όή]|Ενεργ[όή]|Ενεργοποίηση)$/.test(t))?'W':'P'}
+      else if(c.querySelector('button,.btn'))k='G';
+      if(k==='P'&&shown(c))lastP=ks.length;
+      ks.push(k);if(k==='L'&&shown(c))lastL=c}
+    for(let j=0;j<ks.length;j++){if(ks[j]==='P'&&j!==lastP&&lastP>=0)ks[j]='X';if(ks[j]==='G')ks[j]='P'}
+    let i=0;for(const c of bar.children){const k=ks[i++];for(const x of K){const on=x===k;if(c.classList.contains('b290'+x)!==on)c.classList.toggle('b290'+x,on)}const le=c===lastL;if(c.classList.contains('b290LE')!==le)c.classList.toggle('b290LE',le)}
+  }
+  function untag(bar){bar.__b290t='';bar.classList.remove('b290Bar','b290Stk','b290Sta');['--b290ML','--b290MR','--b290MB','--b290PL','--b290PR','--b290TX','--b290R'].forEach(v=>bar.style.removeProperty(v));for(const c of bar.children)c.classList.remove('b290L','b290C','b290W','b290P','b290M','b290X','b290LE')}
+  function isTail(e,body){for(let n=e;n&&n!==body;n=n.parentElement)for(let s=n.nextElementSibling;s;s=s.nextElementSibling)if(vis(s)&&(s.matches(FORMY)||s.querySelector(FORMY)))return false;return true}
+  function feBar(body){
+    const ok=e=>vis(e)&&!e.closest('table')&&!!e.querySelector('button,.btn');
+    const st=[...body.querySelectorAll('.floatPanelActions,.depConfirmActions,.medFoot,.dvFoot,.usrFoot')].filter(ok);
+    if(st.length)return st[st.length-1];
+    const tb=[...body.querySelectorAll('.toolbar,.usrBtns,.sgFormBtns')].filter(e=>ok(e)&&!e.querySelector('input,select,textarea,table')&&isTail(e,body));
+    return tb.length?tb[tb.length-1]:null;
+  }
+  const seen=new WeakSet();
+  function scan(){
+    const want=new Map();
+    const fe=D.getElementById('floatingEditor'),body=D.getElementById('floatingEditorBody');
+    if(fe&&body){
+      const open=!fe.classList.contains('hidden')&&!fe.classList.contains('popupMin');
+      const bar=open?feBar(body):null,dv=fe.classList.contains('dvWin');
+      if(bar)want.set(bar,dv?'Sta':'Stk');
+      if(open||!bar){const has=!!bar;if(fe.classList.contains('b290Has')!==has)fe.classList.toggle('b290Has',has)}
+      const chain=new Set();
+      if(bar&&!dv)for(let p=bar.parentElement;p&&p!==body;p=p.parentElement){const c=getComputedStyle(p);if(p.classList.contains('b290Wrap')||c.display==='block'||(c.display==='flex'&&c.flexDirection==='column'))chain.add(p)}
+      if(open||!bar){body.querySelectorAll('.b290Wrap').forEach(w=>{if(!chain.has(w))w.classList.remove('b290Wrap')});chain.forEach(w=>{if(!w.classList.contains('b290Wrap'))w.classList.add('b290Wrap')})}
+    }
+    const rb=D.querySelector('#receiptForm .recFoot>.floatPanelActions');if(rb)want.set(rb,'In');
+    D.querySelectorAll('.dkPn>.dkFt,.repPop.rp2>.rpF,.prepAsk>.prepAskBtns,.cxDlg .cxBtns,.dfBox>.dfBtns,.b20Box>.b20Ft,.ynBox>.ynBtns').forEach(b=>{const h=b.closest(HOSTS);if(h&&vis(b)&&isTail(b,h))want.set(b,'Sta')});
+    D.querySelectorAll('#floatingEditor.daWin .daFoot').forEach(b=>want.set(b,'In'));
+    D.querySelectorAll('.b290Bar').forEach(b=>{if(!want.has(b))untag(b)});
+    let fresh=false;
+    want.forEach((k,b)=>{tagBar(b,k);if(!seen.has(b)){seen.add(b);fresh=true}});
+    if(fresh)measure(true);
+  }
+  /* μέτρηση: περιθώρια/πλάτος ώστε η λωρίδα να πιάνει όλο το εσωτερικό πλάτος του παραθύρου και, δίπλα στη μπάρα scroll, κάλυμμα ίδιου χρώματος */
+  const corners=new Map();
+  const px=v=>(Math.round(v*100)/100)+'px';
+  const setV=(e,k,v)=>{if(e.style.getPropertyValue(k)!==v)e.style.setProperty(k,v)};
+  function measure(force){
+    const live=new Set();
+    D.querySelectorAll('.b290Bar').forEach(bar=>{
+      const host=bar.closest(HOSTS);if(!host||!vis(bar))return;
+      const hr=host.getBoundingClientRect(),br=bar.getBoundingClientRect();
+      const sg=[hr.left,hr.top,hr.width,hr.height,host.scrollLeft,host.scrollHeight,host.clientWidth,br.width,br.height,br.top,bar.parentElement.scrollHeight].join();
+      live.add(bar);
+      if(!force&&bar.__b290sg===sg&&((bar.__b290n=(bar.__b290n||0)+1)%30))return;
+      bar.__b290sg=sg;
+      const hc=getComputedStyle(host),bl=parseFloat(hc.borderLeftWidth)||0,bt=parseFloat(hc.borderTopWidth)||0,bb=parseFloat(hc.borderBottomWidth)||0,brw=parseFloat(hc.borderRightWidth)||0;
+      const il=hr.left+bl,ir=il+host.clientWidth,ib=hr.top+bt+host.clientHeight;
+      const par=bar.parentElement,pr=par.getBoundingClientRect(),pc=getComputedStyle(par),z=(par.offsetWidth?pr.width/par.offsetWidth:1)||1;
+      const cl=pr.left+((parseFloat(pc.borderLeftWidth)||0)+(parseFloat(pc.paddingLeft)||0))*z,cr=pr.right-((parseFloat(pc.borderRightWidth)||0)+(parseFloat(pc.paddingRight)||0))*z;
+      if(bar.classList.contains('b290Stk')){
+        const body=D.getElementById('floatingEditorBody'),bo=body.getBoundingClientRect(),sl=host.scrollLeft;
+        setV(bar,'--b290ML',px((il-(cl+sl))/z));setV(bar,'--b290MR',px((cr+sl-ir)/z));setV(bar,'--b290TX',px(sl/z));if(!host.__b290s){host.__b290s=1;host.addEventListener('scroll',()=>{const b=host.querySelector('.b290Bar.b290Stk');if(b){const bd=D.getElementById('floatingEditorBody'),zz=(bd&&bd.offsetWidth?bd.getBoundingClientRect().width/bd.offsetWidth:1)||1;setV(b,'--b290TX',px(host.scrollLeft/zz))}},{passive:true})}
+        setV(bar,'--b290PL',px(16+Math.max(0,(bo.left+sl-il)/z)));setV(bar,'--b290PR',px(16+Math.max(0,(ir-(bo.right+sl))/z)));
+      }else if(bar.classList.contains('b290Sta')){
+        const pb=pr.bottom-((parseFloat(pc.borderBottomWidth)||0)+(parseFloat(pc.paddingBottom)||0))*z;
+        const op=bar.__b290op||[0,0];setV(bar,'--b290ML',px((il-cl)/z));setV(bar,'--b290MR',px((cr-ir)/z));setV(bar,'--b290MB',px((pb-ib)/z));setV(bar,'--b290PL',px(Math.max(op[0],(cl-il)/z)));setV(bar,'--b290PR',px(Math.max(op[1],(ir-cr)/z)));
+        setV(bar,'--b290R',px(Math.max(0,(parseFloat(hc.borderBottomLeftRadius)||0)-bb)/z));
+      }
+      /* κάλυμμα δίπλα στη μπάρα scroll */
+      let sc=null,sbw=0;
+      for(let p=bar.parentElement;p&&p!==D.body;p=p.parentElement){const c=getComputedStyle(p);if(/auto|scroll/.test(c.overflowY)){const w=p.offsetWidth-p.clientWidth-(parseFloat(c.borderLeftWidth)||0)-(parseFloat(c.borderRightWidth)||0);if(w>0){sc=p;sbw=w;break}}if(p===host)break}
+      let c=corners.get(bar);
+      if(sc){
+        if(!c){c=D.createElement('div');c.className='b290Corner';D.body.appendChild(c);corners.set(bar,c)}
+        const sr=sc.getBoundingClientRect(),scs=getComputedStyle(sc),zs=(sc.offsetWidth?sr.width/sc.offsetWidth:1)||1,b2=bar.getBoundingClientRect(),top=b2.top+(parseFloat(getComputedStyle(bar).borderTopWidth)||0)*z;
+        const hsb=(sc.offsetHeight-sc.clientHeight-(parseFloat(scs.borderTopWidth)||0)-(parseFloat(scs.borderBottomWidth)||0))*zs,bot=Math.min(b2.bottom,sr.bottom-(parseFloat(scs.borderBottomWidth)||0)*zs-Math.max(0,hsb));
+        const sv=(k,v)=>{if(c.style[k]!==v)c.style[k]=v};
+        sv('left',px(sr.right-((parseFloat(scs.borderRightWidth)||0)+sbw)*zs));sv('top',px(top));sv('width',px(sbw*zs));sv('height',px(Math.max(0,bot-top)));
+        sv('zIndex',String((parseInt(hc.zIndex)||100)+1));sv('borderBottomRightRadius',hsb>0?'0px':px(Math.max(0,(parseFloat(hc.borderBottomRightRadius)||0)-brw)));
+        const grip=scs.resize&&scs.resize!=='none'&&hsb<=0;if(c.classList.contains('b290Grip')!==grip)c.classList.toggle('b290Grip',grip);
+        setV(sc,'--b290F',px(Math.max(0,bot-top)/zs));bar.__b290sc=sc;if(c.hidden)c.hidden=false;
+      }else{if(c&&!c.hidden)c.hidden=true;if(bar.__b290sc){bar.__b290sc.style.removeProperty('--b290F');bar.__b290sc=null}}
+    });
+    corners.forEach((c,bar)=>{if(!live.has(bar)){if(!c.hidden)c.hidden=true;if(bar.__b290sc){bar.__b290sc.style.removeProperty('--b290F');bar.__b290sc=null}if(!bar.isConnected){c.remove();corners.delete(bar)}}});
+  }
+  let n=0;
+  new MutationObserver(()=>{try{scan()}catch(e){}}).observe(D.body,{childList:true,subtree:true});
+  (function loop(){try{if(!(n=(n+1)%20))scan();measure(false)}catch(e){}requestAnimationFrame(loop)})();
+  try{scan()}catch(e){}
 })();
 </script>
 </body></html>
