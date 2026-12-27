@@ -18108,7 +18108,7 @@ html body #app:not(#z9):not(#z8) :is(#receiptMonthSummary,#loadingOvPanel) .ovTb
   function form(u){
     const isNew=!u,has=c=>u&&(u.roles||[]).includes(c);
     openFloat(isNew?'Νέος χρήστης':'Χρήστης: '+u.name,`<div class="usrBox">
-      <div class="formgrid">${field('Όνομα','usrFirst',u?u.first_name||u.name:'')}${field('Επώνυμο','usrLast',u?u.last_name:'')}${field('Όνομα χρήστη (για τη σύνδεση)','usrName',u?u.username:'')}</div>
+      <div class="formgrid">${field('Όνομα','usrFirst',u?u.first_name||u.name:'')}${field('Επώνυμο','usrLast',u?u.last_name:'')}${field('Όνομα χρήστη (για τη σύνδεση)','usrName',u?u.username:'')}${field('Email','usrEmail',u?u.email||'':'','email')}</div>
       <div class="usrSec"><b>Ρόλοι</b><div class="usrRoles">${ROLES.map(r=>`<label><input type="checkbox" class="usrRole" value="${E(r.code)}"${has(r.code)?' checked':''}> ${E(r.name)}</label>`).join('')}</div>
       ${isNew?'':`<div class="usrRoles"><label><input type="checkbox" id="usrActive"${u.active?' checked':''}> Ενεργός χρήστης</label></div>`}</div>
       <div class="usrBtns"><button type="button" class="btn" id="usrSave">Αποθήκευση</button><button type="button" class="btn alt" id="usrBack">Πίσω στη λίστα</button></div>
@@ -18118,7 +18118,7 @@ html body #app:not(#z9):not(#z8) :is(#receiptMonthSummary,#loadingOvPanel) .ovTb
     const g=id=>document.getElementById(id);
     g('usrBack').onclick=()=>list();
     g('usrSave').onclick=async()=>{
-      const d={first_name:g('usrFirst').value.trim(),last_name:g('usrLast').value.trim(),username:g('usrName').value.trim().toLowerCase(),roles:[...document.querySelectorAll('.usrRole:checked')].map(x=>x.value)};
+      const d={first_name:g('usrFirst').value.trim(),last_name:g('usrLast').value.trim(),username:g('usrName').value.trim().toLowerCase(),email:g('usrEmail').value.trim(),roles:[...document.querySelectorAll('.usrRole:checked')].map(x=>x.value)};
       if(!isNew)d.active=g('usrActive').checked;
       try{if(isNew){const n=await api('/users',{method:'POST',body:JSON.stringify(d)});form(n);msg('Ο χρήστης δημιουργήθηκε. Όρισε τώρα κωδικό ή PIN.',true)}else{await api('/users/'+u.id,{method:'PUT',body:JSON.stringify(d)});list('Αποθηκεύτηκε.')}}catch(e){msg(err(e))}};
     if(isNew)return;
@@ -18141,6 +18141,68 @@ html body #app:not(#z9):not(#z8) :is(#receiptMonthSummary,#loadingOvPanel) .ovTb
       try{await api('/me/password',{method:'PUT',body:JSON.stringify({old_password:o,password:a})});msg('Ο κωδικός άλλαξε.',true)}catch(er){msg(err(er))}}},true);
   // το κουμπί του Προφίλ γράφει τι κάνει
   new MutationObserver(()=>{const b=document.getElementById('profileEditBtn');if(b&&b.textContent!=='Αλλαγή κωδικού')b.textContent='Αλλαγή κωδικού'}).observe(document.getElementById('floatingEditorBody')||document.body,{childList:true,subtree:true});
+})();
+</script>
+<style id="b288Css">
+/* B288 · Ρυθμίσεις › Email και «Ξέχασα τον κωδικό» στην οθόνη σύνδεσης */
+#login .b21LgBd #fgBox{display:none}
+#login .b21LgBd.fgOn>#fgBox{display:block}
+#login .b21LgBd.fgOn>:not(#fgBox):not(.b21LgVer){display:none}
+#login .fgLink{display:block;margin:8px auto 0;padding:0;background:none;border:0;color:var(--fg-2,#5b6475);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
+#login #fgBox .fgBtns{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+#login #fgBox .fgBtns .btn{width:100%}
+#login #fgBox #fgMsg{min-height:18px;font-size:13px;margin-top:8px}
+#login #fgBox #fgMsg:empty{display:none}
+#login #fgBox [hidden]{display:none!important}
+</style>
+<script id="b288Js">
+/* B288: λογαριασμός αποστολής email (Ρυθμίσεις › Email, μόνο Διοίκηση) και «Ξέχασα τον κωδικό» (κωδικός μίας χρήσης στο email του χρήστη). Ο κωδικός του λογαριασμού δεν εμφανίζεται ποτέ. */
+(function(){
+  const can=()=>{try{const p=(me&&me.permissions)||[];return p.includes('*')||p.includes('users.manage')}catch(e){return false}};
+  const E=x=>esc(x==null?'':String(x)),g=id=>document.getElementById(id);
+  const msg=(t,ok)=>{const m=g('usrMsg');if(m){m.className='usrMsg '+(ok?'oktext':'error');m.textContent=t||''}};
+  const PRE={gmail:['smtp.gmail.com',587,'starttls'],ms:['smtp.office365.com',587,'starttls']};
+  async function mail(){
+    let c;try{c=await api('/system/mail?t='+Date.now())}catch(e){openFloat('Email',`<div class="usrBox"><div class="error">${E(e.message)}</div></div>`);return}
+    const pre=Object.keys(PRE).find(k=>PRE[k][0]===c.host)||(c.host?'other':'gmail');
+    if(!c.host){c.host=PRE.gmail[0];c.port=PRE.gmail[1];c.security=PRE.gmail[2]}
+    const sel=(id,opts,v)=>`<select id="${id}">${opts.map(o=>`<option value="${o[0]}"${o[0]===v?' selected':''}>${o[1]}</option>`).join('')}</select>`;
+    openFloat('Email',`<div class="usrBox">
+      <div class="formgrid"><label>Πάροχος${sel('mlPre',[['gmail','Gmail'],['ms','Microsoft 365 / Outlook'],['other','Άλλος']],pre)}</label>${field('Διεύθυνση email αποστολέα','mlUser',c.username,'email')}<label>Κωδικός του λογαριασμού email<input id="mlPw" type="password" autocomplete="new-password" placeholder="${c.has_password?'Έχει οριστεί — γράψε μόνο για αλλαγή':''}"></label>${field('Όνομα που φαίνεται στον παραλήπτη','mlName',c.from_name)}${field('Server αποστολής (SMTP)','mlHost',c.host)}${field('Θύρα','mlPort',c.port,'number')}<label>Ασφάλεια σύνδεσης${sel('mlSec',[['starttls','STARTTLS (θύρα 587)'],['ssl','SSL (θύρα 465)'],['none','Καμία (μόνο σε αυτόν τον υπολογιστή)']],c.security)}</label></div>
+      <div class="usrBtns"><button type="button" class="btn" id="mlSave">Αποθήκευση</button></div>
+      <div class="usrSec"><b>Δοκιμή</b><div class="usrLine"><input type="email" id="mlTo" placeholder="Διεύθυνση παραλήπτη" value="${E((me&&me.email)||'')}"><button type="button" class="btn alt" id="mlTest">Αποστολή δοκιμής</button></div></div>
+      <div class="usrMsg" id="usrMsg"></div></div>`);
+    g('mlPre').onchange=()=>{const v=PRE[g('mlPre').value];if(v){g('mlHost').value=v[0];g('mlPort').value=v[1];g('mlSec').value=v[2]}};
+    g('mlSec').onchange=()=>{const v=g('mlSec').value;if(v==='ssl')g('mlPort').value=465;else if(v==='starttls')g('mlPort').value=587};
+    const save=async()=>{const d={host:g('mlHost').value.trim(),port:Number(g('mlPort').value),security:g('mlSec').value,username:g('mlUser').value.trim(),from_name:g('mlName').value.trim()};if(g('mlPw').value)d.password=g('mlPw').value;
+      const r=await api('/system/mail',{method:'PUT',body:JSON.stringify(d)});g('mlPw').value='';if(r.has_password)g('mlPw').placeholder='Έχει οριστεί — γράψε μόνο για αλλαγή';return r};
+    g('mlSave').onclick=async()=>{try{await save();msg('Αποθηκεύτηκε.',true)}catch(e){msg(e.message)}};
+    g('mlTest').onclick=async()=>{const b=g('mlTest');b.disabled=true;msg('Αποστολή…',true);try{await save();const r=await api('/system/mail/test',{method:'POST',body:JSON.stringify({to:g('mlTo').value.trim()})});msg('Στάλθηκε στο '+r.to+'. Έλεγξε τα εισερχόμενα (και τα ανεπιθύμητα).',true)}catch(e){msg(e.message)}b.disabled=false};
+  }
+  // γραμμή «Email» στο μενού Ρυθμίσεις, κάτω από τους «Χρήστες»
+  const ur=g('roleLevelsBtn'),menu=g('settingsMenu');let row=null;
+  if(ur){row=ur.cloneNode(true);row.id='mailSetBtn';const sv=row.querySelector('svg');if(sv)sv.innerHTML='<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>';
+    const t=row.querySelector('.rowText');if(t)t.innerHTML='<b>Email</b><small>Λογαριασμός αποστολής</small>';
+    ur.after(row);row.onclick=()=>{if(menu)menu.classList.add('hidden');mail()}}
+  const sync=()=>{if(row)row.style.display=can()?'':'none'};sync();
+  const mb=g('settingsMenuBtn');if(mb)mb.addEventListener('click',sync,true);
+  if(typeof login==='function'){const _l=login;login=async function(){const r=await _l.apply(this,arguments);sync();return r}}
+  // οθόνη σύνδεσης: «Ξέχασα τον κωδικό»
+  const bd=document.querySelector('#login .b21LgBd'),ver=bd&&bd.querySelector('.b21LgVer');
+  if(bd){
+    const post=async(p,d)=>{let r;try{r=await fetch(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d),cache:'no-store'})}catch(e){throw new Error('Δεν υπάρχει σύνδεση με τον server')}let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(typeof j.detail==='string'?j.detail:'Σφάλμα '+r.status);return j};
+    const lk=document.createElement('button');lk.type='button';lk.className='fgLink';lk.id='fgLink';lk.textContent='Ξέχασα τον κωδικό';
+    const bx=document.createElement('div');bx.id='fgBox';
+    bx.innerHTML=`<label for="fgUser">Χρήστης</label><input id="fgUser" autocomplete="off"><div id="fgStep2" hidden><label for="fgCode">Κωδικός από το email (6 ψηφία)</label><input id="fgCode" inputmode="numeric" maxlength="6" autocomplete="off"><label for="fgPw">Νέος κωδικός (τουλάχιστον 6)</label><input id="fgPw" type="password" autocomplete="new-password"><label for="fgPw2">Ξανά ο νέος κωδικός</label><input id="fgPw2" type="password" autocomplete="new-password"></div><div class="fgBtns"><button type="button" class="btn" id="fgSend">ΑΠΟΣΤΟΛΗ ΚΩΔΙΚΟΥ ΣΤΟ EMAIL</button><button type="button" class="btn" id="fgSet" hidden>ΑΛΛΑΓΗ ΚΩΔΙΚΟΥ</button><button type="button" class="btn alt" id="fgBack">ΠΙΣΩ</button></div><div id="fgMsg"></div>`;
+    if(ver){bd.insertBefore(lk,ver);bd.insertBefore(bx,ver)}else{bd.appendChild(lk);bd.appendChild(bx)}
+    const fm=(t,ok)=>{const m=g('fgMsg');m.className=ok?'oktext':'error';m.textContent=t||''};
+    const step=n=>{g('fgStep2').hidden=n<2;g('fgSet').hidden=n<2;g('fgSend').hidden=n>1;g('fgUser').readOnly=n>1};
+    lk.onclick=()=>{g('fgUser').value=g('user').value;['fgCode','fgPw','fgPw2'].forEach(i=>g(i).value='');fm('');step(1);bd.classList.add('fgOn')};
+    g('fgBack').onclick=()=>bd.classList.remove('fgOn');
+    g('fgSend').onclick=async()=>{const b=g('fgSend');b.disabled=true;try{const r=await post('/auth/forgot',{username:g('fgUser').value.trim().toLowerCase()});step(2);fm(r.message,true)}catch(e){fm(e.message)}b.disabled=false};
+    g('fgSet').onclick=async()=>{const a=g('fgPw').value;if(a!==g('fgPw2').value){fm('Οι δύο νέοι κωδικοί δεν είναι ίδιοι.');return}
+      try{await post('/auth/reset',{username:g('fgUser').value.trim().toLowerCase(),code:g('fgCode').value.trim(),password:a});g('user').value=g('fgUser').value.trim().toLowerCase();g('pass').value='';bd.classList.remove('fgOn');const lm=g('loginMsg');if(lm)lm.textContent='Ο κωδικός άλλαξε. Συνδέσου με τον νέο κωδικό.'}catch(e){fm(e.message)}};
+  }
 })();
 </script>
 </body></html>

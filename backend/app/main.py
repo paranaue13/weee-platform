@@ -614,12 +614,13 @@ def account_role_levels(db:Session=Depends(get_db), user:User=Depends(current_us
 # ── B287: Χρήστες (Ρυθμίσεις › Χρήστες) ─────────────────────────────────────────
 # Ο χρήστης είναι το άτομο, το τμήμα είναι ο ρόλος του. Κωδικοί/PIN αποθηκεύονται μόνο ως hash (argon2) και δεν
 # επιστρέφονται ποτέ. Χρήστης χωρίς κωδικό έχει password_hash "!" (δεν ταιριάζει με τίποτα) και δεν μπορεί να συνδεθεί.
+from . import mailer as _mailer
 _NO_PW="!"
 _PIN_FAILS={}   # user_id -> [πλήθος λαθών, μέχρι πότε είναι κλειδωμένο]
 def _user_out(db, u):
     pe=db.get(Person,u.person_id) if u.person_id else None
     name=(" ".join(x for x in [(pe.first_name if pe else ""),(pe.last_name if pe else "")] if x)).strip()
-    return {"id":u.id,"username":u.username,"first_name":(pe.first_name if pe else ""),"last_name":(pe.last_name if pe else ""),"name":name or u.username,
+    return {"id":u.id,"username":u.username,"first_name":(pe.first_name if pe else ""),"last_name":(pe.last_name if pe else ""),"name":name or u.username,"email":((pe.email if pe else None) or ""),
             "roles":[r.code for r in u.roles],"role_names":[r.name_el for r in u.roles],"active":bool(u.active),
             "has_password":bool(u.password_hash) and u.password_hash!=_NO_PW,"has_pin":bool(u.pin_hash),
             "last_login":u.last_login.isoformat() if u.last_login else None}
@@ -645,6 +646,10 @@ def _check_username(db, v, uid=None):
     o=db.scalar(select(User).where(User.username==v))
     if o and o.id!=uid: raise HTTPException(409,"Υπάρχει ήδη χρήστης με αυτό το όνομα χρήστη")
     return v
+def _check_email(v):
+    v=str(v or "").strip()
+    if v and not _mailer.EMAIL_RE.fullmatch(v): raise HTTPException(422,"Η διεύθυνση email δεν είναι σωστή")
+    return v or None
 
 @app.get("/users")
 def users_list(db:Session=Depends(get_db), user:User=Depends(require_permission("users.manage"))):
@@ -660,7 +665,7 @@ def users_create(data:dict=Body(...), db:Session=Depends(get_db), user:User=Depe
     if not first: raise HTTPException(422,"Χρειάζεται όνομα")
     uname=_check_username(db,data.get("username")); roles=_roles_from(db,data.get("roles"))
     if not roles: raise HTTPException(422,"Χρειάζεται τουλάχιστον ένας ρόλος")
-    pe=Person(first_name=first,last_name=last); db.add(pe); db.flush()
+    pe=Person(first_name=first,last_name=last,email=_check_email(data.get("email"))); db.add(pe); db.flush()
     u=User(person_id=pe.id,username=uname,password_hash=(hash_password(_check_pw(data["password"])) if data.get("password") else _NO_PW),
            pin_hash=(hash_password(_check_pin(data["pin"])) if data.get("pin") else None),active=True)
     u.roles=roles; db.add(u); db.flush()
@@ -680,6 +685,10 @@ def users_update(uid:str, data:dict=Body(...), db:Session=Depends(get_db), user:
         if pe: pe.first_name=first; pe.last_name=last
         else:
             pe=Person(first_name=first,last_name=last); db.add(pe); db.flush(); u.person_id=pe.id
+    if "email" in data:
+        em=_check_email(data.get("email")); pe=db.get(Person,u.person_id) if u.person_id else None
+        if pe: pe.email=em
+        elif em: raise HTTPException(422,"Συμπλήρωσε πρώτα όνομα")
     if "roles" in data:
         roles=_roles_from(db,data.get("roles"))
         if not roles: raise HTTPException(422,"Χρειάζεται τουλάχιστον ένας ρόλος")
@@ -720,6 +729,65 @@ def me_set_password(data:dict=Body(...), db:Session=Depends(get_db), user:User=D
     if not verify_password(str(data.get("old_password") or ""),user.password_hash): raise HTTPException(403,"Λάθος τρέχων κωδικός")
     user.password_hash=hash_password(_check_pw(data.get("password")))
     write_audit(db,user,"user",user.id,"change_password"); db.commit(); return {"ok":True}
+
+# ── B288: Email από την εφαρμογή ────────────────────────────────────────────────
+# Λογαριασμός αποστολής (Ρυθμίσεις › Email, mailer.py) και «Ξέχασα τον κωδικό» για χρήστες «Διοίκηση»: κωδικός 6 ψηφίων
+# στο email του χρήστη, ισχύει 10 λεπτά, 5 προσπάθειες. Οι κωδικοί μίας χρήσης μένουν μόνο στη μνήμη του server.
+_RESET={}   # user_id -> {"h":sha256,"exp":ts,"tries":n,"sent":ts}
+_RESET_MSG="Αν ο χρήστης είναι «Διοίκηση» και έχει email, στάλθηκε κωδικός 6 ψηφίων. Ισχύει 10 λεπτά."
+
+@app.get("/system/mail")
+def system_mail_get(user:User=Depends(require_permission("users.manage"))):
+    return _mailer.public()
+
+@app.put("/system/mail")
+def system_mail_put(data:dict=Body(...), db:Session=Depends(get_db), user:User=Depends(require_permission("users.manage"))):
+    try: out=_mailer.save(data)
+    except _mailer.MailError as e: raise HTTPException(422,str(e))
+    write_audit(db,user,"mail_settings",None,"update",new={k:out[k] for k in ("host","port","security","username","from_name")}); db.commit()
+    return out
+
+@app.post("/system/mail/test")
+def system_mail_test(data:dict=Body(default={}), db:Session=Depends(get_db), user:User=Depends(require_permission("users.manage"))):
+    pe=db.get(Person,user.person_id) if user.person_id else None
+    to=str((data or {}).get("to") or (pe.email if pe else "") or "").strip()
+    if not to: raise HTTPException(422,"Γράψε σε ποια διεύθυνση να σταλεί η δοκιμή")
+    try: _mailer.send(to,"WEEE Platform: δοκιμαστικό email","Αυτό είναι δοκιμαστικό μήνυμα από την εφαρμογή WEEE Platform.\nΑν το διαβάζεις, η αποστολή email λειτουργεί.")
+    except _mailer.MailError as e: raise HTTPException(502,str(e))
+    return {"ok":True,"to":to}
+
+@app.post("/auth/forgot")
+def auth_forgot(data:dict=Body(...), db:Session=Depends(get_db)):
+    import secrets, hashlib, time as _t
+    if not _mailer.configured(): raise HTTPException(503,"Δεν έχει οριστεί λογαριασμός αποστολής email. Ο κωδικός αλλάζει μόνο από άλλον χρήστη «Διοίκηση».")
+    u=db.scalar(select(User).where(User.username==str(data.get("username") or "").strip().lower()))
+    pe=db.get(Person,u.person_id) if u and u.person_id else None
+    if not u or not u.active or not _is_admin(u) or not pe or not pe.email: return {"ok":True,"message":_RESET_MSG}
+    now=_t.time(); cur=_RESET.get(u.id)
+    if cur and now-cur["sent"]<60: return {"ok":True,"message":_RESET_MSG}
+    code=f"{secrets.randbelow(10**6):06d}"
+    try: _mailer.send(pe.email,"WEEE Platform: κωδικός επαναφοράς",f"Κωδικός επαναφοράς: {code}\n\nΙσχύει 10 λεπτά και μόνο για μία χρήση.\nΑν δεν ζήτησες εσύ αλλαγή κωδικού, αγνόησε αυτό το μήνυμα.")
+    except _mailer.MailError as e: raise HTTPException(502,str(e))
+    _RESET[u.id]={"h":hashlib.sha256(code.encode()).hexdigest(),"exp":now+600,"tries":0,"sent":now}
+    write_audit(db,u,"user",u.id,"reset_code_sent"); db.commit()
+    return {"ok":True,"message":_RESET_MSG}
+
+@app.post("/auth/reset")
+def auth_reset(data:dict=Body(...), db:Session=Depends(get_db)):
+    import hashlib, hmac, time as _t
+    from .security import hash_password
+    bad=HTTPException(400,"Λάθος ή ληγμένος κωδικός επαναφοράς")
+    u=db.scalar(select(User).where(User.username==str(data.get("username") or "").strip().lower()))
+    cur=_RESET.get(u.id) if u else None
+    if not u or not u.active or not cur: raise bad
+    if _t.time()>cur["exp"]: _RESET.pop(u.id,None); raise bad
+    if not hmac.compare_digest(cur["h"],hashlib.sha256(str(data.get("code") or "").strip().encode()).hexdigest()):
+        cur["tries"]+=1
+        if cur["tries"]>=5: _RESET.pop(u.id,None)
+        raise bad
+    u.password_hash=hash_password(_check_pw(data.get("password"))); _RESET.pop(u.id,None)
+    write_audit(db,u,"user",u.id,"reset_password"); db.commit()
+    return {"ok":True}
 
 @app.get("/master/org-units", response_model=list[schemas.OrgUnitOut])
 def list_org_units(include_inactive:bool=Query(default=False), db:Session=Depends(get_db), user=Depends(require_permission("master.view"))):
