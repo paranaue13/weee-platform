@@ -555,8 +555,19 @@ def health(): return {"status":"ok","version":"2.5.35"}
 @app.post("/auth/token", response_model=schemas.Token)
 def login(req: schemas.LoginRequest, db: Session=Depends(get_db)):
     user=db.scalar(select(User).where(User.username==req.username))
-    if not user or not user.active or not verify_password(req.password,user.password_hash):
-        raise HTTPException(401,"Λάθος στοιχεία σύνδεσης")
+    if not user or not user.active: raise HTTPException(401,"Λάθος στοιχεία σύνδεσης")
+    if not verify_password(req.password,user.password_hash):
+        # B289: το PIN (4 ψηφία) ισχύει για σύνδεση από Windows και κινητό· 5 λάθος PIN κλειδώνουν το PIN για 5 λεπτά (ο κωδικός συνεχίζει να ισχύει)
+        import time as _t
+        if not (user.pin_hash and re.fullmatch(r"\d{4}",req.password or "")): raise HTTPException(401,"Λάθος στοιχεία σύνδεσης")
+        f=_PIN_FAILS.get(user.id) or [0,0]
+        if f[1]>_t.time(): raise HTTPException(429,"Πολλές λάθος προσπάθειες PIN. Δοκίμασε ξανά σε 5 λεπτά ή μπες με τον κωδικό.")
+        if not verify_password(req.password,user.pin_hash):
+            f[0]+=1
+            if f[0]>=5: f=[0,_t.time()+300]
+            _PIN_FAILS[user.id]=f
+            raise HTTPException(401,"Λάθος στοιχεία σύνδεσης")
+    _PIN_FAILS.pop(user.id,None)
     user.last_login=datetime.now(timezone.utc); db.commit()
     threading.Timer(3,_warm_weee).start()
     return schemas.Token(access_token=make_token(user))
