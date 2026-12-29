@@ -21,10 +21,20 @@ def launch(p, **kw):
     b = p.chromium.launch(**kw)
 
     # WEEE_MENUPOS=top|bottom|left: δοκιμές με συγκεκριμένη «Θέση μενού» (ρύθμιση στο localStorage της δοκιμής)
+    # WEEE_TEST_USER / WEEE_TEST_PASS: η οθόνη σύνδεσης δεν έχει πια προσυμπληρωμένα στοιχεία (B291)· οι δοκιμές
+    # (πάντα σε ΑΝΤΙΓΡΑΦΟ) συμπληρώνουν από εδώ τα πεδία, ώστε να αρκεί το κλικ στο #loginBtn. Ποτέ κωδικός μέσα σε αρχείο του έργου.
     _mp = os.environ.get("WEEE_MENUPOS")
+    _tu, _tp = os.environ.get("WEEE_TEST_USER"), os.environ.get("WEEE_TEST_PASS")
+    _js = ""
     if _mp in ("top", "bottom", "left"):
+        _js += "try{localStorage.setItem('weee.menupos.last','%s')}catch(e){};" % _mp
+    if _tu and _tp:
+        import json as _json
+        _js += ("(function(){var c=%s;function f(){[['user','pass'],['u','p']].forEach(function(k){var a=document.getElementById(k[0]),b=document.getElementById(k[1]);"
+                "if(a&&b&&b.type==='password'){a.value=c[0];b.value=c[1]}})}"
+                "document.addEventListener('DOMContentLoaded',f);window.addEventListener('load',f)})();") % _json.dumps([_tu, _tp])
+    if _js:
         _nc = b.new_context
-        _js = "try{localStorage.setItem('weee.menupos.last','%s')}catch(e){}" % _mp
 
         def _new_context(*a, **k):
             c = _nc(*a, **k)
