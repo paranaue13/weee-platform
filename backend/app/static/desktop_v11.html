@@ -18525,12 +18525,34 @@ html body #floatingEditor .appSettingsPanel .usrBox:not(#_a){max-width:none}
   /* μενού «Ρυθμίσεις»: πλάτος όσο χρειάζεται — βγαίνει πάνω από το πλαϊνό μενού (fixed στη θέση που είχε) */
   const sm=D.getElementById('settingsMenu'),smb=D.getElementById('settingsMenuBtn');
   const smFix=()=>{if(!sm||sm.classList.contains('hidden')||!sm.getClientRects().length)return;if(D.body.matches('[data-menupos="top"],[data-menupos="bottom"],.sideAuto')){sm.classList.remove('b291Fx');return}
-    sm.classList.remove('b291Fx');const r=sm.getBoundingClientRect();setV(sm,'--b291MX',px(r.left));setV(sm,'--b291MY',px(innerHeight-r.bottom));sm.classList.add('b291Fx')};
+    sm.classList.remove('b291Fx');const r=sm.getBoundingClientRect();setV(sm,'--b291MX',px(r.left));const su=D.getElementById('sideUser'),sr=su&&su.getClientRects().length?su.getBoundingClientRect():null;setV(sm,'--b291MY',px(sr?Math.max(innerHeight-r.bottom,innerHeight-sr.top+6):innerHeight-r.bottom));sm.classList.add('b291Fx')};
   if(smb)smb.addEventListener('click',()=>requestAnimationFrame(smFix));
+  window.__b291smFix=smFix;
   addEventListener('resize',()=>requestAnimationFrame(smFix));
   const ab=D.getElementById('appSettingsBtn');
   if(ab){const o=ab.onclick;ab.onclick=function(){const r=o?o.apply(this,arguments):undefined;try{extend()}catch(e){}return r}}
   D.addEventListener('click',e=>{if(e.target&&e.target.closest&&e.target.closest('#floatingEditor .appSettingsItem'))rescan()});
+})();
+</script>
+<style id="b292Css">
+/* B292 · η γραμμή χρήστη ανοίγει μενού με «Προφίλ χρήστη» και «Αποσύνδεση»· το κουμπί «Ρυθμίσεις» ανοίγει απευθείας τις «Ρυθμίσεις εφαρμογής» */
+html:not(.b289And) body #sideUser:not(#_a){cursor:pointer!important;pointer-events:auto!important}
+html:not(.b289And) body #settingsMenu #appSettingsBtn:not(#_a){display:none!important}
+html:not(.b289And) body #settingsMenu #logoutBtn:not(#_a){border-bottom:0!important}
+</style>
+<script id="b292Js">
+(function(){
+  if(/Android/i.test(navigator.userAgent||''))return;
+  const D=document,g=i=>D.getElementById(i);
+  let was=false;window.addEventListener('pointerdown',e=>{const m=g('settingsMenu');if(e.target&&e.target.closest&&e.target.closest('#sideUser'))was=!!m&&!m.classList.contains('hidden')},true);
+  const tog=k=>{const m=g('settingsMenu');if(!m)return;m.classList.toggle('hidden',k?!m.classList.contains('hidden'):was);was=false;if(!m.classList.contains('hidden'))requestAnimationFrame(()=>{try{window.__b291smFix&&window.__b291smFix()}catch(e){}})};
+  const openSet=()=>{const m=g('settingsMenu');if(m)m.classList.add('hidden');const b=g('appSettingsBtn');if(b)b.click()};
+  window.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;
+    if(t.closest('#sideUser')){e.preventDefault();e.stopImmediatePropagation();tog();return}
+    if(t.closest('#settingsMenuBtn')){e.preventDefault();e.stopImmediatePropagation();openSet()}},true);
+  window.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.id==='sideUser'){e.preventDefault();e.stopImmediatePropagation();tog(1)}},true);
+  const fix=()=>{const u=g('sideUser');if(u){u.setAttribute('role','button');u.tabIndex=0}};
+  fix();window.addEventListener('load',fix);
 })();
 </script>
 </body></html>
