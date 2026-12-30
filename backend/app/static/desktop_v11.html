@@ -18538,6 +18538,12 @@ html body #floatingEditor .appSettingsPanel .usrBox:not(#_a){max-width:none}
 /* B292 · η γραμμή χρήστη ανοίγει μενού με «Προφίλ χρήστη» και «Αποσύνδεση»· το κουμπί «Ρυθμίσεις» ανοίγει απευθείας τις «Ρυθμίσεις εφαρμογής» */
 html:not(.b289And) body #sideUser:not(#_a){cursor:pointer!important;pointer-events:auto!important}
 html:not(.b289And) body #settingsMenu #appSettingsBtn:not(#_a){display:none!important}
+html:not(.b289And) body #settingsMenuBtn .sideChevron:not(#_a){display:none!important}
+html:not(.b289And) body #sideUser:not(#_a){position:relative!important;isolation:isolate}
+html:not(.b289And) body #sideUser:not(#_a)::before{content:"";position:absolute;inset:3px -8px 2px;border-radius:10px;background:transparent;z-index:-1;pointer-events:none}
+html:not(.b289And) body.sideAuto .side:not(:hover) #sideUser:not(#_a)::before,html:not(.b289And) body:is([data-menupos="top"],[data-menupos="bottom"]) #sideUser:not(#_a)::before{inset:2px 0}
+html:not(.b289And) body #sideUser:not(#_a):is(:hover,:focus-visible)::before{background:rgba(255,255,255,.07)}
+html:not(.b289And) body #sideUser:not(#_a):focus{outline:none}
 html:not(.b289And) body #settingsMenu #logoutBtn:not(#_a){border-bottom:0!important}
 </style>
 <script id="b292Js">
