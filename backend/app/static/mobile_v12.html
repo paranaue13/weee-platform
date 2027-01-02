@@ -2277,7 +2277,10 @@ body.b4Deltio #flowBar{display:none!important}
     const one=(t,name,v,tot)=>{const p=v.kg>0?v.sk/v.kg*100:0;
       return `<div class="b6Card${tot?' tot':''}${(R.flt||'TOT')===t?' sel':''}" data-flt="${t}" role="button" tabindex="0" aria-pressed="${(R.flt||'TOT')===t}"><div class="b244T"><span class="ic">${ICN[t]}</span><b>${name}</b></div><div class="b244B"><em>Ταξινομήθηκαν</em><span class="b244V">${v.n||v.kg?`<i>${v.done||0}/${v.n}</i><i>${kgS(v.sk)} kg</i>`:'<i>-</i><i style="visibility:hidden">0 kg</i>'}</span><div class="b279R"><div class="b6Bar"><i style="width:${Math.min(100,p)}%"></i></div><span class="b279P">${p>0?pctS(p):'0%'}</span></div></div></div>`};   /* B279: μπάρα πιο μέσα + ποσοστό δεξιά της, στην ίδια γραμμή */
     const vs=TYPES.map(([t])=>T[t]||{n:0,kg:0,sk:0}),tot=vs.reduce((a,v)=>({n:a.n+v.n,kg:a.kg+v.kg,sk:a.sk+v.sk,done:a.done+(v.done||0)}),{n:0,kg:0,sk:0,done:0});
-    return '<div class="b6Cards">'+TYPES.map(([t,n],i)=>one(t,n,vs[i])).join('')+one('TOT','Σύνολο ημέρας',tot,true)+'</div>';
+    /* B295: κάρτα είδους μόνο όταν η ημέρα έχει παραλαβή του είδους (οι προγραμματισμένες δεν μετράνε)· το «Σύνολο ημέρας» πάντα· όσες φαίνονται γεμίζουν τη σειρά σε ίσα μέρη· αν κρυφτεί η επιλεγμένη, η επιλογή γυρίζει στο «Σύνολο ημέρας» */
+    const shown=TYPES.map(([t,n],i)=>[t,n,vs[i]]).filter(a=>a[2].n||a[2].kg);
+    if(R.sum[d.slice(0,7)]&&R.flt&&R.flt!=='TOT'&&!shown.some(a=>a[0]===R.flt))R.flt='TOT';
+    return '<div class="b6Cards" style="grid-template-columns:repeat('+(shown.length+1)+',minmax(0,1fr))">'+shown.map(a=>one(a[0],a[1],a[2])).join('')+one('TOT','Σύνολο ημέρας',tot,true)+'</div>';
   }
   function dayTitle(d){const x=new Date(d+'T12:00:00');return x.toLocaleDateString('el-GR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
   function render(){

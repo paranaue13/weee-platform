@@ -12989,7 +12989,12 @@ document.addEventListener('mousedown',e=>{if(!e.target.closest||!e.target.closes
     const T=infos.reduce((s,i)=>({a:s.a+i.a,b:s.b+i.b,recKg:s.recKg+i.recKg,sk:s.sk+i.sk,done:s.done+i.done}),{a:0,b:0,recKg:0,sk:0,done:0});
     const card=(type,name,cls,icon,i)=>{let P=i.recKg>0?i.sk/i.recKg*100:0;
       return `<div class="sortingKpiCard ${cls} statFilterCard uK2" data-type="${type}"><span class="sortingKpiIcon"><svg viewBox="0 0 24 24">${icon}</svg></span><span class="sortingKpiText"><small>${name}</small><b><i class="uKl">Παραλήφθηκαν</i>${i.a}/${i.b} · ${kg(i.recKg)}</b><span class="uKsep"></span><b><i class="uKl">Ταξινομήθηκαν</i>${i.done}/${i.a} · ${kg(i.sk)}</b><span class="uKbarRow">${bar(P)}<em>${pctF(P)}</em></span></span></div>`};
-    $('receiptStats').innerHTML=specs.map(([t,n,cls],k)=>card(t,n,cls,ICON[t],infos[k])).join('')+card('','Σύνολο ημέρας','k4',ICON.TOT,T);
+    /* B295: κάρτα είδους μόνο όταν η ημέρα έχει παραλαβή ή προγραμματισμένη εντολή του είδους (όχι «0/0»)· το «Σύνολο ημέρας» πάντα· αν κρυφτεί η επιλεγμένη κάρτα, το φίλτρο γυρίζει στο «όλες» */
+    const shown=specs.map((s,k)=>[s,infos[k]]).filter(x=>x[1].a||x[1].b),prevAc=document.querySelector('#receiptStats .statFilterActive')?.dataset.type||'';
+    $('receiptStats').innerHTML=shown.map(([[t,n,cls],i])=>card(t,n,cls,ICON[t],i)).join('')+card('','Σύνολο ημέρας','k4',ICON.TOT,T);
+    {const keep=prevAc&&shown.some(x=>x[0][0]===prevAc);
+     document.querySelectorAll('#receiptStats .statFilterCard').forEach(c=>{if(c.classList.contains('statFilterActive')!==(keep&&c.dataset.type===prevAc))c.classList.toggle('statFilterActive',!!(keep&&c.dataset.type===prevAc))});
+     if(prevAc&&!keep){document.querySelectorAll('#receiptRows tr[data-rtype].statHidden').forEach(tr=>tr.classList.remove('statHidden'));try{total()}catch(e){}}}
     let cards=[...document.querySelectorAll('#receiptStats .statFilterCard')];
     cards.forEach(c=>c.onclick=()=>{
       let type=c.dataset.type,active=c.classList.contains('statFilterActive');
@@ -18585,5 +18590,9 @@ html body #app:not(#z9):not(#z8):not(#z7):not(#z6) #metrics .b110C{position:stat
 html body #app:not(#z9):not(#z8):not(#z7):not(#z6) #metrics .b110C::after{content:"";position:absolute;inset:-1.36px;border-radius:8.2px}
 html body #app:not(#z9):not(#z8):not(#z7):not(#z6) #metrics .b110C:focus-visible::after{outline:2px solid var(--b3-pri,#2F5FC4);outline-offset:2px}
 html body #app:not(#z9):not(#z8):not(#z7):not(#z6) #metrics .b110C b{font-size:24.5px!important;font-weight:500!important;line-height:27.3px!important;margin:0!important;padding:0!important;transform:none!important}
+</style>
+<style id="b295Css">
+/* B295 · Παραλαβές › Καθημερινά: οι κάρτες που εμφανίζονται γεμίζουν τη σειρά σε ίσα μέρη (1–4 κάρτες)· ύψος/γράμματα/εικονίδια ίδια */
+html body #app:not(#z9):not(#z8) #receiptStats.receiptCompactOverview:has(>.uK2){grid-template-columns:none!important;grid-auto-flow:column!important;grid-auto-columns:minmax(190px,1fr)!important}
 </style>
 </body></html>
